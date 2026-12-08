@@ -294,15 +294,24 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
   // Worker doc map (most recent per category, except "outros")
   const workerDocMap = new Map<string, any>();
   const outrosDocs: any[] = [];
-  workerDocs?.forEach((d) => {
-    if (d.category === "outros") {
+  // Identity = document_type code (e.g. "cpf", "CNH", "ASO"); legacy rows may
+  // only carry it in `category`. Coarse categories ("personal", "license"...)
+  // must not be used as the key, or the link view shows everything as pending.
+  const knownKeys = new Set<string>([...REQUIRED_DOC_CATEGORIES, ...CONDITIONAL_DOC_CATEGORIES]);
+  workerDocs?.forEach((d: any) => {
+    const typeKey = String(d.document_type || "").toLowerCase();
+    const catKey = String(d.category || "").toLowerCase();
+    const key = knownKeys.has(typeKey) ? typeKey : knownKeys.has(catKey) ? catKey : null;
+    if (key === "outros" || (!key && catKey === "outros")) {
       outrosDocs.push(d);
-    } else if (d.category) {
-      const existing = workerDocMap.get(d.category);
-      if (!existing || new Date(d.created_at) > new Date(existing.created_at)) {
-        workerDocMap.set(d.category, d);
-      }
+      return;
     }
+    if (!key) return;
+    const existing = workerDocMap.get(key);
+    const better = !existing
+      || (d.is_current && !existing.is_current)
+      || (d.is_current === existing.is_current && new Date(d.created_at) > new Date(existing.created_at));
+    if (better) workerDocMap.set(key, d);
   });
 
   // Link doc map
