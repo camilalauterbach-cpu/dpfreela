@@ -34,7 +34,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.from("worker_registration_submissions")
-        .select("id, full_name, cpf_normalized, data, files, status, worker_id, created_at")
+        .select("id, full_name, cpf_normalized, data, files, status, worker_id, created_at, ai_review_count, ai_review")
         .eq("event_id", eventId).order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -126,7 +126,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                 <Badge variant="outline">{STATUS[s.status] ?? s.status}</Badge>
                 {s.status === "pending" && canManage && (
                   <>
-                    <RegistrationAiReview submission={s} />
+                    <RegistrationAiReview submission={{ id: s.id, full_name: s.full_name, ai_review_count: s.ai_review_count, ai_review: s.ai_review }} />
                     <Button size="sm" onClick={() => review(s.id, "approved")} disabled={busy === s.id}><Check className="mr-1 h-3 w-3" />Aprovar</Button>
                     <Button size="sm" variant="outline" onClick={() => review(s.id, "rejected")} disabled={busy === s.id}><X className="mr-1 h-3 w-3" />Recusar</Button>
                   </>

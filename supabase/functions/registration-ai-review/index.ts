@@ -39,8 +39,10 @@ Deno.serve(async (req) => {
 
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return json({ error: "invalid_input" }, 400);
-  const { data: sub } = await admin.from("worker_registration_submissions").select("id, full_name, cpf_normalized, data").eq("id", p.data.submission_id).maybeSingle();
+  const { data: sub } = await admin.from("worker_registration_submissions").select("id, full_name, cpf_normalized, data, ai_review_count").eq("id", p.data.submission_id).maybeSingle();
   if (!sub) return json({ error: "not_found" }, 404);
+  // One AI analysis per pre-registration: keeps credit spend at one call per record.
+  if ((sub.ai_review_count ?? 0) >= 1) return json({ error: "already_reviewed" }, 409);
   const d = (sub.data ?? {}) as Record<string, string>;
 
   // Candidate existing records: chosen worker, same CPF, same name/mother/phone/email.
@@ -76,7 +78,11 @@ ${JSON.stringify(existing)}`;
       if (ev.type === "response.output_text.delta") text += ev.delta;
     }
     const result = JSON.parse(text);
-    return json({ ok: true, candidates: existing.length, result }, 200);
+    const stored = { candidates: existing.length, result };
+    await admin.from("worker_registration_submissions")
+      .update({ ai_review: stored, ai_review_count: (sub.ai_review_count ?? 0) + 1 })
+      .eq("id", p.data.submission_id);
+    return json({ ok: true, ...stored }, 200);
   } catch (e) {
     if (e instanceof GatewayError) {
       console.error("gateway", e.code, e.httpStatus);

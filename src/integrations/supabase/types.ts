@@ -2200,6 +2200,8 @@ export type Database = {
       }
       worker_registration_submissions: {
         Row: {
+          ai_review: Json | null
+          ai_review_count: number
           cpf_normalized: string
           created_at: string
           data: NonNullable<Json>
@@ -2217,6 +2219,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_review?: Json | null
+          ai_review_count?: number
           cpf_normalized: string
           created_at?: string
           data?: NonNullable<Json>
@@ -2233,6 +2237,8 @@ export type Database = {
           worker_id?: string | null
         }
         Update: {
+          ai_review?: Json | null
+          ai_review_count?: number
           cpf_normalized?: string
           created_at?: string
           data?: NonNullable<Json>

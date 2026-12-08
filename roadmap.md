@@ -6,3 +6,4 @@
 
 ## Formulário de cadastro por evento
 - [x] Formulário público por evento (link público) → aba Cadastros do evento para aprovar/recusar
+- [x] Análise de IA travada em uma por pré-cadastro, com resultado guardado e visível
