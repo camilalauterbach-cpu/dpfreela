@@ -36,6 +36,13 @@
       "when": 1796753475484,
       "tag": "0004_event_public_registration_form",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796754464255,
+      "tag": "0005_harden_roles_payroll_compliance",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { csvSafeCell } from "@/lib/csv-safe";
 import type { ComplianceListItem } from "@/hooks/useLinkComplianceList";
 import { OVERALL_LABEL } from "@/hooks/useLinkCompliance";
 
@@ -58,8 +59,7 @@ function download(blob: Blob, filename: string) {
 }
 
 function csvEscape(v: string) {
-  if (/[";\n]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
-  return v;
+  return csvSafeCell(v, ";");
 }
 
 export function exportComplianceCSV(items: ComplianceListItem[], baseName = "conformidade") {
