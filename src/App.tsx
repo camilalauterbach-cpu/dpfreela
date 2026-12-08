@@ -41,6 +41,7 @@ const SstImport = lazy(() => import("./pages/SstImport"));
 const SstPendencies = lazy(() => import("./pages/SstPendencies"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AcceptInvite = lazy(() => import("./pages/AcceptInvite"));
+const PublicEventRegistration = lazy(() => import("./pages/PublicEventRegistration"));
 const RevisionLogs = lazy(() => import("./pages/RevisionLogs"));
 const RevisionMetrics = lazy(() => import("./pages/RevisionMetrics"));
 
@@ -79,6 +80,7 @@ const App = () => (
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/invite/:token" element={<AcceptInvite />} />
+              <Route path="/cadastro/:token" element={<PublicEventRegistration />} />
 
               {/* Protected routes with layout */}
               <Route path="/dashboard" element={<Navigate to="/" replace />} />

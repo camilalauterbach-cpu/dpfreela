@@ -29,6 +29,13 @@
       "when": 1796753319755,
       "tag": "0003_document_types_show_in_worker_checklist",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796753475484,
+      "tag": "0004_event_public_registration_form",
+      "breakpoints": true
     }
   ]
 }

@@ -710,6 +710,8 @@ export type Database = {
           location: string | null
           name: string
           notes: string | null
+          public_form_enabled: boolean
+          public_form_token: string | null
           required_nrs: string[]
           required_nrs_other: string | null
           requires_epi_form: boolean
@@ -731,6 +733,8 @@ export type Database = {
           location?: string | null
           name: string
           notes?: string | null
+          public_form_enabled?: boolean
+          public_form_token?: string | null
           required_nrs?: string[]
           required_nrs_other?: string | null
           requires_epi_form?: boolean
@@ -751,6 +755,8 @@ export type Database = {
           location?: string | null
           name?: string
           notes?: string | null
+          public_form_enabled?: boolean
+          public_form_token?: string | null
           required_nrs?: string[]
           required_nrs_other?: string | null
           requires_epi_form?: boolean
@@ -2192,6 +2198,64 @@ export type Database = {
           },
         ]
       }
+      worker_registration_submissions: {
+        Row: {
+          cpf_normalized: string
+          created_at: string
+          data: NonNullable<Json>
+          event_id: string
+          full_name: string
+          id: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cpf_normalized: string
+          created_at?: string
+          data?: NonNullable<Json>
+          event_id: string
+          full_name: string
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          worker_id?: string | null
+        }
+        Update: {
+          cpf_normalized?: string
+          created_at?: string
+          data?: NonNullable<Json>
+          event_id?: string
+          full_name?: string
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_registration_submissions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_registration_submissions_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       worker_sst_qualifications: {
         Row: {
           certificate_file_name: string | null
@@ -3329,6 +3393,10 @@ export type Database = {
       }
       restore_worker: { Args: { _worker_id: string }; Returns: Json }
       restore_worker_preview: { Args: { _worker_id: string }; Returns: Json }
+      review_registration_submission: {
+        Args: { p_decision: string; p_id: string; p_notes?: string }
+        Returns: string
+      }
       revoke_invite: {
         Args: { _acting_user_id: string; _invite_id: string }
         Returns: Json
@@ -3402,6 +3470,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_event_public_form: {
+        Args: { p_enabled: boolean; p_event_id: string }
+        Returns: string
       }
       set_worker_document_review_status: {
         Args: { p_document_id: string; p_reason?: string; p_status: string }

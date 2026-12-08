@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Pencil, Loader2, Trash2 } from "lucide-react";
 import { EventLinksList } from "@/components/links/EventLinksList";
 import { EventDocumentsTab } from "@/components/events/EventDocumentsTab";
+import { EventRegistrationTab } from "@/components/events/EventRegistrationTab";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { useDeleteRecord } from "@/hooks/useDeleteRecord";
 
@@ -32,6 +33,7 @@ export default function EventDetail() {
   const navigate = useNavigate();
   const { data: event, isLoading } = useEvent(id);
   const { hasAnyRole } = useAuth();
+  const canRegister = hasAnyRole(["admin", "manager", "operator"]);
   const canEdit = hasAnyRole(["admin", "manager"]);
   const { deleteRecord, isDeleting } = useDeleteRecord("events", ["events", "event", "dashboard-counts"]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -95,6 +97,7 @@ export default function EventDetail() {
           <TabsTrigger value="dados" className="text-xs sm:text-sm">Informações</TabsTrigger>
           <TabsTrigger value="documentos" className="text-xs sm:text-sm">Documentos</TabsTrigger>
           <TabsTrigger value="vinculos" className="text-xs sm:text-sm">Vínculos</TabsTrigger>
+          {canRegister && <TabsTrigger value="cadastros" className="text-xs sm:text-sm">Cadastros</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="dados" className="space-y-4 mt-4">
@@ -164,6 +167,7 @@ export default function EventDetail() {
           <EventDocumentsTab eventId={event.id} />
         </TabsContent>
 
+        {canRegister && <TabsContent value="cadastros" className="mt-4"><EventRegistrationTab eventId={event.id} canManage={canRegister} /></TabsContent>}
         <TabsContent value="vinculos" className="mt-4">
           <EventLinksList eventId={event.id} />
         </TabsContent>

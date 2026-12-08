@@ -1,0 +1,1 @@
+- Public event registration: anonymous submissions go only through the `public-event-registration` edge function (service role, zod-validated, CORS allow-list) into `worker_registration_submissions`; workers are created only by the `review_registration_submission` RPC after staff approval. Why: no anonymous writes to workers.

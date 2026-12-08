@@ -24,3 +24,5 @@ verify_jwt = true
 # the function (fail-closed): valid cron secret OR valid user JWT via
 # auth.getUser(). Anything else returns 401.
 verify_jwt = false
+[functions.public-event-registration]
+verify_jwt = false

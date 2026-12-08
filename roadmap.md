@@ -5,4 +5,4 @@
 - [x] Corrigir o achado de segurança `_q020_apply_allocation_values` sem alterar o fluxo de alocação.
 
 ## Formulário de cadastro por evento
-- [ ] Formulário público de coleta de dados vinculado ao evento; cadastro entra pendente de validação (aguarda confirmação da usuária)
+- [x] Formulário público por evento (link público) → aba Cadastros do evento para aprovar/recusar
