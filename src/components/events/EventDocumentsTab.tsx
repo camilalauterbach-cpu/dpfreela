@@ -71,13 +71,14 @@ export function EventDocumentsTab({ eventId }: Props) {
         .upload(path, file, { contentType: getSafeContentType(file) });
       if (uploadErr) throw uploadErr;
 
-      // Validação na aplicação: event_id sempre preenchido
+      // Documentos exclusivos do evento não pertencem a nenhum trabalhador.
       const { error } = await supabase
         .from("employment_link_documents")
         .insert({
           event_id: eventId,
           employment_link_id: null,
-          worker_id: "00000000-0000-0000-0000-000000000000", // placeholder — campo NOT NULL legado
+          link_group_worker_id: null,
+          worker_id: null,
           document_type: "evento",
           category,
           file_path: path,
@@ -85,8 +86,12 @@ export function EventDocumentsTab({ eventId }: Props) {
           mime_type: file.type,
           file_size: file.size,
           status: "uploaded",
-        } as any);
-      if (error) throw error;
+        });
+      if (error) {
+        // Não deixa um arquivo órfão quando o registro do documento falha.
+        await supabase.storage.from("link-documents").remove([path]);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["event-documents", eventId] });

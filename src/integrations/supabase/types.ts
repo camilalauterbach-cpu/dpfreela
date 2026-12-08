@@ -442,7 +442,7 @@ export type Database = {
           notes: string | null
           status: string
           updated_at: string
-          worker_id: string
+          worker_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -462,7 +462,7 @@ export type Database = {
           notes?: string | null
           status?: string
           updated_at?: string
-          worker_id: string
+          worker_id?: string | null
         }
         Update: {
           category?: string | null
@@ -481,7 +481,7 @@ export type Database = {
           notes?: string | null
           status?: string
           updated_at?: string
-          worker_id?: string
+          worker_id?: string | null
         }
         Relationships: [
           {

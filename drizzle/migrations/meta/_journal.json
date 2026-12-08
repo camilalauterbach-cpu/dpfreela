@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796751905986,
+      "tag": "0000_allow_event_documents_without_worker",
+      "breakpoints": true
+    }
+  ]
+}
