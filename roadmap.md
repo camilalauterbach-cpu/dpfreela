@@ -10,4 +10,5 @@
 
 ## Publicação e homologação do formulário
 - [x] Solicitar publicação e abrir o link publicado de um evento real.
-- [ ] Enviar e aprovar cadastro completo fictício, conferir dados e arquivos e remover os registros de teste — aguarda autorização para abrir o formulário de um evento real, pois todos estão fechados.
+- [x] Enviar todas as respostas e arquivos fictícios no formulário publicado do Réveillon, aprovar pela tela, conferir persistência dos dados, RG/foto e Pix salvo, e remover os registros e arquivos de teste; formulário mantido aberto com autorização.
+- Verificação: aprovação do pré-cadastro não conclui admissão; ainda exige apelido e documentos obrigatórios conferidos. Pix ficou salvo, mas o painel de preenchimento bancário abriu vazio no teste.
