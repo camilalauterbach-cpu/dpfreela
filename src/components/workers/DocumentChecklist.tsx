@@ -84,7 +84,7 @@ const STATUS_VARIANT: Record<string, string> = {
 };
 
 export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
-  const { isVisible, addressFilled } = useWorkerDocVisibility(workerId);
+  const { isVisible, addressFilled, addressText } = useWorkerDocVisibility(workerId);
   const { hasAnyRole } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -618,8 +618,8 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
     // Fall back to false while types are loading so we never mislabel optional
     // documents (PIS, reservista, CNH…) with a mandatory asterisk.
     const docType = resolveTypeForCategory(category);
-    const required = docType?.completion_requirement === "required";
-    const optional = docType?.completion_requirement === "optional";
+    const required = category === "proof_of_address" || docType?.completion_requirement === "required";
+    const optional = !required && docType?.completion_requirement === "optional";
 
     return (
       <Card
@@ -636,7 +636,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
               ) : (
                 <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
               )}
-              <span className="text-sm font-medium truncate">{DOC_CATEGORY_LABELS[category]}</span>
+              <span className="text-sm font-medium truncate">{category === "proof_of_address" ? "Endereço / comprovante" : DOC_CATEGORY_LABELS[category]}</span>
               {required && <span className="text-destructive text-xs" aria-label="Obrigatório">*</span>}
               {optional && (
                 <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-muted-foreground border-muted">
@@ -650,6 +650,9 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
             </Badge>
           </div>
 
+          {category === "proof_of_address" && (
+            <p className="text-xs text-muted-foreground">{addressText ?? "Endereço não preenchido no cadastro"}</p>
+          )}
           {doc?.file_name && (
             <div className="text-xs text-muted-foreground space-y-0.5">
               <p className="truncate">{doc.file_name}</p>

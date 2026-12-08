@@ -30,7 +30,7 @@ export function useWorkerDocVisibility(workerId: string) {
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("workers").select("address, city, state, zip_code").eq("id", workerId).maybeSingle();
+        .from("workers").select("address, neighborhood, city, state, zip_code").eq("id", workerId).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -38,11 +38,17 @@ export function useWorkerDocVisibility(workerId: string) {
   const addressFilled = isAddressFilled(worker.data);
   const isVisible = (code: string, hasDoc: boolean) => {
     if (hasDoc) return true;
+    // Endereço é obrigatório: o item sempre aparece (arquivo OU dados preenchidos).
+    if (code.toLowerCase() === "proof_of_address") return true;
     const t = types.data?.get(code.toLowerCase());
     if (!types.data) return true;
     return !!t && (t.required || t.show);
   };
-  return { isVisible, addressFilled, ready: !!types.data };
+  const w = worker.data;
+  const addressText = addressFilled && w
+    ? [w.address, w.neighborhood, [w.city, w.state].filter(Boolean).join("/"), w.zip_code ? `CEP ${w.zip_code}` : null].filter(Boolean).join(" · ")
+    : null;
+  return { isVisible, addressFilled, addressText, ready: !!types.data };
 }
 
 export function isAddressFilled(w: { address?: string | null; city?: string | null; state?: string | null } | null | undefined) {
