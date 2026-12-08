@@ -17,11 +17,12 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { EDUCATION_OPTIONS } from "@/lib/registration-form";
 import { ArrowLeft, Loader2, ChevronDown } from "lucide-react";
 
 const STATES = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
-const EDUCATION_LEVELS = [
+const EDUCATION_LEVELS = Array.from(new Set([
   "Fundamental incompleto",
   "Fundamental completo",
   "Médio incompleto",
@@ -31,7 +32,8 @@ const EDUCATION_LEVELS = [
   "Pós-graduação",
   "Mestrado",
   "Doutorado",
-];
+  ...EDUCATION_OPTIONS,
+]));
 
 const PCD_TYPES = ["Física", "Visual", "Auditiva", "Mental", "Intelectual", "Múltipla"];
 

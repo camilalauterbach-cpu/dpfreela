@@ -23,7 +23,7 @@ export function baseCors(origin: string | null): HeadersInit {
   const h: Record<string, string> = {
     "Vary": "Origin",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "authorization, content-type",
+    "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
     "Access-Control-Max-Age": "600",
   };
   if (origin && list.includes(origin)) {

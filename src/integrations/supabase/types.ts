@@ -2204,12 +2204,15 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           event_id: string
+          files: NonNullable<Json>
           full_name: string
           id: string
+          ip_hash: string | null
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
+          user_agent: string | null
           worker_id: string | null
         }
         ComputedFields: never
@@ -2218,12 +2221,15 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           event_id: string
+          files?: NonNullable<Json>
           full_name: string
           id?: string
+          ip_hash?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
+          user_agent?: string | null
           worker_id?: string | null
         }
         Update: {
@@ -2231,12 +2237,15 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           event_id?: string
+          files?: NonNullable<Json>
           full_name?: string
           id?: string
+          ip_hash?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
+          user_agent?: string | null
           worker_id?: string | null
         }
         Relationships: [

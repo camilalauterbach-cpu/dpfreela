@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { REG_FIELDS, optionLabel } from "@/lib/registration-form";
 
 const PUBLIC_BASE = "https://dpfreela.com";
 const STATUS: Record<string, string> = { pending: "Aguardando validação", approved: "Aprovado", rejected: "Recusado" };
@@ -32,10 +33,21 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.from("worker_registration_submissions")
-        .select("id, full_name, cpf_normalized, data, status, worker_id, created_at")
+        .select("id, full_name, cpf_normalized, data, files, status, worker_id, created_at")
         .eq("event_id", eventId).order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
+    },
+  });
+
+  const cpfs = Array.from(new Set((subs.data ?? []).filter((s: any) => s.status === "pending").map((s: any) => s.cpf_normalized)));
+  const existing = useQuery({
+    queryKey: ["event-registration-existing", eventId, cpfs.join(",")],
+    enabled: cpfs.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("workers").select("cpf_normalized").in("cpf_normalized", cpfs).is("deleted_at", null);
+      if (error) throw error;
+      return new Set((data ?? []).map((w) => w.cpf_normalized));
     },
   });
 
@@ -89,11 +101,25 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
           {subs.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cadastro recebido ainda.</p>}
           {subs.data?.map((s: any) => (
             <div key={s.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border py-2 last:border-0">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">{s.full_name}</p>
                 <p className="text-xs text-muted-foreground truncate">
-                  CPF {fmtCpf(s.cpf_normalized)} · {s.data?.phone_main} · {[s.data?.address, s.data?.city, s.data?.state].filter(Boolean).join(", ")}
+                  CPF {fmtCpf(s.cpf_normalized)} · {s.data?.phone_main} · {[s.data?.street ?? s.data?.address, s.data?.city, s.data?.state].filter(Boolean).join(", ")}
                 </p>
+                {s.status === "pending" && existing.data?.has(s.cpf_normalized) && (
+                  <p className="text-xs text-primary">CPF já cadastrado — ao aprovar, só os campos vazios do cadastro são preenchidos; nada é substituído.</p>
+                )}
+                <details className="mt-1 text-xs">
+                  <summary className="cursor-pointer text-muted-foreground">Ver respostas</summary>
+                  <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                    {REG_FIELDS.filter((f) => s.data?.[f.key]).map((f) => (
+                      <div key={f.key} className="min-w-0"><dt className="text-muted-foreground">{f.label}</dt><dd className="truncate">{optionLabel(f, String(s.data[f.key]))}</dd></div>
+                    ))}
+                    {(s.files ?? []).map((f: any) => (
+                      <div key={f.path}><dt className="text-muted-foreground">{f.code === "photo" ? "Foto" : "RG/CNH"}</dt><dd className="truncate">{f.name}</dd></div>
+                    ))}
+                  </dl>
+                </details>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Badge variant="outline">{STATUS[s.status] ?? s.status}</Badge>

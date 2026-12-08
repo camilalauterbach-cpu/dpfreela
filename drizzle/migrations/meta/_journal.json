@@ -43,6 +43,13 @@
       "when": 1796754464255,
       "tag": "0005_harden_roles_payroll_compliance",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796756025076,
+      "tag": "0006_event_registration_full_form",
+      "breakpoints": true
     }
   ]
 }
