@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public._q020_apply_allocation_values(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._q020_apply_allocation_values(uuid, jsonb) TO service_role;
