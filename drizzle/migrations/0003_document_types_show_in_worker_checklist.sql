@@ -1,0 +1,1 @@
+ALTER TABLE public.document_types ADD COLUMN IF NOT EXISTS show_in_worker_checklist boolean NOT NULL DEFAULT false;

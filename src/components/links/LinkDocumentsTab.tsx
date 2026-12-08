@@ -1,3 +1,4 @@
+import { useWorkerDocVisibility } from "@/hooks/useWorkerDocVisibility";
 import { useState, useRef } from "react";
 import { formatSupabaseError } from "@/lib/format-error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -66,6 +67,7 @@ const STATUS_ICON: Record<string, React.ReactNode> = {
   approved: <CheckCircle2 className="h-3 w-3" />,
   rejected: <XCircle className="h-3 w-3" />,
   replace: <RefreshCw className="h-3 w-3" />,
+  address_ok: <CheckCircle2 className="h-3 w-3" />,
 };
 
 const STATUS_VARIANT: Record<string, string> = {
@@ -74,6 +76,7 @@ const STATUS_VARIANT: Record<string, string> = {
   approved: "bg-green-50 text-green-700 border-green-200",
   rejected: "bg-destructive/10 text-destructive border-destructive/30",
   replace: "bg-yellow-50 text-yellow-700 border-yellow-200",
+  address_ok: "bg-green-50 text-green-700 border-green-200",
 };
 
 export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId, event, workerName, workerCpf, requiredDocuments }: Props) {
@@ -95,6 +98,7 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadCategoryRef = useRef<string>("");
 
+  const { isVisible, addressFilled } = useWorkerDocVisibility(workerId);
   const config = parseConfig(requiredDocuments);
   const configuredDocs = getConfiguredDocs(config);
 
@@ -431,8 +435,9 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
         <CardContent className="space-y-2">
           {allWorkerCategories.map((cat) => {
             const doc = workerDocMap.get(cat);
-            const status = doc?.status || "pending";
-            const isRequired = (REQUIRED_DOC_CATEGORIES as readonly string[]).includes(cat);
+            if (!isVisible(cat, !!doc)) return null;
+            const status = doc?.status || (cat === "proof_of_address" && addressFilled ? "address_ok" : "pending");
+            const isRequired = cat !== "proof_of_address" && (REQUIRED_DOC_CATEGORIES as readonly string[]).includes(cat);
 
             return (
               <div key={cat} className="flex items-center justify-between gap-2 py-2 border-b border-border last:border-0">

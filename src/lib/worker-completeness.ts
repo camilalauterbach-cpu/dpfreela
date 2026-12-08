@@ -53,6 +53,7 @@ export const DOC_STATUS_LABELS: Record<string, string> = {
   approved: "Aprovado",
   rejected: "Rejeitado",
   replace: "Substituir",
+  address_ok: "Endereço informado",
 };
 
 export function computeFieldCompleteness(worker: Record<string, any>) {

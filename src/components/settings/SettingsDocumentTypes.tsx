@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AlertTriangle, Loader2, Lock, CheckCircle2, User, Link2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   humanizeValidity,
@@ -38,6 +39,7 @@ interface DocType {
   has_expiration: boolean;
   default_validity_days: number | null;
   completion_requirement: "required" | "optional";
+  show_in_worker_checklist: boolean;
 }
 
 interface GateRow {
@@ -106,7 +108,7 @@ export function SettingsDocumentTypes({ readOnly = false }: Props) {
       const { data, error } = await supabase
         .from("document_types")
         .select(
-          "id, code, name, category, is_active, storage_scope, validity_mode, validity_value, validity_unit, has_expiration, default_validity_days, completion_requirement",
+          "id, code, name, category, is_active, storage_scope, validity_mode, validity_value, validity_unit, has_expiration, default_validity_days, completion_requirement, show_in_worker_checklist",
         )
         .order("name");
       if (error) throw error;
@@ -453,6 +455,7 @@ export function SettingsDocumentTypes({ readOnly = false }: Props) {
                   <TableHead className="hidden sm:table-cell">Categoria</TableHead>
                   <TableHead>Escopo</TableHead>
                   <TableHead className="hidden md:table-cell">Obrigatoriedade</TableHead>
+                  <TableHead className="hidden md:table-cell">Mostrar no cadastro</TableHead>
                   <TableHead className="hidden lg:table-cell">Validade padrão</TableHead>
                   <TableHead className="hidden md:table-cell">Utilizado por</TableHead>
                   <TableHead className="hidden sm:table-cell">Status</TableHead>
@@ -462,7 +465,7 @@ export function SettingsDocumentTypes({ readOnly = false }: Props) {
               <TableBody>
                 {filtered.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
                       Nenhum tipo encontrado para este filtro.
                     </TableCell>
                   </TableRow>
@@ -500,6 +503,22 @@ export function SettingsDocumentTypes({ readOnly = false }: Props) {
                           <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600">Obrigatório</Badge>
                         ) : (
                           <Badge variant="outline">Opcional</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        {d.completion_requirement === "required" ? (
+                          <span className="text-xs text-muted-foreground">Sempre</span>
+                        ) : (
+                          <Switch
+                            aria-label={`Mostrar ${d.name} no cadastro do trabalhador`}
+                            checked={!!d.show_in_worker_checklist}
+                            onCheckedChange={async (v) => {
+                              const { error } = await supabase.from("document_types").update({ show_in_worker_checklist: v }).eq("id", d.id);
+                              if (error) { toast({ title: "Não foi possível salvar", description: "Verifique sua permissão.", variant: "destructive" }); return; }
+                              qc.invalidateQueries({ queryKey: ["settings-doc-types-scope"] });
+                              qc.invalidateQueries({ queryKey: ["doc-types-visibility"] });
+                            }}
+                          />
                         )}
                       </TableCell>
                       <TableCell className="hidden lg:table-cell text-sm">

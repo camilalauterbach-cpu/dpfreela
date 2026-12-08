@@ -1,3 +1,4 @@
+import { useWorkerDocVisibility } from "@/hooks/useWorkerDocVisibility";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -70,6 +71,7 @@ const STATUS_ICON: Record<string, React.ReactNode> = {
   approved: <CheckCircle2 className="h-3 w-3" />,
   rejected: <XCircle className="h-3 w-3" />,
   replace: <RefreshCw className="h-3 w-3" />,
+  address_ok: <CheckCircle2 className="h-3 w-3" />,
 };
 
 const STATUS_VARIANT: Record<string, string> = {
@@ -78,9 +80,11 @@ const STATUS_VARIANT: Record<string, string> = {
   approved: "bg-green-50 text-green-700 border-green-200",
   rejected: "bg-red-50 text-red-700 border-red-200",
   replace: "bg-yellow-50 text-yellow-700 border-yellow-200",
+  address_ok: "bg-green-50 text-green-700 border-green-200",
 };
 
 export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
+  const { isVisible, addressFilled } = useWorkerDocVisibility(workerId);
   const { hasAnyRole } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -606,7 +610,8 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
     if (category === "bank_document") return null;
 
     const doc = getDocForCategory(category);
-    const status = doc?.status || "pending";
+    if (!isVisible(category, !!doc)) return null;
+    const status = doc?.status || (category === "proof_of_address" && addressFilled ? "address_ok" : "pending");
     const isRg = category === "rg";
     const attachments = isRg ? (rgFiles ?? []) : [];
     // Canonical required = document_types.completion_requirement === 'required'.
@@ -1021,12 +1026,12 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
         {renderBankDocumentSection()}
       </div>
 
-      <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3">Documentos condicionais</h3>
+      {conditionalWithoutOutros.some((c) => isVisible(c, !!getDocForCategory(c))) && <div>
+        <h3 className="text-sm font-semibold text-foreground mb-3">Outros documentos solicitados</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {conditionalWithoutOutros.map((c) => renderDocCard(c, false))}
         </div>
-      </div>
+      </div>}
 
       <div>
         <h3 className="text-sm font-semibold text-foreground mb-3">Outros documentos</h3>

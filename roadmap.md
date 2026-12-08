@@ -3,3 +3,6 @@
 - [x] Corrigir o upload de documentos do evento `RÉVEILLON DE FORTALEZA`, removendo a dependência de um trabalhador fictício.
 - [x] Validar o upload real pela aba Documentos do evento, com persistência após recarregar e sem vínculo com trabalhador.
 - [x] Corrigir o achado de segurança `_q020_apply_allocation_values` sem alterar o fluxo de alocação.
+
+## Formulário de cadastro por evento
+- [ ] Formulário público de coleta de dados vinculado ao evento; cadastro entra pendente de validação (aguarda confirmação da usuária)

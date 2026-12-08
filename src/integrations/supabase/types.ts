@@ -294,6 +294,7 @@ export type Database = {
           needs_review: boolean
           notes: string | null
           requires_file: boolean
+          show_in_worker_checklist: boolean
           storage_scope:
             | Database["public"]["Enums"]["document_storage_scope"]
             | null
@@ -322,6 +323,7 @@ export type Database = {
           needs_review?: boolean
           notes?: string | null
           requires_file?: boolean
+          show_in_worker_checklist?: boolean
           storage_scope?:
             | Database["public"]["Enums"]["document_storage_scope"]
             | null
@@ -349,6 +351,7 @@ export type Database = {
           needs_review?: boolean
           notes?: string | null
           requires_file?: boolean
+          show_in_worker_checklist?: boolean
           storage_scope?:
             | Database["public"]["Enums"]["document_storage_scope"]
             | null
@@ -3380,6 +3383,7 @@ export type Database = {
           needs_review: boolean
           notes: string | null
           requires_file: boolean
+          show_in_worker_checklist: boolean
           storage_scope:
             | Database["public"]["Enums"]["document_storage_scope"]
             | null
