@@ -1,3 +1,4 @@
+import { csvSafeCell } from "@/lib/csv-safe";
 // Entrega 7 — Exportação e gestão operacional do Controle SST.
 // Uma linha por qualificação (nunca agregada). Todas as origens dos dados
 // vêm da view worker_sst_qualifications_current e dos workers já carregados
@@ -117,10 +118,7 @@ const HEADERS: Array<{ key: keyof FlatSstRow; label: string }> = [
 ];
 
 function csvEscape(v: string): string {
-  if (v == null) return "";
-  const s = String(v);
-  if (/[";\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
+  return csvSafeCell(v, ";");
 }
 
 export function buildCsv(rows: FlatSstRow[]): string {

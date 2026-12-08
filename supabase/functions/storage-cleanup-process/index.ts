@@ -221,11 +221,28 @@ Deno.serve(async (req) => {
     }> = [];
 
     for (const [bucket, list] of byBucket) {
-      const paths = list.map((j) => j.path);
+      // Proteção: nunca remove arquivo ainda referenciado por documento ativo.
+      const candidate = list.map((j) => j.path);
+      const inUse = new Set<string>();
+      if (candidate.length) {
+        const [{ data: d1 }, { data: d2 }] = await Promise.all([
+          storage.from("worker_documents").select("file_path").in("file_path", candidate).is("deleted_at", null),
+          storage.from("worker_document_files").select("file_path").in("file_path", candidate).is("deleted_at", null),
+        ]);
+        for (const r of [...(d1 ?? []), ...(d2 ?? [])]) if (r.file_path) inUse.add(r.file_path);
+      }
+      for (const j of list.filter((x) => inUse.has(x.path))) {
+        await client.rpc("mark_storage_cleanup_job_status", { p_id: j.id, p_status: "failed", p_error: "path_in_use" });
+        failed++;
+        results.push({ id: j.id, status: "failed", error: "path_in_use" });
+      }
+      const safeList = list.filter((x) => !inUse.has(x.path));
+      if (!safeList.length) continue;
+      const paths = safeList.map((j) => j.path);
       const { data: removed, error: rmErr } = await storage.storage.from(bucket).remove(paths);
       const removedSet = new Set((removed ?? []).map((f: { name: string }) => f.name));
 
-      for (const j of list) {
+      for (const j of safeList) {
         // Storage.remove sem erro OU "path removido" = sucesso.
         // "not found" cai como sucesso (nada a limpar) — Storage retorna sem erro nesse caso.
         const wasRemoved = removedSet.has(j.path);

@@ -243,7 +243,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
     try {
       const { data, error } = await supabase.storage
         .from("worker-documents")
-        .createSignedUrl(fileRow.file_path, 300);
+        .createSignedUrl(fileRow.file_path, 30);
       if (error || !data?.signedUrl) throw new Error("Falha ao gerar URL");
       setPreviewUrl(data.signedUrl);
       setPreviewMime(fileRow.mime_type);
@@ -553,7 +553,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
     try {
       const { data, error } = await supabase.storage
         .from("worker-documents")
-        .createSignedUrl(doc.file_path, 300);
+        .createSignedUrl(doc.file_path, 30);
       if (error || !data?.signedUrl) throw new Error("Falha ao gerar URL");
       setPreviewUrl(data.signedUrl);
       setPreviewMime(doc.mime_type);

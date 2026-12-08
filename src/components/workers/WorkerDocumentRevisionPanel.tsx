@@ -191,7 +191,7 @@ export function WorkerDocumentRevisionPanel({ workerId, documentTypeId, onClose 
   });
 
   const openSigned = async (path: string) => {
-    const { data, error } = await supabase.storage.from("worker-documents").createSignedUrl(path, 300);
+    const { data, error } = await supabase.storage.from("worker-documents").createSignedUrl(path, 30);
     if (error || !data?.signedUrl) {
       toast({ title: "Falha ao gerar URL", variant: "destructive" });
       return;

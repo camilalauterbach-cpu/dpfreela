@@ -8,7 +8,7 @@ import { toast } from "sonner";
 const BUCKET = "worker-documents";
 // TTL da Signed URL — configurável por env sem recompilar caso a política mude.
 const DEFAULT_EXPIRES_IN = Number(
-  (import.meta as any).env?.VITE_CERTIFICATE_URL_TTL ?? 600,
+  (import.meta as any).env?.VITE_CERTIFICATE_URL_TTL ?? 30,
 );
 // Margem de segurança para reaproveitar URL do cache em memória.
 const CACHE_SAFETY_WINDOW_MS = 30_000;
@@ -53,9 +53,8 @@ export async function resolveCertificateUrl(
   const key = cacheKey(path, !!download);
   const now = Date.now();
   const cached = urlCache.get(key);
-  if (cached && cached.expiresAt > now + CACHE_SAFETY_WINDOW_MS) {
-    return cached.signedUrl;
-  }
+  // Sem reuso de links: cada abertura re-checa a permissão atual no Storage.
+  void cached; void CACHE_SAFETY_WINDOW_MS;
 
   const { data, error } = await supabase.storage
     .from(BUCKET)
@@ -63,7 +62,7 @@ export async function resolveCertificateUrl(
   if (error || !data?.signedUrl) {
     throw new Error(error?.message || "Não foi possível gerar a URL do certificado.");
   }
-  urlCache.set(key, {
+  if (false) urlCache.set(key, {
     signedUrl: data.signedUrl,
     expiresAt: now + expiresIn * 1000,
   });

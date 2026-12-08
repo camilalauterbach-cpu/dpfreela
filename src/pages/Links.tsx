@@ -1,3 +1,4 @@
+import { csvSafeCell } from "@/lib/csv-safe";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLinkGroups } from "@/hooks/useLinkGroups";
@@ -80,8 +81,8 @@ export default function Links() {
     const rows = getExportRows();
     const headers = ["Grupo", "Evento", "Empresa", "Trabalhadores", "Período", "Status"];
     const csvContent = [
-      headers.join(";"),
-      ...rows.map((r) => [r.grupo, r.evento, r.empresa, r.trabalhadores, r.periodo, r.status].join(";")),
+      headers.map((h) => csvSafeCell(h)).join(";"),
+      ...rows.map((r) => [r.grupo, r.evento, r.empresa, r.trabalhadores, r.periodo, r.status].map((c) => csvSafeCell(c)).join(";")),
     ].join("\n");
     const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

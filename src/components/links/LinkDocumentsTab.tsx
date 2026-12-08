@@ -253,7 +253,7 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
     try {
       const { data, error } = await supabase.storage
         .from(bucket)
-        .createSignedUrl(filePath, 300);
+        .createSignedUrl(filePath, 30);
       if (error || !data?.signedUrl) throw new Error("Falha ao gerar URL");
       setPreviewUrl(data.signedUrl);
       setPreviewMime(mimeType);

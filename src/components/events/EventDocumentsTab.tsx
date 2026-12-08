@@ -118,7 +118,7 @@ export function EventDocumentsTab({ eventId }: Props) {
   const handlePreview = async (filePath: string, mimeType: string | null) => {
     const { data } = await supabase.storage
       .from("link-documents")
-      .createSignedUrl(filePath, 300);
+      .createSignedUrl(filePath, 30);
     if (data?.signedUrl) {
       setPreviewUrl(data.signedUrl);
       setPreviewMime(mimeType);
