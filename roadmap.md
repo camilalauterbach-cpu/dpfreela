@@ -7,3 +7,7 @@
 ## Formulário de cadastro por evento
 - [x] Formulário público por evento (link público) → aba Cadastros do evento para aprovar/recusar
 - [x] Análise de IA travada em uma por pré-cadastro, com resultado guardado e visível
+
+## Publicação e homologação do formulário
+- [x] Solicitar publicação e abrir o link publicado de um evento real.
+- [ ] Enviar e aprovar cadastro completo fictício, conferir dados e arquivos e remover os registros de teste — aguarda autorização para abrir o formulário de um evento real, pois todos estão fechados.
