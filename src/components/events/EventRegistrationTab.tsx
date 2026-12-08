@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { RegistrationAiReview } from "./RegistrationAiReview";
 import { REG_FIELDS, optionLabel } from "@/lib/registration-form";
 
 const PUBLIC_BASE = "https://dpfreela.com";
@@ -125,6 +126,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                 <Badge variant="outline">{STATUS[s.status] ?? s.status}</Badge>
                 {s.status === "pending" && canManage && (
                   <>
+                    <RegistrationAiReview submission={s} />
                     <Button size="sm" onClick={() => review(s.id, "approved")} disabled={busy === s.id}><Check className="mr-1 h-3 w-3" />Aprovar</Button>
                     <Button size="sm" variant="outline" onClick={() => review(s.id, "rejected")} disabled={busy === s.id}><X className="mr-1 h-3 w-3" />Recusar</Button>
                   </>
