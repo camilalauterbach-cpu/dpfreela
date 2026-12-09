@@ -12,6 +12,7 @@ import { useState } from "react";
 import { RegistrationAiReview } from "./RegistrationAiReview";
 import { REG_FIELDS, optionLabel } from "@/lib/registration-form";
 import { REGISTRATION_EXTRA_LABELS } from "@/lib/registration-payment";
+import { eventFormPath } from "@/lib/event-form-link";
 
 const PUBLIC_BASE = "https://dpfreela.com";
 const STATUS: Record<string, string> = { pending: "Aguardando validação", approved: "Aprovado", rejected: "Recusado" };
@@ -25,7 +26,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
   const ev = useQuery({
     queryKey: ["event-public-form", eventId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("events").select("public_form_enabled, public_form_token").eq("id", eventId).single();
+      const { data, error } = await supabase.from("events").select("name, public_form_enabled, public_form_token").eq("id", eventId).single();
       if (error) throw error;
       return data;
     },
@@ -53,7 +54,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
     },
   });
 
-  const link = ev.data?.public_form_token ? `${PUBLIC_BASE}/cadastro/${ev.data.public_form_token}` : null;
+  const link = ev.data?.public_form_token ? `${PUBLIC_BASE}${eventFormPath(ev.data.name, ev.data.public_form_token)}` : null;
 
   const toggle = async (on: boolean) => {
     const { error } = await supabase.rpc("set_event_public_form", { p_event_id: eventId, p_enabled: on });

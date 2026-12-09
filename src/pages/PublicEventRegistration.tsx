@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, CheckCircle2, AlertCircle, MapPin, CalendarDays, Landmark, ShieldCheck } from "lucide-react";
 import { REG_FIELDS, type RegField } from "@/lib/registration-form";
 import { registrationPaymentErrors } from "@/lib/registration-payment";
+import { eventFormTitle, tokenFromRef } from "@/lib/event-form-link";
 
 const URL_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-event-registration`;
 const ANON = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -32,7 +33,8 @@ type NrOption = { code: string; name: string };
 const fmt = (d?: string | null) => (d ? d.split("-").reverse().join("/") : "");
 
 export default function PublicEventRegistration() {
-  const { token = "" } = useParams();
+  const { token: ref = "" } = useParams();
+  const token = tokenFromRef(ref);
   const [event, setEvent] = useState<Ev | null>(null);
   const [nrOptions, setNrOptions] = useState<NrOption[]>([]);
   const [state, setState] = useState<"loading" | "form" | "unavailable" | "done">("loading");
@@ -43,6 +45,10 @@ export default function PublicEventRegistration() {
   const [files, setFiles] = useState<{ rg_file?: File; photo_file?: File }>({});
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = eventFormTitle(event?.name);
+  }, [event?.name]);
 
   useEffect(() => {
     fetch(URL_FN, { method: "POST", headers: { "content-type": "application/json", apikey: ANON }, body: JSON.stringify({ token }) })

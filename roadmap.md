@@ -27,3 +27,9 @@
 - [x] Confirmar o Pix no painel bancário e lançar um pagamento por vínculo.
 - [x] Remover todos os registros e arquivos fictícios ao final.
 - Verificação: envio pelo formulário publicado, aprovação, NRs, PF/PJ, Pix preenchido e pagamento de R$ 140 por vínculo confirmados na tela; dados e anexos fictícios removidos e formulário mantido aberto.
+
+## Link do formulário com o nome do evento
+- [x] Gerar o link com o nome do evento na frente do token (ex.: /cadastro/reveillon-de-fortaleza-<token>).
+- [x] Mostrar o nome do evento no título da aba do navegador ao abrir o formulário.
+- [x] Manter links antigos só com o token funcionando.
+- Verificação: 10 testes do gerador de link passaram; na prévia o link nomeado abre a mesma ficha, e o envio continua bloqueado por CORS apenas na prévia (funciona no domínio publicado).
