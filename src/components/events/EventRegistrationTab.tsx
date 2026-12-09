@@ -130,6 +130,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                       <div key={key} className="min-w-0"><dt className="text-muted-foreground">{label}</dt><dd className="truncate">{String(s.data[key])}</dd></div>
                     ))}
                     {s.data?.nr_codes?.length > 0 && <div className="sm:col-span-2"><dt className="text-muted-foreground">NRs válidas declaradas</dt><dd>{s.data.nr_codes.join(", ")}{s.data.nr_other ? ` · Outra: ${s.data.nr_other}` : ""}</dd></div>}
+                    {s.data?.father_absent === "true" && <div><dt className="text-muted-foreground">Pai</dt><dd>Não consta no documento</dd></div>}
                     {s.data?.nr_none && <div className="sm:col-span-2"><dt className="text-muted-foreground">NRs válidas</dt><dd>Não possui no momento</dd></div>}
                     {(s.files ?? []).map((f: any) => (
                       <div key={f.path}><dt className="text-muted-foreground">{f.code === "photo" ? "Foto" : "RG/CNH"}</dt><dd className="truncate">{f.name}</dd></div>

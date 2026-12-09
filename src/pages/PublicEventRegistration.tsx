@@ -28,7 +28,7 @@ const ERR: Record<string, string> = {
   file_type: "Envie imagem (JPG, PNG) ou PDF. A foto precisa ser imagem.",
   form_unavailable: "Este formulário não está mais disponível.",
   incomplete_mother_name: "Informe o nome completo da mãe (nome e sobrenome), como no documento.",
-  incomplete_father_name: "Informe o nome completo do pai (nome e sobrenome), como no documento, ou deixe em branco.",
+  incomplete_father_name: "Informe o nome completo do pai (nome e sobrenome), como no documento, ou marque \"Pai não consta no documento\".",
   invalid_pix_key: "A chave Pix de pessoa física não confere com o tipo escolhido.",
   invalid_pj_pix_key: "A chave Pix do CNPJ não confere com o tipo escolhido.",
 };
@@ -73,7 +73,7 @@ export default function PublicEventRegistration() {
       return;
     }
     if (!isFullName(values.mother_name ?? "")) { setError(ERR.incomplete_mother_name); return; }
-    if ((values.father_name ?? "").trim() && !isFullName(values.father_name)) { setError(ERR.incomplete_father_name); return; }
+    if (values.father_absent !== "true" && !isFullName(values.father_name ?? "")) { setError(ERR.incomplete_father_name); return; }
     if (values.pf_method_type === "pix" && !isValidPixKey(values.pix_key_type, values.pix_key ?? "")) { setError(ERR.invalid_pix_key); return; }
     if (values.has_cnpj === "Sim" && values.pj_method_type === "pix" && !isValidPixKey(values.pj_pix_key_type, values.pj_pix_key ?? "")) { setError(ERR.invalid_pj_pix_key); return; }
     if (!files.rg_file || !files.photo_file) { setError(ERR.missing_file); return; }
@@ -111,7 +111,13 @@ export default function PublicEventRegistration() {
             ))}
           </RadioGroup>
         ) : (
-          <Input id={f.key} type={f.type ?? "text"} maxLength={f.max} value={values[f.key] ?? ""} onChange={(e) => setV(f.key, e.target.value)} />
+          <Input id={f.key} type={f.type ?? "text"} maxLength={f.max} disabled={f.key === "father_name" && values.father_absent === "true"} value={values[f.key] ?? ""} onChange={(e) => setV(f.key, e.target.value)} />
+        )}
+        {f.key === "father_name" && (
+          <div className="flex items-center gap-2 pt-1">
+            <Checkbox id="father_absent" checked={values.father_absent === "true"} onCheckedChange={(c) => setValues((p) => ({ ...p, father_absent: c ? "true" : "", father_name: c ? "" : p.father_name ?? "" }))} />
+            <Label htmlFor="father_absent" className="font-normal">Pai não consta no documento</Label>
+          </div>
         )}
       </div>
     );

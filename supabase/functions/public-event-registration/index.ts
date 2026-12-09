@@ -37,6 +37,7 @@ const Data = z.object({
   phone_main: req_(8, 20),
   mother_name: req_(3, 150),
   father_name: opt(150),
+  father_absent: z.string().optional().default(""),
   intermittent_other: z.enum(["Sim", "Não"]),
   has_cnpj: z.enum(["Sim", "Não"]),
   cnpj: opt(18),
@@ -165,7 +166,7 @@ Deno.serve(async (req) => {
     const cnpj = d.cnpj.replace(/\D/g, "");
     if (d.has_cnpj === "Sim" && !validCnpj(cnpj)) return wrap(json({ ok: false, error: "invalid_cnpj" }, 400), cors);
     if (!isFullName(d.mother_name)) return wrap(json({ ok: false, error: "incomplete_mother_name" }, 400), cors);
-    if (d.father_name && !isFullName(d.father_name)) return wrap(json({ ok: false, error: "incomplete_father_name" }, 400), cors);
+    if (d.father_absent !== "true" && !isFullName(d.father_name)) return wrap(json({ ok: false, error: "incomplete_father_name" }, 400), cors);
     if (d.pf_method_type === "pix" && !isValidPixKey(d.pix_key_type, d.pix_key)) return wrap(json({ ok: false, error: "invalid_pix_key" }, 400), cors);
     if (d.has_cnpj === "Sim" && d.pj_method_type === "pix" && !isValidPixKey(d.pj_pix_key_type, d.pj_pix_key)) return wrap(json({ ok: false, error: "invalid_pj_pix_key" }, 400), cors);
     const allowedNrs = new Set((nrs ?? []).map((nr) => nr.code));
