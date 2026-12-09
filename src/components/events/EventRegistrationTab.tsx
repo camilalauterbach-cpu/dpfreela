@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { RegistrationAiReview } from "./RegistrationAiReview";
 import { REG_FIELDS, optionLabel } from "@/lib/registration-form";
 import { REGISTRATION_EXTRA_LABELS } from "@/lib/registration-payment";
@@ -44,15 +45,29 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
   });
 
   const cpfs = Array.from(new Set((subs.data ?? []).filter((s: any) => s.status === "pending").map((s: any) => s.cpf_normalized)));
+  const cnpjs = Array.from(new Set((subs.data ?? []).filter((s: any) => s.status === "pending" && s.data?.cnpj).map((s: any) => String(s.data.cnpj).replace(/\D/g, "")).filter((c) => c.length === 14)));
   const existing = useQuery({
-    queryKey: ["event-registration-existing", eventId, cpfs.join(",")],
+    queryKey: ["event-registration-existing", eventId, cpfs.join(","), cnpjs.join(",")],
     enabled: cpfs.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase.from("workers").select("cpf_normalized").in("cpf_normalized", cpfs).is("deleted_at", null);
+      const { data, error } = await supabase.from("workers").select("full_name, cpf_normalized").in("cpf_normalized", cpfs).is("deleted_at", null);
       if (error) throw error;
-      return new Set((data ?? []).map((w) => w.cpf_normalized));
+      const byCnpj = new Map<string, { full_name: string; cpf_normalized: string }>();
+      if (cnpjs.length) {
+        const r = await supabase.from("workers").select("full_name, cpf_normalized, cnpj").in("cnpj", cnpjs).is("deleted_at", null);
+        if (r.error) throw r.error;
+        (r.data ?? []).forEach((w: any) => byCnpj.set(w.cnpj, w));
+      }
+      return { byCpf: new Map((data ?? []).map((w) => [w.cpf_normalized, w.full_name])), byCnpj };
     },
   });
+  const conflictsOf = (s: any) => {
+    const cpfName = existing.data?.byCpf.get(s.cpf_normalized);
+    const cnpj = s.data?.cnpj ? String(s.data.cnpj).replace(/\D/g, "") : "";
+    const cnpjOwner = cnpj ? existing.data?.byCnpj.get(cnpj) : undefined;
+    return { cpfName, cnpjOwner, any: !!cpfName || !!cnpjOwner };
+  };
+  const [confirm, setConfirm] = useState<any>(null);
 
   const link = ev.data?.public_form_token ? `${PUBLIC_BASE}${eventFormPath(ev.data.name, ev.data.public_form_token)}` : null;
 
@@ -117,7 +132,10 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                 <p className="text-xs text-muted-foreground truncate">
                   CPF {fmtCpf(s.cpf_normalized)} · {s.data?.phone_main} · {[s.data?.street ?? s.data?.address, s.data?.city, s.data?.state].filter(Boolean).join(", ")}
                 </p>
-                {s.status === "pending" && existing.data?.has(s.cpf_normalized) && (
+                {s.status === "pending" && conflictsOf(s).cnpjOwner && conflictsOf(s).cnpjOwner.cpf_normalized !== s.cpf_normalized && (
+                  <p className="text-xs text-destructive">CNPJ já cadastrado para {conflictsOf(s).cnpjOwner.full_name}.</p>
+                )}
+                {s.status === "pending" && conflictsOf(s).cpfName && (
                   <p className="text-xs text-primary">CPF já cadastrado — ao aprovar, só os campos vazios do cadastro são preenchidos; nada é substituído.</p>
                 )}
                 <details className="mt-1 text-xs">
@@ -143,7 +161,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                 {s.status === "pending" && canManage && (
                   <>
                     <RegistrationAiReview submission={{ id: s.id, full_name: s.full_name, ai_review_count: s.ai_review_count, ai_review: s.ai_review }} />
-                    <Button size="sm" onClick={() => review(s.id, "approved")} disabled={busy === s.id}><Check className="mr-1 h-3 w-3" />Aprovar</Button>
+                    <Button size="sm" onClick={() => (conflictsOf(s).any ? setConfirm(s) : review(s.id, "approved"))} disabled={busy === s.id}><Check className="mr-1 h-3 w-3" />Aprovar</Button>
                     <Button size="sm" variant="outline" onClick={() => review(s.id, "rejected")} disabled={busy === s.id}><X className="mr-1 h-3 w-3" />Recusar</Button>
                   </>
                 )}
@@ -155,6 +173,22 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
           ))}
         </CardContent>
       </Card>
+      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirm && conflictsOf(confirm).cpfName ? "CPF já cadastrado" : "CNPJ já cadastrado"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm && conflictsOf(confirm).cpfName && <>Este CPF já pertence a {conflictsOf(confirm).cpfName}. </>}
+              {confirm && conflictsOf(confirm).cnpjOwner && conflictsOf(confirm).cnpjOwner.cpf_normalized !== confirm.cpf_normalized && <>O CNPJ já está no cadastro de {conflictsOf(confirm).cnpjOwner.full_name}. </>}
+              Deseja utilizar somente as informações ainda não coletadas? Os dados já existentes não serão substituídos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Não</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { const s = confirm; setConfirm(null); review(s.id, "approved"); }}>Sim, completar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

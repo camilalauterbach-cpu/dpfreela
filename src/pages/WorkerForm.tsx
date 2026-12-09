@@ -230,6 +230,20 @@ export default function WorkerForm() {
     setIsDirty(true);
   };
 
+  const [dupHints, setDupHints] = useState<{ cpf?: string; cnpj?: string }>({});
+  const checkTaken = async (field: "cpf" | "cnpj", raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if ((field === "cpf" && digits.length !== 11) || (field === "cnpj" && digits.length !== 14)) {
+      setDupHints((h) => ({ ...h, [field]: undefined }));
+      return;
+    }
+    let q = supabase.from("workers").select("id, full_name").eq(field === "cpf" ? "cpf_normalized" : "cnpj", digits).is("deleted_at", null).limit(1);
+    if (id) q = q.neq("id", id);
+    const { data } = await q;
+    const hit = data?.[0];
+    setDupHints((h) => ({ ...h, [field]: hit ? `${field === "cpf" ? "CPF" : "CNPJ"} já cadastrado para ${hit.full_name}.` : undefined }));
+  };
+
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
     if (!form.full_name.trim()) errs.full_name = "Nome é obrigatório";
@@ -244,6 +258,8 @@ export default function WorkerForm() {
     const cnpjError = cnpjDeclarationError(form.cnpj_choice, form.cnpj);
     if (cnpjError) errs.cnpj = cnpjError;
     Object.assign(errs, manualPixErrors(pix, form.cnpj_choice === "yes"));
+    if (dupHints.cpf) errs.cpf = dupHints.cpf;
+    if (dupHints.cnpj && form.cnpj_choice === "yes") errs.cnpj = dupHints.cnpj;
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = "E-mail inválido";
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -515,7 +531,8 @@ export default function WorkerForm() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="cpf">CPF *</Label>
-              <Input id="cpf" value={form.cpf} onChange={set("cpf")} placeholder="Apenas números" maxLength={14} />
+              <Input id="cpf" value={form.cpf} onChange={set("cpf")} onBlur={(e) => checkTaken("cpf", e.target.value)} placeholder="Apenas números" maxLength={14} />
+              {!errors.cpf && dupHints.cpf && <p className="text-xs text-destructive">{dupHints.cpf}</p>}
               {fieldErr("cpf")}
             </div>
             <div className="space-y-1">
@@ -590,6 +607,7 @@ export default function WorkerForm() {
             <div className="space-y-1">
               <Label htmlFor="cnpj">CNPJ *</Label>
               <Input id="cnpj" value={form.cnpj} disabled={form.cnpj_choice === "no"} maxLength={18}
+                onBlur={(e) => checkTaken("cnpj", e.target.value)}
                 placeholder="Com ou sem pontos e traços"
                 onChange={(e) => {
                   setForm((f) => ({ ...f, cnpj: e.target.value, cnpj_choice: e.target.value.trim() ? "yes" : "" }));
@@ -597,6 +615,7 @@ export default function WorkerForm() {
                   setIsDirty(true);
                 }} />
               {fieldErr("cnpj")}
+              {!errors.cnpj && dupHints.cnpj && form.cnpj_choice === "yes" && <p className="text-xs text-destructive">{dupHints.cnpj}</p>}
             </div>
             <div className="flex items-center gap-2">
               <Checkbox id="no-cnpj" checked={form.cnpj_choice === "no"} onCheckedChange={(checked) => {
