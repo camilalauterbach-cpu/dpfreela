@@ -1,5 +1,11 @@
 # Roadmap
 
+## Pix PF/PJ no cadastro manual
+- [x] Oferecer Pix ou conta bancária para PF, e PJ quando possui CNPJ; exigir só a modalidade escolhida, com tipo explícito de chave Pix e preenchimento dos dados já salvos na edição.
+- [x] Gravar separadamente no painel bancário sem sobrescrever ou duplicar dados existentes.
+- [x] Testar validações e cadastro completo com releitura no painel bancário; remover dados fictícios.
+- Verificação: 20 testes passaram; cadastro manual com Pix PF e Pix CNPJ aprovado, edição com conta PJ alternativa salva, três formas relidas no painel bancário sem duplicar no novo salvamento; tela móvel conferida. Dados fictícios e papel temporário removidos. Falta publicar.
+
 ## CNPJ no cadastro principal
 - [x] Exigir CNPJ válido ou declaração Não possui na criação e edição manual, mantendo CPF como identidade.
 - [x] Preservar declarações já coletadas e sinalizar pendências de CNPJ nos cadastros antigos.

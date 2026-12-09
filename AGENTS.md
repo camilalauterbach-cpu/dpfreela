@@ -5,3 +5,5 @@
 - NR catalog: NRs live in `document_types` (category `sst_nr`) managed on `/nrs`; trigger `trg_a_canonical_sst_nr_code` forces `worker_sst_qualifications.nr_code` to the catalog code. Why: one spelling per NR so chains and panels never split.
 
 - Worker CNPJ declarations use an explicit confirmation flag distinct from `has_cnpj`; approved public submissions and manual forms populate it. Why: legacy missing data must not be mistaken for an explicit no.
+
+- Manual worker payments use shared modality validation and canonical key comparison, then a single batch insert into existing payment methods without replacing saved methods; retain a newly created worker ID for retries. Why: keep PF/PJ ownership separate and avoid duplicating a worker after a payment-save failure.

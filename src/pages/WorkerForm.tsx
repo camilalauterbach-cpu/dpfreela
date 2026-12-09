@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMutationWithFeedback } from "@/hooks/useMutationWithFeedback";
 import { useUnsavedFormGuard } from "@/hooks/useUnsavedFormGuard";
 import { supabase } from "@/integrations/supabase/client";
-import { useWorker } from "@/hooks/useWorkers";
+import { useWorker, useWorkerPaymentMethods } from "@/hooks/useWorkers";
+import { ManualWorkerPixFields } from "@/components/workers/ManualWorkerPixFields";
+import { emptyManualPix, manualPixErrors, manualPixRows, type ManualPix, type ManualPixType } from "@/lib/manual-worker-pix";
 import { validateCpf, normalizeCpf } from "@/lib/validators";
 import { useToast } from "@/hooks/use-toast";
 import { DuplicateWorkerDialog, DuplicateDialogState } from "@/components/workers/DuplicateWorkerDialog";
@@ -106,6 +108,10 @@ export default function WorkerForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: existing, isLoading: loadingExisting } = useWorker(id);
+  const { data: paymentMethods, isLoading: loadingPayments, error: paymentLoadError, refetch: refetchPayments } = useWorkerPaymentMethods(id);
+  const [pix, setPix] = useState<ManualPix>(emptyManualPix);
+  const [paymentsLoadedId, setPaymentsLoadedId] = useState<string>();
+  const createdWorkerId = useRef<string>();
 
   const [form, setForm] = useState<WorkerFormData>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -123,6 +129,9 @@ export default function WorkerForm() {
       setErrors({});
       setLoadedId(undefined);
       setIsDirty(false);
+      setPix(emptyManualPix);
+      setPaymentsLoadedId(undefined);
+      createdWorkerId.current = undefined;
     }
   }, [isEdit, id]);
 
@@ -180,6 +189,25 @@ export default function WorkerForm() {
     }
   }, [existing, loadedId]);
 
+  useEffect(() => {
+    if (!id || !paymentMethods || paymentsLoadedId === id) return;
+    const next = { ...emptyManualPix };
+    for (const owner of ["pf", "pj"] as const) {
+      const method = paymentMethods.find((m) => m.owner_type === owner && m.is_preferred)
+        ?? paymentMethods.find((m) => m.owner_type === owner);
+      if (!method) continue;
+      next[`${owner}Modality`] = method.method_type === "bank_account" ? "bank_account" : "pix";
+      next[`${owner}Type`] = (method.pix_key_type || (owner === "pf" ? "cpf" : "cnpj")) as ManualPixType;
+      next[`${owner}Key`] = method.pix_key || "";
+      next[`${owner}Bank`] = method.bank_name || "";
+      next[`${owner}Agency`] = method.agency || "";
+      next[`${owner}Account`] = method.account_number || "";
+      next[`${owner}AccountType`] = method.account_type === "savings" ? "savings" : "checking";
+    }
+    setPix(next);
+    setPaymentsLoadedId(id);
+  }, [id, paymentMethods, paymentsLoadedId]);
+
   const set = (field: keyof WorkerFormData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [field]: e.target.value }));
     setErrors((prev) => ({ ...prev, [field]: "" }));
@@ -210,6 +238,7 @@ export default function WorkerForm() {
     if (!form.mother_name.trim()) errs.mother_name = "Nome da mãe é obrigatório";
     const cnpjError = cnpjDeclarationError(form.cnpj_choice, form.cnpj);
     if (cnpjError) errs.cnpj = cnpjError;
+    Object.assign(errs, manualPixErrors(pix, form.cnpj_choice === "yes"));
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = "E-mail inválido";
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -300,6 +329,26 @@ export default function WorkerForm() {
     delete payload.cpf;
     const { error } = await supabase.from("workers").update(payload as any).eq("id", workerId);
     if (error) throw error;
+    await persistPayments(workerId);
+  };
+
+  const persistPayments = async (workerId: string) => {
+    try {
+      const { data: saved, error: readError } = await supabase.from("worker_payment_methods")
+        .select("*").eq("worker_id", workerId).is("deleted_at", null);
+      if (readError) throw readError;
+      const rows = manualPixRows({
+        id: workerId, name: form.full_name.trim(), cpf: form.cpf, cnpj: form.cnpj,
+        companyName: form.company_name.trim(), hasCnpj: form.cnpj_choice === "yes",
+      }, pix, saved ?? []);
+      if (rows.length) {
+        const { error } = await supabase.from("worker_payment_methods").insert(rows);
+        if (error) throw error;
+      }
+      queryClient.invalidateQueries({ queryKey: ["worker-payment-methods", workerId] });
+    } catch {
+      throw new Error("payment_save_failed");
+    }
   };
 
   const mutation = useMutationWithFeedback<
@@ -321,15 +370,21 @@ export default function WorkerForm() {
         const payload = buildPayload();
         const { error } = await supabase.from("workers").update(payload as any).eq("id", id);
         if (error) throw error;
+        if (id) await persistPayments(id);
         return { kind: "edit" };
+      }
+      if (createdWorkerId.current) {
+        await persistFullPayloadAfterCreate(createdWorkerId.current);
+        return { kind: "created", workerId: createdWorkerId.current };
       }
       const res = await runEnsure("auto");
       if (res.result === "created" && res.workerId) {
+        createdWorkerId.current = res.workerId;
         await persistFullPayloadAfterCreate(res.workerId);
         return { kind: "created", workerId: res.workerId };
       }
       if (res.result === "existing" && res.workerId) return { kind: "existing", workerId: res.workerId };
-      if (res.result === "merged" && res.workerId) return { kind: "merged", workerId: res.workerId, mergedWorkerId: res.mergedWorkerId! };
+      if (res.result === "merged" && res.workerId && res.mergedWorkerId) return { kind: "merged", workerId: res.workerId, mergedWorkerId: res.mergedWorkerId };
       if (res.result === "inactive" && res.workerId) return { kind: "inactive", workerId: res.workerId, canRestore: !!res.canRestore };
       if (res.result === "possible_duplicate") return { kind: "possible_duplicate", matches: res.matches || [] };
       throw new Error("unexpected_ensure_result");
@@ -370,6 +425,10 @@ export default function WorkerForm() {
     },
     onError: (err: any) => {
       const msg = err?.message || "";
+      if (msg.includes("payment_save_failed")) {
+        sonnerToast.error("A ficha foi salva, mas os dados para pagamento não. Tente salvar novamente; não será criado outro trabalhador.");
+        return;
+      }
       const t = translateEnsureError(msg);
       if (t.field) setErrors({ [t.field]: t.message });
       sonnerToast.error(t.message);
@@ -382,6 +441,7 @@ export default function WorkerForm() {
     try {
       const res = await runEnsure("force_create");
       if (res.result === "created" && res.workerId) {
+        createdWorkerId.current = res.workerId;
         await persistFullPayloadAfterCreate(res.workerId);
         queryClient.invalidateQueries({ queryKey: ["workers"] });
         sonnerToast.success("Trabalhador cadastrado");
@@ -403,12 +463,16 @@ export default function WorkerForm() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (mutation.isPending || mutation.isLocked()) return;
+    if (mutation.isPending || mutation.isLocked() || (isEdit && (loadingPayments || paymentLoadError || paymentsLoadedId !== id))) return;
     if (validate()) mutation.mutate(undefined);
   };
 
-  if (isEdit && loadingExisting) {
+  if (isEdit && (loadingExisting || loadingPayments)) {
     return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  }
+  if (isEdit && paymentLoadError) {
+    return <div className="space-y-3"><p className="text-destructive">Não foi possível carregar os dados para pagamento. Tente novamente antes de editar.</p>
+      <Button onClick={() => refetchPayments()}>Tentar novamente</Button></div>;
   }
 
   const fieldErr = (f: string) => errors[f] ? <p className="text-xs text-destructive">{errors[f]}</p> : null;
@@ -542,6 +606,13 @@ export default function WorkerForm() {
             </div>}
           </CardContent>
         </Card>
+
+        <ManualWorkerPixFields value={pix} hasCnpj={form.cnpj_choice === "yes"} errors={errors}
+          onChange={(next) => { setPix(next); setIsDirty(true); setErrors((prev) => {
+            const cleared = { ...prev };
+            for (const key of Object.keys(next)) delete cleared[key];
+            return cleared;
+          }); }} />
 
         {/* Filiação */}
         <Card>
