@@ -1,4 +1,4 @@
-import { Users, Calendar, Building2, Link2, DollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, GraduationCap } from "lucide-react";
+import { Users, Calendar, Building2, Link2, DollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, GraduationCap, ClipboardList } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,6 +28,7 @@ const mainItems = [
   { title: "Qualificações", url: "/qualifications", icon: GraduationCap },
   { title: "Pagamentos", url: "/payroll", icon: DollarSign },
   { title: "Controle SST", url: "/sst", icon: ShieldCheck },
+  { title: "NRs", url: "/nrs", icon: ClipboardList },
 ];
 
 const adminItems = [
