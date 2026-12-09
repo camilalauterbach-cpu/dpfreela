@@ -1,5 +1,10 @@
 # Roadmap
 
+## Lembrete pessoal de NRs no formulário público
+- [ ] Confirmar a identidade pelo e-mail já existente na ficha, sem aceitar o e-mail digitado no formulário como prova nem expor dados por CPF. Bloqueio: envio de e-mails ainda não configurado; aguarda configuração do domínio remetente.
+- [ ] Após confirmação, mostrar somente as NRs pessoais vencidas ou que vencem em até 30 dias, sem acesso às fichas de outras pessoas e sem exigir entrada no painel da equipe.
+- [ ] Testar confirmação, isolamento entre pessoas, vencimentos e funcionamento normal do formulário sem confirmação.
+
 ## Pix PF/PJ no cadastro manual
 - [x] Oferecer Pix ou conta bancária para PF, e PJ quando possui CNPJ; exigir só a modalidade escolhida, com tipo explícito de chave Pix e preenchimento dos dados já salvos na edição.
 - [x] Gravar separadamente no painel bancário sem sobrescrever ou duplicar dados existentes.
