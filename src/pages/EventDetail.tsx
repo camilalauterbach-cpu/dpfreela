@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useEvent } from "@/hooks/useEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ const statusVariant = (s: string) => {
 export default function EventDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { data: event, isLoading } = useEvent(id);
   const { hasAnyRole } = useAuth();
   const canRegister = hasAnyRole(["admin", "manager", "operator"]);
@@ -92,7 +93,7 @@ export default function EventDetail() {
         isDeleting={isDeleting}
       />
 
-      <Tabs defaultValue="dados" className="w-full">
+      <Tabs defaultValue={searchParams.get("tab") || "dados"} className="w-full">
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="dados" className="text-xs sm:text-sm">Informações</TabsTrigger>
           <TabsTrigger value="documentos" className="text-xs sm:text-sm">Documentos</TabsTrigger>

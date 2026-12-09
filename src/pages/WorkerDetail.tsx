@@ -52,6 +52,20 @@ export default function WorkerDetail() {
     },
   });
 
+  const { data: registrationOrigins } = useQuery({
+    queryKey: ["worker-registration-origins", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("worker_registration_submissions")
+        .select("id, event_id, status, created_at, events:event_id(name)")
+        .eq("worker_id", id!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   if (isLoading) {
     return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }
@@ -133,6 +147,34 @@ export default function WorkerDetail() {
 
         <TabsContent value="dados" className="space-y-4 mt-4">
           <WorkerCompletionChecklist workerId={worker.id} />
+
+          {!!registrationOrigins?.length && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Origem do cadastro</CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  A ficha fica no cadastro principal. Estes são os eventos cujos formulários essa pessoa preencheu.
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {registrationOrigins.map((submission: any) => (
+                  <div key={submission.id} className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{submission.events?.name || "Evento não identificado"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Enviado em {new Date(submission.created_at).toLocaleDateString("pt-BR")} · {submission.status === "approved" ? "Aprovado" : submission.status === "rejected" ? "Recusado" : "Aguardando validação"}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(`/events/${submission.event_id}?tab=cadastros`)}>
+                      Ver cadastro recebido
+                    </Button>
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">A alocação continua sendo feita separadamente na aba Vínculos.</p>
+              </CardContent>
+            </Card>
+          )}
+
           {/* DP Readiness detail */}
           <Card>
             <CardHeader><CardTitle className="text-base">Completude para DP</CardTitle></CardHeader>

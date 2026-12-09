@@ -33,3 +33,8 @@
 - [x] Mostrar o nome do evento no título da aba do navegador ao abrir o formulário.
 - [x] Manter links antigos só com o token funcionando.
 - Verificação: 10 testes do gerador de link passaram; na prévia o link nomeado abre a mesma ficha, e o envio continua bloqueado por CORS apenas na prévia (funciona no domínio publicado).
+
+## Origem do cadastro para alocação
+- [x] Mostrar na ficha do trabalhador todos os eventos cujos formulários originaram aquele cadastro.
+- [x] Abrir diretamente os cadastros recebidos do evento de origem, sem criar vínculo automático.
+- Verificação: ficha exibiu o evento de origem e o botão abriu a aba Cadastros correta; nenhum erro de execução. Registro temporário removido após o teste.
