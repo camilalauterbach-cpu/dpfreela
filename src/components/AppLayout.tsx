@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { SstExpiryAlert } from "@/components/sst/SstExpiryAlert";
 
 export function AppLayout() {
   const { roles } = useAuth();
@@ -47,6 +48,7 @@ export function AppLayout() {
                 navigating to another page after a component crash. */}
             <ErrorBoundary resetKey={location.pathname} onNavigateHome={() => navigate("/")}>
               <Outlet />
+              <SstExpiryAlert />
             </ErrorBoundary>
           </main>
         </div>

@@ -405,8 +405,10 @@ export default function Qualifications() {
                         </div>
                       )}
                     </td>
-                    {row.cells.map((cell) => {
-                      const col = columns.find((c) => c.document_type_id === cell.document_type_id)!;
+                    {/* Iterate header columns so each dot sits under its own document type. */}
+                    {columns.map((col) => {
+                      const cell = row.cells.find((x) => x.document_type_id === col.document_type_id);
+                      if (!cell) return <td key={col.document_type_id} className="border-b" />;
                       return (
                         <td
                           key={cell.document_type_id}
