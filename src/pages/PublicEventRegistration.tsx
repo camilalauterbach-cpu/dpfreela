@@ -12,6 +12,8 @@ import { Loader2, CheckCircle2, AlertCircle, MapPin, CalendarDays, Landmark, Shi
 import { REG_FIELDS, type RegField } from "@/lib/registration-form";
 import { registrationPaymentErrors } from "@/lib/registration-payment";
 import { eventFormTitle, tokenFromRef } from "@/lib/event-form-link";
+import { CnpjLookup } from "@/components/workers/CnpjLookup";
+import { registryForCnpj, type CompanyRegistry } from "@/lib/cnpj-lookup";
 import { isFullName, isValidPixKey } from "@/lib/registration-rules";
 
 const URL_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-event-registration`;
@@ -44,6 +46,7 @@ export default function PublicEventRegistration() {
   const [nrOptions, setNrOptions] = useState<NrOption[]>([]);
   const [state, setState] = useState<"loading" | "form" | "unavailable" | "done">("loading");
   const [values, setValues] = useState<Record<string, string>>({ nationality: "Brasil", residence_country: "Brasil", pf_method_type: "pix", pj_method_type: "pix", pf_account_type: "checking", pj_account_type: "checking" });
+  const [companyRegistry, setCompanyRegistry] = useState<CompanyRegistry | null>(null);
   const [nrCodes, setNrCodes] = useState<string[]>([]);
   const [nrOther, setNrOther] = useState("");
   const [nrNone, setNrNone] = useState(false);
@@ -80,7 +83,7 @@ export default function PublicEventRegistration() {
     if (files.rg_file.size > MAX || files.photo_file.size > MAX) { setError(ERR.file_too_large); return; }
     const fd = new FormData();
     fd.append("token", token);
-    fd.append("data", JSON.stringify({ ...values, nr_codes: nrCodes, nr_other: nrOther, nr_none: nrNone }));
+    fd.append("data", JSON.stringify({ ...values, company_registry: values.has_cnpj === "Sim" ? registryForCnpj(companyRegistry, values.cnpj ?? "") : null, nr_codes: nrCodes, nr_other: nrOther, nr_none: nrNone }));
     fd.append("rg_file", files.rg_file);
     fd.append("photo_file", files.photo_file);
     setSending(true);
@@ -210,6 +213,10 @@ export default function PublicEventRegistration() {
                     <div className="space-y-1.5"><Label htmlFor="cnpj">Número do CNPJ *</Label><Input id="cnpj" inputMode="numeric" maxLength={18} value={values.cnpj ?? ""} onChange={(e) => setV("cnpj", e.target.value)} /></div>
                     <div className="space-y-1.5"><Label htmlFor="company_name">Nome ou razão social do CNPJ *</Label><Input id="company_name" maxLength={150} value={values.company_name ?? ""} onChange={(e) => setV("company_name", e.target.value)} /></div>
                   </div>
+                  <CnpjLookup cnpj={values.cnpj ?? ""} value={companyRegistry} onResult={(result) => {
+                    setCompanyRegistry(result);
+                    setValues((p) => ({ ...p, company_name: p.company_name?.trim() || result.razao_social }));
+                  }} />
                   {renderPaymentMethod("pj")}
                 </>}
               </fieldset>

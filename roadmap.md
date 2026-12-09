@@ -6,7 +6,8 @@
 ## Aviso de versão e consulta CNPJ
 - [x] Corrigir verificação indevida de versão na prévia e conferir a versão no domínio publicado.
 - Verificação: 22 testes passaram; prévia móvel sem consultas indevidas e site publicado com versão respondendo corretamente. A correção ainda não foi publicada.
-- [ ] Esclarecer consulta de CNPJ, CNAEs, situação cadastral e custos; aguarda escolha entre serviço oficial contratado e consulta pública intermediária para implementar o preenchimento.
+- [x] Implementar e testar consulta gratuita BrasilAPI no cadastro manual e público, preservando dados anteriores e mostrando CNAEs e situação cadastral sem IA.
+- Verificação: 21 testes passaram; consulta real preencheu razão social e mostrou CNAE/situação, dados salvos e relidos na ficha e edição, formulário do Réveillon consultado sem envio e tela móvel conferida. Ficha e acesso temporários removidos. Falta publicar as telas.
 
 ## Pix PF/PJ no cadastro manual
 - [x] Oferecer Pix ou conta bancária para PF, e PJ quando possui CNPJ; exigir só a modalidade escolhida, com tipo explícito de chave Pix e preenchimento dos dados já salvos na edição.

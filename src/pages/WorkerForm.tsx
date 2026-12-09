@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CnpjLookup } from "@/components/workers/CnpjLookup";
+import { registryForCnpj, type CompanyRegistry } from "@/lib/cnpj-lookup";
 import { CnpjChoice, cnpjDeclarationError } from "@/lib/worker-cnpj";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -113,6 +115,7 @@ export default function WorkerForm() {
   const [paymentsLoadedId, setPaymentsLoadedId] = useState<string>();
   const createdWorkerId = useRef<string>();
 
+  const [companyRegistry, setCompanyRegistry] = useState<CompanyRegistry | null>(null);
   const [form, setForm] = useState<WorkerFormData>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [operationalOpen, setOperationalOpen] = useState(false);
@@ -126,6 +129,7 @@ export default function WorkerForm() {
   useEffect(() => {
     if (!isEdit) {
       setForm(emptyForm);
+      setCompanyRegistry(null);
       setErrors({});
       setLoadedId(undefined);
       setIsDirty(false);
@@ -183,6 +187,7 @@ export default function WorkerForm() {
         emergency_contact_phone: existing.emergency_contact_phone || "",
         notes: existing.notes || "",
       });
+      setCompanyRegistry(registryForCnpj(existing.company_registry, existing.cnpj || ""));
       setLoadedId(existing.id);
       setErrors({});
       setIsDirty(false);
@@ -255,6 +260,7 @@ export default function WorkerForm() {
         cnpj_declared: true,
         cnpj: form.cnpj_choice === "yes" ? form.cnpj.replace(/\D/g, "") : null,
         company_name: form.cnpj_choice === "yes" ? form.company_name.trim() || null : null,
+        company_registry: form.cnpj_choice === "yes" ? registryForCnpj(companyRegistry, form.cnpj) : null,
         birth_date: form.birth_date || null,
         gender: form.gender || null,
         race_color: form.race_color || null,
@@ -604,6 +610,11 @@ export default function WorkerForm() {
               <Label htmlFor="company_name">Nome / razão social</Label>
               <Input id="company_name" value={form.company_name} onChange={set("company_name")} maxLength={200} />
             </div>}
+            {form.cnpj_choice === "yes" && <CnpjLookup cnpj={form.cnpj} value={companyRegistry} onResult={(result) => {
+              setCompanyRegistry(result);
+              setForm((f) => ({ ...f, company_name: f.company_name.trim() || result.razao_social }));
+              setIsDirty(true);
+            }} />}
           </CardContent>
         </Card>
 

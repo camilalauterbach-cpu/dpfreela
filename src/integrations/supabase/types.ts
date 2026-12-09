@@ -2485,6 +2485,7 @@ export type Database = {
           cnpj: string | null
           cnpj_declared: boolean
           company_name: string | null
+          company_registry: Json | null
           cpf: string
           cpf_normalized: string | null
           created_at: string
@@ -2547,6 +2548,7 @@ export type Database = {
           cnpj?: string | null
           cnpj_declared?: boolean
           company_name?: string | null
+          company_registry?: Json | null
           cpf: string
           cpf_normalized?: never
           created_at?: string
@@ -2608,6 +2610,7 @@ export type Database = {
           cnpj?: string | null
           cnpj_declared?: boolean
           company_name?: string | null
+          company_registry?: Json | null
           cpf?: string
           cpf_normalized?: never
           created_at?: string

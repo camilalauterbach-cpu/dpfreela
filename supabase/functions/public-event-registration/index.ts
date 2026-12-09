@@ -9,6 +9,24 @@ import { isFullName, isValidPixKey, normalizePixKey } from "../_shared/registrat
 const req_ = (min: number, max: number) => z.string().trim().min(min).max(max);
 const opt = (max: number) => z.string().trim().max(max).optional().default("");
 const UF = z.string().trim().length(2);
+const text = z.string().max(500).nullable().optional();
+const activity = z.object({ codigo: z.number().int().nonnegative(), descricao: z.string().max(500) });
+const companyRegistrySchema = z.object({
+  cnpj: z.string().regex(/^\d{14}$/), razao_social: z.string().min(2).max(200),
+  nome_fantasia: text, descricao_situacao_cadastral: z.string().max(100),
+  situacao_cadastral: z.number().int(), data_situacao_cadastral: text,
+  descricao_motivo_situacao_cadastral: text, data_inicio_atividade: text,
+  natureza_juridica: text, porte: text, opcao_pelo_mei: z.boolean().nullable().optional(),
+  opcao_pelo_simples: z.boolean().nullable().optional(),
+  cnae_fiscal: z.number().int().nonnegative(), cnae_fiscal_descricao: z.string().max(500),
+  cnaes_secundarios: z.array(activity).max(200),
+  descricao_tipo_de_logradouro: text, logradouro: text, numero: text, complemento: text,
+  bairro: text, municipio: text, uf: z.string().max(2).nullable().optional(), cep: text,
+  ddd_telefone_1: text, ddd_telefone_2: text, email: text,
+  capital_social: z.number().nullable().optional(),
+  source: z.literal("BrasilAPI"), consulted_at: z.string().datetime(),
+});
+
 const Data = z.object({
   email: z.string().trim().email().max(255),
   cpf: z.string().trim().max(20),
@@ -42,6 +60,7 @@ const Data = z.object({
   has_cnpj: z.enum(["Sim", "Não"]),
   cnpj: opt(18),
   company_name: opt(150),
+  company_registry: companyRegistrySchema.nullable().optional(),
   pf_method_type: z.enum(["pix", "bank_account"]),
   pix_key_type: opt(20),
   pix_key: opt(120),
@@ -76,6 +95,7 @@ const Data = z.object({
   }
   if (d.has_cnpj === "Sim") {
     need(d.company_name.length >= 2, "company_name");
+    if (d.company_registry) need(d.company_registry.cnpj === d.cnpj.replace(/\D/g, ""), "company_registry");
     if (d.pj_method_type === "pix") {
       need(["cnpj", "cpf", "phone", "email", "random"].includes(d.pj_pix_key_type), "pj_pix_key_type");
       need(d.pj_pix_key.length >= 3, "pj_pix_key");
@@ -178,6 +198,7 @@ Deno.serve(async (req) => {
       ...d,
       cpf,
       cnpj: d.has_cnpj === "Sim" ? cnpj : "",
+      company_registry: d.has_cnpj === "Sim" ? d.company_registry ?? null : null,
       nr_codes: [...new Set(d.nr_codes)],
       state: d.state.toUpperCase(),
       birth_state: d.birth_state.toUpperCase(),

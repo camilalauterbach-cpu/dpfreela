@@ -9,3 +9,5 @@
 - Manual worker payments use shared modality validation and canonical key comparison, then a single batch insert into existing payment methods without replacing saved methods; retain a newly created worker ID for retries. Why: keep PF/PJ ownership separate and avoid duplicating a worker after a payment-save failure.
 
 - Version enforcement runs only for production bundle IDs and uses same-origin credentials; development previews bypass polling and version broadcasts. Why: previews update live and do not serve the generated production version asset.
+
+- CNPJ lookups use BrasilAPI on demand without AI, reuse successful responses in page memory, and store a bounded company-only snapshot separately from personal address; public approvals fill only missing snapshots for the same CNPJ. Why: avoid repeat costs, stale identity matches, and overwriting prior registrations.

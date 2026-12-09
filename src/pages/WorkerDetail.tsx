@@ -18,6 +18,8 @@ import { DpReadinessBadge } from "@/components/workers/DpReadinessBadge";
 import { WorkerLinksList } from "@/components/links/WorkerLinksList";
 import { SstQualificationsPanel } from "@/components/workers/sst/SstQualificationsPanel";
 import { WorkerCompletionChecklist } from "@/components/workers/WorkerCompletionChecklist";
+import { CompanyRegistryDetails } from "@/components/workers/CompanyRegistryDetails";
+import { registryForCnpj } from "@/lib/cnpj-lookup";
 import { hasCompleteCnpjDeclaration } from "@/lib/worker-cnpj";
 
 export default function WorkerDetail() {
@@ -76,6 +78,7 @@ export default function WorkerDetail() {
   }
 
   const w = worker as any;
+  const companyRegistry = registryForCnpj(worker.company_registry, worker.cnpj || "");
 
   const info = (label: string, value: string | null | undefined, mono = false) => (
     <div className="space-y-0.5">
@@ -242,6 +245,7 @@ export default function WorkerDetail() {
               </div>}
               {info("CNPJ", w.cnpj)}
               {info("Nome / razão social", w.company_name)}
+              {companyRegistry && <div className="col-span-2 sm:col-span-3"><CompanyRegistryDetails value={companyRegistry} /></div>}
               <div className="col-span-2 sm:col-span-3">{info("NRs válidas declaradas", Array.isArray(w.declared_nrs) && w.declared_nrs.length ? w.declared_nrs.join(", ") + (w.declared_nr_other ? ` · Outra: ${w.declared_nr_other}` : "") : w.declared_nr_other || "Nenhuma declarada")}</div>
               <p className="col-span-2 sm:col-span-3 text-xs text-muted-foreground">Declaração feita no pré-cadastro; os certificados e suas validades são conferidos na aba NRs e Certificações.</p>
             </CardContent>
