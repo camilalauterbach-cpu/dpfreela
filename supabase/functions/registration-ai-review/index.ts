@@ -6,6 +6,7 @@ import { z } from "https://esm.sh/zod@3.23.8";
 import { streamResponse, GatewayError } from "npm:@lovable.dev/ai-gateway@0.1.22";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { normalizePixKey } from "../_shared/registration-rules.ts";
 const json = (b: unknown, status: number) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const Body = z.object({ submission_id: z.string().uuid(), worker_id: z.string().uuid().optional() });
@@ -58,14 +59,22 @@ Deno.serve(async (req) => {
   if (d.mother_name && d.birth_date) add((await base().ilike("mother_name", d.mother_name).eq("birth_date", d.birth_date)).data);
   const existing = [...ids.values()];
 
+  // Digits-only for numeric identifiers so formatting never looks like a divergence.
+  const canon = (o: Record<string, unknown>) => {
+    const out: Record<string, unknown> = { ...o };
+    for (const k of ["cpf", "cpf_normalized", "cnpj", "phone_main", "phone_secondary", "zip_code"]) if (typeof out[k] === "string") out[k] = (out[k] as string).replace(/\D/g, "");
+    if (typeof out.pix_key === "string") out.pix_key = normalizePixKey(String(out.pix_key_type ?? ""), out.pix_key as string);
+    if (typeof out.pj_pix_key === "string") out.pj_pix_key = normalizePixKey(String(out.pj_pix_key_type ?? ""), out.pj_pix_key as string);
+    return out;
+  };
   const prompt = `Você revisa cadastros de trabalhadores para o DP (eSocial). Compare as respostas do pré-cadastro com os cadastros existentes.
-Aponte: (1) possíveis duplicidades (mesma pessoa com CPF diferente, CPF igual com nome diferente, nomes com grafia parecida, mesma mãe+nascimento, mesmo telefone/e-mail); (2) divergências campo a campo com o cadastro mais provável (nome, nascimento, RG, mãe, endereço etc.), ignorando só diferenças de acentuação/maiúsculas/formatação; (3) inconsistências internas do formulário (ex.: idade improvável, UF incoerente). Se não houver cadastros existentes, avalie só o formulário. Responda em português, de forma objetiva. Nunca invente dados.
+Aponte: (1) possíveis duplicidades (mesma pessoa com CPF diferente, CPF igual com nome diferente, nomes com grafia parecida, mesma mãe+nascimento, mesmo telefone/e-mail); (2) divergências campo a campo com o cadastro mais provável (nome, nascimento, RG, mãe, endereço etc.), ignorando diferenças de acentuação/maiúsculas/formatação — CPF, CNPJ, telefone, CEP e chaves Pix são comparados só pelos dígitos (com ou sem pontos é o MESMO número, nunca aponte isso como divergência); (3) inconsistências internas do formulário (ex.: idade improvável, UF incoerente). Se não houver cadastros existentes, avalie só o formulário. Responda em português, de forma objetiva. Nunca invente dados.
 
 PRÉ-CADASTRO:
-${JSON.stringify({ ...d, full_name: sub.full_name, cpf: sub.cpf_normalized })}
+${JSON.stringify(canon({ ...d, full_name: sub.full_name, cpf: sub.cpf_normalized }))}
 
 CADASTROS EXISTENTES (${existing.length}):
-${JSON.stringify(existing)}`;
+${JSON.stringify(existing.map((r) => canon(r as Record<string, unknown>)))}`;
 
   try {
     const stream = await streamResponse({

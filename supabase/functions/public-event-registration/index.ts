@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { baseCors, wrap, json } from "../_shared/invite-cors.ts";
+import { isFullName, isValidPixKey, normalizePixKey } from "../_shared/registration-rules.ts";
 
 const req_ = (min: number, max: number) => z.string().trim().min(min).max(max);
 const opt = (max: number) => z.string().trim().max(max).optional().default("");
@@ -163,6 +164,10 @@ Deno.serve(async (req) => {
     if (!validCpf(cpf)) return wrap(json({ ok: false, error: "invalid_cpf" }, 400), cors);
     const cnpj = d.cnpj.replace(/\D/g, "");
     if (d.has_cnpj === "Sim" && !validCnpj(cnpj)) return wrap(json({ ok: false, error: "invalid_cnpj" }, 400), cors);
+    if (!isFullName(d.mother_name)) return wrap(json({ ok: false, error: "incomplete_mother_name" }, 400), cors);
+    if (d.father_name && !isFullName(d.father_name)) return wrap(json({ ok: false, error: "incomplete_father_name" }, 400), cors);
+    if (d.pf_method_type === "pix" && !isValidPixKey(d.pix_key_type, d.pix_key)) return wrap(json({ ok: false, error: "invalid_pix_key" }, 400), cors);
+    if (d.has_cnpj === "Sim" && d.pj_method_type === "pix" && !isValidPixKey(d.pj_pix_key_type, d.pj_pix_key)) return wrap(json({ ok: false, error: "invalid_pj_pix_key" }, 400), cors);
     const allowedNrs = new Set((nrs ?? []).map((nr) => nr.code));
     if (d.nr_codes.some((code) => !allowedNrs.has(code))) return wrap(json({ ok: false, error: "invalid_nrs" }, 400), cors);
 
@@ -177,6 +182,9 @@ Deno.serve(async (req) => {
       birth_state: d.birth_state.toUpperCase(),
       rg_state: d.rg_state.toUpperCase(),
       zip_code: d.zip_code.replace(/\D/g, ""),
+      phone_main: d.phone_main.replace(/\D/g, ""),
+      pix_key: d.pf_method_type === "pix" ? normalizePixKey(d.pix_key_type, d.pix_key) : d.pix_key,
+      pj_pix_key: d.pj_method_type === "pix" ? normalizePixKey(d.pj_pix_key_type, d.pj_pix_key) : d.pj_pix_key,
     };
     const id = crypto.randomUUID();
     const { error } = await admin.from("worker_registration_submissions").insert({

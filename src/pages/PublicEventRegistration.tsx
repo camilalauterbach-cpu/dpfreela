@@ -12,6 +12,7 @@ import { Loader2, CheckCircle2, AlertCircle, MapPin, CalendarDays, Landmark, Shi
 import { REG_FIELDS, type RegField } from "@/lib/registration-form";
 import { registrationPaymentErrors } from "@/lib/registration-payment";
 import { eventFormTitle, tokenFromRef } from "@/lib/event-form-link";
+import { isFullName, isValidPixKey } from "@/lib/registration-rules";
 
 const URL_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-event-registration`;
 const ANON = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -26,6 +27,10 @@ const ERR: Record<string, string> = {
   file_too_large: "Cada arquivo pode ter no máximo 10 MB.",
   file_type: "Envie imagem (JPG, PNG) ou PDF. A foto precisa ser imagem.",
   form_unavailable: "Este formulário não está mais disponível.",
+  incomplete_mother_name: "Informe o nome completo da mãe (nome e sobrenome), como no documento.",
+  incomplete_father_name: "Informe o nome completo do pai (nome e sobrenome), como no documento, ou deixe em branco.",
+  invalid_pix_key: "A chave Pix de pessoa física não confere com o tipo escolhido.",
+  invalid_pj_pix_key: "A chave Pix do CNPJ não confere com o tipo escolhido.",
 };
 
 type Ev = { name: string; description?: string | null; location?: string | null; city?: string | null; state?: string | null; start_date?: string | null; end_date?: string | null };
@@ -67,6 +72,10 @@ export default function PublicEventRegistration() {
       setError(`Preencha: ${[...missing.map((f) => f.label), ...paymentMissing].join(", ")}.`);
       return;
     }
+    if (!isFullName(values.mother_name ?? "")) { setError(ERR.incomplete_mother_name); return; }
+    if ((values.father_name ?? "").trim() && !isFullName(values.father_name)) { setError(ERR.incomplete_father_name); return; }
+    if (values.pf_method_type === "pix" && !isValidPixKey(values.pix_key_type, values.pix_key ?? "")) { setError(ERR.invalid_pix_key); return; }
+    if (values.has_cnpj === "Sim" && values.pj_method_type === "pix" && !isValidPixKey(values.pj_pix_key_type, values.pj_pix_key ?? "")) { setError(ERR.invalid_pj_pix_key); return; }
     if (!files.rg_file || !files.photo_file) { setError(ERR.missing_file); return; }
     if (files.rg_file.size > MAX || files.photo_file.size > MAX) { setError(ERR.file_too_large); return; }
     const fd = new FormData();
@@ -133,7 +142,7 @@ export default function PublicEventRegistration() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5"><Label htmlFor={pixKey}>Chave Pix *</Label><Input id={pixKey} maxLength={120} value={values[pixKey] ?? ""} onChange={(e) => setV(pixKey, e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor={pixKey}>Chave Pix *</Label><Input id={pixKey} maxLength={120} value={values[pixKey] ?? ""} onChange={(e) => setV(pixKey, e.target.value)} /><p className="text-xs text-muted-foreground">Pode digitar com ou sem pontos e traços.</p></div>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

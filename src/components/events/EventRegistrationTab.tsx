@@ -66,7 +66,15 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
     setBusy(id);
     const { data, error } = await supabase.rpc("review_registration_submission", { p_id: id, p_decision: decision });
     setBusy(null);
-    if (error) { toast({ title: "Não foi possível salvar", description: "Tente novamente.", variant: "destructive" }); return; }
+    if (error) {
+      const m = error.message ?? "";
+      const why = m.includes("already_reviewed") ? "Este cadastro já foi analisado por outra pessoa. Recarregue a página."
+        : m.includes("forbidden") ? "Seu perfil não pode aprovar cadastros."
+        : m.includes("check constraint") || m.includes("violates") ? `Algum dado do formulário não foi aceito pelo cadastro (${m}). Recuse com uma observação e peça para a pessoa reenviar pelo mesmo link.`
+        : `Erro: ${m || "tente novamente."}`;
+      toast({ title: "Não foi possível salvar", description: why, variant: "destructive" });
+      return;
+    }
     toast({ title: decision === "approved" ? "Cadastro aprovado" : "Cadastro recusado" });
     qc.invalidateQueries({ queryKey: ["event-registration-submissions", eventId] });
     if (decision === "approved" && data) navigate(`/workers/${data}`);

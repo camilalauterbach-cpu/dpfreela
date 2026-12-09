@@ -3091,6 +3091,10 @@ export type Database = {
       }
       f_normalize_job_role: { Args: { p_text: string }; Returns: string }
       f_normalize_nr_code: { Args: { _raw: string }; Returns: string }
+      f_normalize_pix_key: {
+        Args: { p_key: string; p_type: string }
+        Returns: string
+      }
       f_resolve_or_create_allocation_employment_link: {
         Args: {
           p_company_id: string
