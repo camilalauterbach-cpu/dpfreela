@@ -98,9 +98,9 @@ export function UpdateGate({ controller }: { controller?: Controller } = {}) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-3 right-3 z-[60] rounded-md border border-border bg-background/95 px-3 py-1.5 text-xs text-muted-foreground shadow"
+          className="pointer-events-none fixed bottom-3 left-3 right-3 z-[60] rounded-md border border-border bg-background/95 px-3 py-1.5 text-xs text-muted-foreground shadow sm:left-auto sm:max-w-sm"
         >
-          Verificação de versão indisponível. Tentaremos novamente.
+          Não foi possível conferir atualizações agora. O sistema continua disponível; tentaremos novamente.
         </div>
       )}
       {isStale && (

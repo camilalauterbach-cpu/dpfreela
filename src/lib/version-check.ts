@@ -61,7 +61,7 @@ export async function fetchRemoteVersion(
     const url = `/version.json?t=${now()}`;
     const res = await fetchImpl(url, {
       cache: "no-store",
-      credentials: "omit",
+      credentials: "same-origin",
       headers: { "cache-control": "no-cache", pragma: "no-cache" },
     });
     if (!res.ok) return { error: `HTTP ${res.status}` };
@@ -195,6 +195,20 @@ export function createVersionController(deps: Deps = {}): Controller {
   const now = deps.now ?? Date.now;
   const createChannel = deps.createChannel ?? defaultChannel;
   const local = deps.localVersion ?? LOCAL_VERSION;
+
+  // Preview uses live source updates and has no production version asset.
+  // Do not poll it or react to production broadcasts in this environment.
+  if (local === "dev") {
+    const current: VersionState = { kind: "ok", remote: local };
+    return {
+      getState: () => current,
+      subscribe: (listener) => { listener(current); return () => {}; },
+      checkNow: async () => {},
+      triggerUpdate: async () => ({ reloaded: false, reason: "no-target" }),
+      markStale: () => {},
+      stop: () => {},
+    };
+  }
 
   let state: VersionState = { kind: "idle" };
   const listeners = new Set<(s: VersionState) => void>();

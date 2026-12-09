@@ -55,6 +55,7 @@ describe("fetchRemoteVersion", () => {
     const fetchImpl = vi.fn(async (url: RequestInfo, init?: RequestInit) => {
       expect(String(url)).toMatch(/^\/version\.json\?t=/);
       expect(init?.cache).toBe("no-store");
+      expect(init?.credentials).toBe("same-origin");
       return jsonResponse({ version: "abc" });
     }) as unknown as typeof fetch;
     const out = await fetchRemoteVersion(fetchImpl, () => 12345);
@@ -63,6 +64,19 @@ describe("fetchRemoteVersion", () => {
 });
 
 describe("createVersionController", () => {
+  it("does not poll or block live development previews", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({}, false, 401));
+    const createChannel = vi.fn(() => null);
+    const c = createVersionController({ localVersion: "dev", fetchImpl: fetchImpl as typeof fetch, createChannel });
+    await c.checkNow();
+    c.markStale("production-version");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(createChannel).not.toHaveBeenCalled();
+    expect(c.getState()).toEqual({ kind: "ok", remote: "dev" });
+    expect(await c.triggerUpdate()).toEqual({ reloaded: false, reason: "no-target" });
+    c.stop();
+  });
   it("same version does not block", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ version: "v1" })) as any;
     const c = createVersionController({ fetchImpl, localVersion: "v1" });
