@@ -78,6 +78,13 @@
       "when": 1796823180898,
       "tag": "0010_canonical_nr_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796826614582,
+      "tag": "0011_worker_cnpj_declaration",
+      "breakpoints": true
     }
   ]
 }

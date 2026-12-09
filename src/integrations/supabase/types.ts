@@ -2483,6 +2483,7 @@ export type Database = {
           blood_type: string | null
           city: string | null
           cnpj: string | null
+          cnpj_declared: boolean
           company_name: string | null
           cpf: string
           cpf_normalized: string | null
@@ -2544,6 +2545,7 @@ export type Database = {
           blood_type?: string | null
           city?: string | null
           cnpj?: string | null
+          cnpj_declared?: boolean
           company_name?: string | null
           cpf: string
           cpf_normalized?: never
@@ -2604,6 +2606,7 @@ export type Database = {
           blood_type?: string | null
           city?: string | null
           cnpj?: string | null
+          cnpj_declared?: boolean
           company_name?: string | null
           cpf?: string
           cpf_normalized?: never

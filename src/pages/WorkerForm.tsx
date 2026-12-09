@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CnpjChoice, cnpjDeclarationError } from "@/lib/worker-cnpj";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -42,6 +44,9 @@ interface WorkerFormData {
   nickname: string;
   social_name: string;
   cpf: string;
+  cnpj_choice: CnpjChoice;
+  cnpj: string;
+  company_name: string;
   birth_date: string;
   gender: string;
   race_color: string;
@@ -84,6 +89,7 @@ interface WorkerFormData {
 
 const emptyForm: WorkerFormData = {
   full_name: "", nickname: "", social_name: "", cpf: "", birth_date: "", gender: "",
+  cnpj_choice: "", cnpj: "", company_name: "",
   race_color: "", education_level: "", nationality: "Brasileira", birth_country: "Brasil", birth_city: "", birth_state: "",
   mother_name: "", father_name: "", nis_pis: "", rg: "", rg_issuer: "", rg_state: "", rg_issue_date: "",
   ctps_number: "", ctps_series: "", ctps_state: "", phone_main: "", email: "",
@@ -127,6 +133,9 @@ export default function WorkerForm() {
         nickname: existing.nickname || "",
         social_name: (existing as any).social_name || "",
         cpf: existing.cpf || "",
+        cnpj_choice: existing.cnpj_declared ? (existing.has_cnpj ? "yes" : "no") : "",
+        cnpj: existing.cnpj || "",
+        company_name: existing.company_name || "",
         birth_date: existing.birth_date || "",
         gender: existing.gender || "",
         race_color: (existing as any).race_color || "",
@@ -199,6 +208,8 @@ export default function WorkerForm() {
     if (!form.gender) errs.gender = "Sexo é obrigatório";
     if (!form.race_color) errs.race_color = "Raça/Cor é obrigatório";
     if (!form.mother_name.trim()) errs.mother_name = "Nome da mãe é obrigatório";
+    const cnpjError = cnpjDeclarationError(form.cnpj_choice, form.cnpj);
+    if (cnpjError) errs.cnpj = cnpjError;
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = "E-mail inválido";
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -211,6 +222,10 @@ export default function WorkerForm() {
         nickname: form.nickname.trim() || null,
         social_name: form.social_name.trim() || null,
         cpf: cleanCpf,
+        has_cnpj: form.cnpj_choice === "yes",
+        cnpj_declared: true,
+        cnpj: form.cnpj_choice === "yes" ? form.cnpj.replace(/\D/g, "") : null,
+        company_name: form.cnpj_choice === "yes" ? form.company_name.trim() || null : null,
         birth_date: form.birth_date || null,
         gender: form.gender || null,
         race_color: form.race_color || null,
@@ -323,6 +338,7 @@ export default function WorkerForm() {
       if (result.kind === "edit") {
         queryClient.invalidateQueries({ queryKey: ["workers"] });
         queryClient.invalidateQueries({ queryKey: ["worker", id] });
+        queryClient.invalidateQueries({ queryKey: ["worker-completion", id] });
         sonnerToast.success("Trabalhador atualizado");
         setIsDirty(false);
         navigate("/workers");
@@ -492,6 +508,38 @@ export default function WorkerForm() {
               <Label htmlFor="birth_country">País de nascimento</Label>
               <Input id="birth_country" value={form.birth_country} onChange={set("birth_country")} maxLength={50} />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="text-base">Empresa da pessoa</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            {isEdit && existing?.cnpj_declared === false && (
+              <p className="text-sm text-destructive">Informação obrigatória pendente: informe o CNPJ ou marque Não possui.</p>
+            )}
+            <div className="space-y-1">
+              <Label htmlFor="cnpj">CNPJ *</Label>
+              <Input id="cnpj" value={form.cnpj} disabled={form.cnpj_choice === "no"} maxLength={18}
+                placeholder="Com ou sem pontos e traços"
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, cnpj: e.target.value, cnpj_choice: e.target.value.trim() ? "yes" : "" }));
+                  setErrors((prev) => ({ ...prev, cnpj: "" }));
+                  setIsDirty(true);
+                }} />
+              {fieldErr("cnpj")}
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox id="no-cnpj" checked={form.cnpj_choice === "no"} onCheckedChange={(checked) => {
+                setForm((f) => ({ ...f, cnpj_choice: checked === true ? "no" : f.cnpj.trim() ? "yes" : "" }));
+                setErrors((prev) => ({ ...prev, cnpj: "" }));
+                setIsDirty(true);
+              }} />
+              <Label htmlFor="no-cnpj">Não possui CNPJ</Label>
+            </div>
+            {form.cnpj_choice === "yes" && <div className="space-y-1">
+              <Label htmlFor="company_name">Nome / razão social</Label>
+              <Input id="company_name" value={form.company_name} onChange={set("company_name")} maxLength={200} />
+            </div>}
           </CardContent>
         </Card>
 

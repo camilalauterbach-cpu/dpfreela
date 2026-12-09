@@ -8,10 +8,12 @@
 // The doc-category arrays below are kept ONLY as presentational grouping and
 // label fallbacks. They MUST NOT drive completeness decisions.
 
+import { hasCompleteCnpjDeclaration } from "@/lib/worker-cnpj";
+
 export const REQUIRED_FIELDS = [
   "full_name", "nickname", "cpf", "birth_date", "gender", "race_color",
   "nationality", "birth_country", "mother_name", "rg", "rg_issuer",
-  "rg_state", "phone_main", "address", "city", "state", "zip_code",
+  "rg_state", "phone_main", "address", "city", "state", "zip_code", "cnpj_declared",
 ] as const;
 
 export const RECOMMENDED_FIELDS = [
@@ -58,6 +60,7 @@ export const DOC_STATUS_LABELS: Record<string, string> = {
 
 export function computeFieldCompleteness(worker: Record<string, any>) {
   const filledRequired = REQUIRED_FIELDS.filter((f) => {
+    if (f === "cnpj_declared") return hasCompleteCnpjDeclaration(worker);
     const v = worker[f];
     return v !== null && v !== undefined && v !== "";
   });
@@ -84,6 +87,7 @@ export function computeFieldCompleteness(worker: Record<string, any>) {
 // and combine it with `computeFieldCompleteness(worker)`.
 
 export const FIELD_LABELS: Record<string, string> = {
+  cnpj_declared: "CNPJ ou declaração Não possui",
   full_name: "Nome completo",
   nickname: "Apelido",
   cpf: "CPF",

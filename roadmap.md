@@ -1,5 +1,11 @@
 # Roadmap
 
+## CNPJ no cadastro principal
+- [x] Exigir CNPJ válido ou declaração Não possui na criação e edição manual, mantendo CPF como identidade.
+- [x] Preservar declarações já coletadas e sinalizar pendências de CNPJ nos cadastros antigos.
+- [x] Conferir cadastro manual, edição e Pix PJ, com dados fictícios e limpeza ao final.
+- Verificação: 30 testes passaram; cadastro manual com Não possui, edição na mesma ficha com CNPJ, Pix PJ salvo e relido, aviso no legado e filtro paginado conferidos na tela; ficha, conta, comprovante e papel temporários removidos. Alterações de tela ainda precisam ser publicadas.
+
 - [x] Corrigir o upload de documentos do evento `RÉVEILLON DE FORTALEZA`, removendo a dependência de um trabalhador fictício.
 - [x] Validar o upload real pela aba Documentos do evento, com persistência após recarregar e sem vínculo com trabalhador.
 - [x] Corrigir o achado de segurança `_q020_apply_allocation_values` sem alterar o fluxo de alocação.

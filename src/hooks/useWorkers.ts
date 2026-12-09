@@ -19,6 +19,7 @@ interface WorkerFilters {
   search: string;
   city?: string;
   state?: string;
+  cnpjStatus?: "" | "pending" | "yes" | "no";
   /**
    * Filtro informativo para o banco mestre de pessoas. NUNCA usar como
    * critério de qualidade — pessoa sem vínculo é válida e permanece na
@@ -53,7 +54,7 @@ export function useWorkers(filters: WorkerFilters | string, page: number = 0) {
 
       let query = supabase
         .from("workers")
-        .select("id, full_name, nickname, cpf, phone_main, city, state, created_at", { count: "exact" })
+        .select("id, full_name, nickname, cpf, phone_main, city, state, created_at, has_cnpj, cnpj, cnpj_declared", { count: "exact" })
         .is("deleted_at", null)
         .order("full_name");
 
@@ -76,6 +77,10 @@ export function useWorkers(filters: WorkerFilters | string, page: number = 0) {
       if (state?.trim()) {
         query = query.eq("state", state.trim());
       }
+
+      if (normalizedFilters.cnpjStatus === "pending") query = query.eq("cnpj_declared", false);
+      if (normalizedFilters.cnpjStatus === "yes") query = query.eq("cnpj_declared", true).eq("has_cnpj", true);
+      if (normalizedFilters.cnpjStatus === "no") query = query.eq("cnpj_declared", true).eq("has_cnpj", false);
 
       if (linkedIds !== null) {
         if (normalizedFilters.linkStatus === "linked") {

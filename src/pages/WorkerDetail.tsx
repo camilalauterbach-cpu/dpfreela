@@ -18,6 +18,7 @@ import { DpReadinessBadge } from "@/components/workers/DpReadinessBadge";
 import { WorkerLinksList } from "@/components/links/WorkerLinksList";
 import { SstQualificationsPanel } from "@/components/workers/sst/SstQualificationsPanel";
 import { WorkerCompletionChecklist } from "@/components/workers/WorkerCompletionChecklist";
+import { hasCompleteCnpjDeclaration } from "@/lib/worker-cnpj";
 
 export default function WorkerDetail() {
   const { id } = useParams();
@@ -234,7 +235,11 @@ export default function WorkerDetail() {
           <Card>
             <CardHeader><CardTitle className="text-base">Pessoa jurídica e NRs declaradas</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2 sm:grid-cols-3">
-              {boolInfo("Possui CNPJ", !!w.has_cnpj)}
+              {info("Possui CNPJ", w.cnpj_declared ? (w.has_cnpj ? "Sim" : "Não possui") : "Não informado")}
+              {!hasCompleteCnpjDeclaration(w) && <div className="col-span-2 sm:col-span-3 space-y-2">
+                <p className="text-sm text-destructive">Informação obrigatória pendente: CNPJ ou declaração Não possui.</p>
+                {canEdit && <Button variant="outline" size="sm" onClick={() => navigate(`/workers/${worker.id}/edit`)}>Complementar CNPJ</Button>}
+              </div>}
               {info("CNPJ", w.cnpj)}
               {info("Nome / razão social", w.company_name)}
               <div className="col-span-2 sm:col-span-3">{info("NRs válidas declaradas", Array.isArray(w.declared_nrs) && w.declared_nrs.length ? w.declared_nrs.join(", ") + (w.declared_nr_other ? ` · Outra: ${w.declared_nr_other}` : "") : w.declared_nr_other || "Nenhuma declarada")}</div>

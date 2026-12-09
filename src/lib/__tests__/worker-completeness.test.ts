@@ -8,6 +8,8 @@ describe("worker-completeness (field layer)", () => {
   it("counts all required fields when present", () => {
     const worker: Record<string, unknown> = {};
     for (const f of REQUIRED_FIELDS) worker[f] = "x";
+    worker.cnpj_declared = true;
+    worker.has_cnpj = false;
     const r = computeFieldCompleteness(worker);
     expect(r.missingRequired).toEqual([]);
     expect(r.requiredFilled).toBe(r.requiredTotal);
@@ -17,6 +19,18 @@ describe("worker-completeness (field layer)", () => {
     const r = computeFieldCompleteness({ full_name: "Igor" });
     expect(r.missingRequired).toContain("cpf");
     expect(r.missingRequired.length).toBeGreaterThan(0);
+  });
+
+  it("flags legacy CNPJ data not yet declared as a required field", () => {
+    expect(computeFieldCompleteness({ cnpj_declared: false, has_cnpj: false }).missingRequired).toContain("cnpj_declared");
+  });
+
+  it("accepts an explicit declaration of no CNPJ", () => {
+    expect(computeFieldCompleteness({ cnpj_declared: true, has_cnpj: false }).missingRequired).not.toContain("cnpj_declared");
+  });
+
+  it("requires the number when the worker declares a CNPJ", () => {
+    expect(computeFieldCompleteness({ cnpj_declared: true, has_cnpj: true, cnpj: "" }).missingRequired).toContain("cnpj_declared");
   });
 
   it("does not export doc-completeness helpers (canonical RPC is the source)", async () => {

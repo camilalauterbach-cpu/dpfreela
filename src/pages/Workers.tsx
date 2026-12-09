@@ -4,6 +4,8 @@ import { useWorkers } from "@/hooks/useWorkers";
 import { formatCpf, formatPhone } from "@/lib/validators";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { hasCompleteCnpjDeclaration } from "@/lib/worker-cnpj";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,21 +21,23 @@ export default function Workers() {
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
+  const [cnpjStatus, setCnpjStatus] = useState<"" | "pending" | "yes" | "no">("");
   const [linkStatus, setLinkStatus] = useState<"" | "available" | "linked">("");
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
-  const { data: result, isLoading } = useWorkers({ search, city, state, linkStatus }, page);
+  const { data: result, isLoading } = useWorkers({ search, city, state, linkStatus, cnpjStatus }, page);
   const { hasAnyRole } = useAuth();
   const navigate = useNavigate();
   const canCreate = hasAnyRole(["admin", "manager", "operator"]);
 
   const workers = result?.data;
-  const hasActiveFilters = !!city || !!state || !!linkStatus;
+  const hasActiveFilters = !!city || !!state || !!linkStatus || !!cnpjStatus;
 
   const clearFilters = () => {
     setCity("");
     setState("");
     setLinkStatus("");
+    setCnpjStatus("");
     setPage(0);
   };
 
@@ -51,7 +55,7 @@ export default function Workers() {
             <Filter className="mr-1 h-4 w-4" /> Filtros
             {hasActiveFilters && (
               <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[10px] text-primary-foreground flex items-center justify-center">
-                {[city, state, linkStatus].filter(Boolean).length}
+                {[city, state, linkStatus, cnpjStatus].filter(Boolean).length}
               </span>
             )}
           </Button>
@@ -110,6 +114,15 @@ export default function Workers() {
               <X className="mr-1 h-3 w-3" /> Limpar
             </Button>
           )}
+          <Select value={cnpjStatus || "all"} onValueChange={(v) => { setCnpjStatus(v === "all" ? "" : v as "pending" | "yes" | "no"); setPage(0); }}>
+            <SelectTrigger className="w-full sm:w-[220px]" aria-label="Declaração de CNPJ"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">CNPJ: todos</SelectItem>
+              <SelectItem value="pending">CNPJ: informação pendente</SelectItem>
+              <SelectItem value="yes">Possui CNPJ</SelectItem>
+              <SelectItem value="no">Não possui CNPJ</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       )}
 
@@ -144,6 +157,7 @@ export default function Workers() {
                           {w.nickname ? `(${w.nickname})` : ""}
                         </span>
                       </div>
+                      {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">CNPJ: informação pendente</Badge>}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell text-muted-foreground">{w.nickname || "—"}</TableCell>
                     <TableCell className="hidden md:table-cell font-mono text-sm">{formatCpf(w.cpf)}</TableCell>

@@ -3,3 +3,5 @@
 - AI review of event pre-registrations runs only in the `registration-ai-review` edge function (staff JWT + has_any_role, @lovable.dev/ai-gateway, structured JSON); it is advisory and never writes data. Why: keep prompts server-side and validation human.
 
 - NR catalog: NRs live in `document_types` (category `sst_nr`) managed on `/nrs`; trigger `trg_a_canonical_sst_nr_code` forces `worker_sst_qualifications.nr_code` to the catalog code. Why: one spelling per NR so chains and panels never split.
+
+- Worker CNPJ declarations use an explicit confirmation flag distinct from `has_cnpj`; approved public submissions and manual forms populate it. Why: legacy missing data must not be mistaken for an explicit no.
