@@ -20,3 +20,10 @@
 - [x] Aprovar o pré-cadastro preenchendo somente campos vazios e sem duplicar formas de recebimento.
 - [x] Testar validações, envio/aprovação e lançamento por vínculo; remover dados fictícios ao final.
 - Verificação: 27 testes passaram; envio real com PF/PJ/NRs, aprovação, painel com Pix preenchido e pagamento de R$ 140 por vínculo foram exercitados na tela. Todos os registros e arquivos fictícios foram removidos; formulário do Réveillon permaneceu aberto.
+
+## Homologação publicada do cadastro PF/PJ
+- [x] Publicar a versão atual e confirmar as novas seções no formulário do Réveillon.
+- [x] Enviar e aprovar um cadastro fictício completo pelo formulário publicado.
+- [x] Confirmar o Pix no painel bancário e lançar um pagamento por vínculo.
+- [x] Remover todos os registros e arquivos fictícios ao final.
+- Verificação: envio pelo formulário publicado, aprovação, NRs, PF/PJ, Pix preenchido e pagamento de R$ 140 por vínculo confirmados na tela; dados e anexos fictícios removidos e formulário mantido aberto.
