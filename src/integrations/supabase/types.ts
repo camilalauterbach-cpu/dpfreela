@@ -2139,11 +2139,13 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           holder_cpf: string | null
+          holder_document: string | null
           holder_name: string | null
           id: string
           is_preferred: boolean
           method_type: string
           notes: string | null
+          owner_type: string
           pix_key: string | null
           pix_key_type: string | null
           updated_at: string
@@ -2159,11 +2161,13 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           holder_cpf?: string | null
+          holder_document?: string | null
           holder_name?: string | null
           id?: string
           is_preferred?: boolean
           method_type: string
           notes?: string | null
+          owner_type?: string
           pix_key?: string | null
           pix_key_type?: string | null
           updated_at?: string
@@ -2178,11 +2182,13 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           holder_cpf?: string | null
+          holder_document?: string | null
           holder_name?: string | null
           id?: string
           is_preferred?: boolean
           method_type?: string
           notes?: string | null
+          owner_type?: string
           pix_key?: string | null
           pix_key_type?: string | null
           updated_at?: string
@@ -2476,12 +2482,16 @@ export type Database = {
           birth_state: string | null
           blood_type: string | null
           city: string | null
+          cnpj: string | null
+          company_name: string | null
           cpf: string
           cpf_normalized: string | null
           created_at: string
           ctps_number: string | null
           ctps_series: string | null
           ctps_state: string | null
+          declared_nr_other: string | null
+          declared_nrs: NonNullable<Json>
           deleted_at: string | null
           education_level: string | null
           email: string | null
@@ -2490,6 +2500,7 @@ export type Database = {
           father_name: string | null
           full_name: string
           gender: string | null
+          has_cnpj: boolean
           id: string
           is_pcd: boolean
           is_rehabilitated: boolean
@@ -2532,12 +2543,16 @@ export type Database = {
           birth_state?: string | null
           blood_type?: string | null
           city?: string | null
+          cnpj?: string | null
+          company_name?: string | null
           cpf: string
           cpf_normalized?: never
           created_at?: string
           ctps_number?: string | null
           ctps_series?: string | null
           ctps_state?: string | null
+          declared_nr_other?: string | null
+          declared_nrs?: NonNullable<Json>
           deleted_at?: string | null
           education_level?: string | null
           email?: string | null
@@ -2546,6 +2561,7 @@ export type Database = {
           father_name?: string | null
           full_name: string
           gender?: string | null
+          has_cnpj?: boolean
           id?: string
           is_pcd?: boolean
           is_rehabilitated?: boolean
@@ -2587,12 +2603,16 @@ export type Database = {
           birth_state?: string | null
           blood_type?: string | null
           city?: string | null
+          cnpj?: string | null
+          company_name?: string | null
           cpf?: string
           cpf_normalized?: never
           created_at?: string
           ctps_number?: string | null
           ctps_series?: string | null
           ctps_state?: string | null
+          declared_nr_other?: string | null
+          declared_nrs?: NonNullable<Json>
           deleted_at?: string | null
           education_level?: string | null
           email?: string | null
@@ -2601,6 +2621,7 @@ export type Database = {
           father_name?: string | null
           full_name?: string
           gender?: string | null
+          has_cnpj?: boolean
           id?: string
           is_pcd?: boolean
           is_rehabilitated?: boolean

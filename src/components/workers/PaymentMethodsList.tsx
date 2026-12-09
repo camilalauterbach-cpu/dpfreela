@@ -94,6 +94,7 @@ export function PaymentMethodsList({ workerId }: Props) {
                   <span className="text-sm font-medium">
                     {m.method_type === "bank_account" ? "Conta bancária" : "Pix"}
                   </span>
+                  <Badge variant="outline" className="text-xs">{(m as any).owner_type === "pj" ? "Pessoa jurídica" : "Pessoa física"}</Badge>
                   {m.is_preferred && <Badge variant="secondary" className="text-xs">Preferencial</Badge>}
                 </div>
                 {m.method_type === "bank_account" ? (
@@ -101,8 +102,13 @@ export function PaymentMethodsList({ workerId }: Props) {
                     {m.bank_name} • Ag {m.agency} • {m.account_type === "savings" ? "Poupança" : "CC"} {m.account_number}
                   </p>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground" data-testid={`saved-pix-${m.id}`}>
                     {m.pix_key_type?.toUpperCase()}: {m.pix_key}
+                  </p>
+                )}
+                {(m.holder_name || (m as any).holder_document) && (
+                  <p className="text-xs text-muted-foreground">
+                    Titular: {m.holder_name || "—"}{(m as any).holder_document ? ` • ${(m as any).holder_document}` : ""}
                   </p>
                 )}
               </div>

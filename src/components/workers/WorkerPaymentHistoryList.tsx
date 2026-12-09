@@ -6,12 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Trash2, Info, FileText, Receipt, Landmark } from "lucide-react";
+import { Loader2, Trash2, Info, FileText, Receipt, Landmark, Plus } from "lucide-react";
+import { WorkerLinkPaymentDialog } from "./WorkerLinkPaymentDialog";
 import { toast } from "sonner";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 
 interface Props {
   workerId: string;
+  workerName?: string;
   /** Navigates to the Documentos tab, where bank/Pix data is managed. */
   onManageBankData?: () => void;
 }
@@ -19,6 +21,7 @@ interface Props {
 interface PaymentRow {
   id: string;
   batch_id: string;
+  employment_link_id?: string | null;
   net_amount: number;
   base_amount: number;
   overtime_amount: number | null;
@@ -33,6 +36,11 @@ interface PaymentRow {
     reference_month: string | null;
   } | null;
   receipts_count?: number;
+  employment_links?: {
+    link_name: string | null;
+    job_role: string | null;
+    job_roles?: { name: string } | null;
+  } | null;
 }
 
 const BRL = (v: number) =>
@@ -66,9 +74,11 @@ export function summarizePayments(rows: PaymentRow[]) {
   };
 }
 
-export function WorkerPaymentHistoryList({ workerId, onManageBankData }: Props) {
+export function WorkerPaymentHistoryList({ workerId, workerName = "Trabalhador", onManageBankData }: Props) {
   const { hasAnyRole } = useAuth();
   const canDelete = hasAnyRole(["admin", "manager"]);
+  const canCreate = hasAnyRole(["admin", "manager", "operator"]);
+  const [showLinkPayment, setShowLinkPayment] = useState(false);
   const queryClient = useQueryClient();
   const [pendingDelete, setPendingDelete] = useState<PaymentRow | null>(null);
 
@@ -79,7 +89,7 @@ export function WorkerPaymentHistoryList({ workerId, onManageBankData }: Props) 
       const { data: items, error: itemsError } = await supabase
         .from("payroll_batch_items")
         .select(
-          "id, batch_id, net_amount, base_amount, overtime_amount, bonuses, deductions, notes, created_at, payroll_batches:batch_id(batch_name, status, paid_at, reference_month)"
+          "id, batch_id, employment_link_id, net_amount, base_amount, overtime_amount, bonuses, deductions, notes, created_at, payroll_batches:batch_id(batch_name, status, paid_at, reference_month), employment_links:employment_link_id(link_name, job_role, job_roles:job_role_id(name))"
         )
         .eq("worker_id", workerId)
         .is("deleted_at", null)
@@ -153,26 +163,30 @@ export function WorkerPaymentHistoryList({ workerId, onManageBankData }: Props) 
         <AlertTitle>Histórico de pagamentos realizados</AlertTitle>
         <AlertDescription>
           Esta aba não serve para cadastrar contas bancárias ou chaves Pix. Ela
-          registra pagamentos efetivamente feitos ao trabalhador — data, valor e
-          comprovante — e mantém esses documentos disponíveis para fiscalização.
-          Totais, saldo e histórico são calculados automaticamente a partir dos
-          registros. Para criar um novo pagamento, use o módulo Folha de
-          Pagamento.
+          registra pagamentos por vínculo — valor e comprovante — e mantém esses
+          documentos disponíveis para fiscalização. Totais, saldo e histórico são
+          calculados automaticamente a partir dos registros.
           <span className="mt-2 block">
             Contas bancárias e chaves Pix do trabalhador ficam na aba{" "}
             <strong>Documentos</strong>, na seção Documento bancário.
           </span>
+          <span className="mt-3 flex flex-wrap gap-2">
+          {canCreate && (
+            <Button size="sm" data-testid="add-link-payment" onClick={() => setShowLinkPayment(true)}>
+              <Plus className="mr-1 h-3 w-3" /> Lançar pagamento por vínculo
+            </Button>
+          )}
           {onManageBankData && (
             <Button
               size="sm"
               variant="outline"
-              className="mt-3"
               data-testid="go-to-bank-data"
               onClick={onManageBankData}
             >
               <Landmark className="mr-1 h-3 w-3" /> Gerenciar dados bancários / Pix
             </Button>
           )}
+          </span>
         </AlertDescription>
       </Alert>
 
@@ -252,6 +266,7 @@ export function WorkerPaymentHistoryList({ workerId, onManageBankData }: Props) 
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {r.payroll_batches?.batch_name || "Lote"} •{" "}
+                        {r.employment_links ? `Vínculo: ${r.employment_links.link_name || r.employment_links.job_roles?.name || r.employment_links.job_role || "—"} • ` : ""}
                         {isPaid
                           ? `Pago em ${fmtDate(r.payroll_batches?.paid_at ?? r.created_at)}`
                           : `Registrado em ${fmtDate(r.created_at)}`}
@@ -303,6 +318,12 @@ export function WorkerPaymentHistoryList({ workerId, onManageBankData }: Props) 
         }
         onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete)}
         isDeleting={deleteMutation.isPending}
+      />
+      <WorkerLinkPaymentDialog
+        workerId={workerId}
+        workerName={workerName}
+        open={showLinkPayment}
+        onOpenChange={setShowLinkPayment}
       />
     </div>
   );

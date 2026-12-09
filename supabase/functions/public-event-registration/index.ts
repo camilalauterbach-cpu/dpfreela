@@ -37,8 +37,55 @@ const Data = z.object({
   mother_name: req_(3, 150),
   father_name: opt(150),
   intermittent_other: z.enum(["Sim", "Não"]),
-  pix_key_type: z.enum(["cpf", "phone", "email", "random"]),
-  pix_key: req_(3, 120),
+  has_cnpj: z.enum(["Sim", "Não"]),
+  cnpj: opt(18),
+  company_name: opt(150),
+  pf_method_type: z.enum(["pix", "bank_account"]),
+  pix_key_type: opt(20),
+  pix_key: opt(120),
+  pf_bank_name: opt(100),
+  pf_bank_code: opt(10),
+  pf_agency: opt(20),
+  pf_account_number: opt(30),
+  pf_account_type: opt(20),
+  pj_method_type: opt(20),
+  pj_pix_key_type: opt(20),
+  pj_pix_key: opt(120),
+  pj_bank_name: opt(100),
+  pj_bank_code: opt(10),
+  pj_agency: opt(20),
+  pj_account_number: opt(30),
+  pj_account_type: opt(20),
+  nr_codes: z.array(z.string().regex(/^NR\d{2}$/)).max(30).default([]),
+  nr_other: opt(120),
+  nr_none: z.boolean().default(false),
+}).superRefine((d, ctx) => {
+  const need = (condition: boolean, path: string) => {
+    if (!condition) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message: "required" });
+  };
+  if (d.pf_method_type === "pix") {
+    need(["cpf", "phone", "email", "random"].includes(d.pix_key_type), "pix_key_type");
+    need(d.pix_key.length >= 3, "pix_key");
+  } else {
+    need(d.pf_bank_name.length >= 2, "pf_bank_name");
+    need(d.pf_agency.length >= 1, "pf_agency");
+    need(d.pf_account_number.length >= 1, "pf_account_number");
+    need(["checking", "savings"].includes(d.pf_account_type), "pf_account_type");
+  }
+  if (d.has_cnpj === "Sim") {
+    need(d.company_name.length >= 2, "company_name");
+    if (d.pj_method_type === "pix") {
+      need(["cnpj", "cpf", "phone", "email", "random"].includes(d.pj_pix_key_type), "pj_pix_key_type");
+      need(d.pj_pix_key.length >= 3, "pj_pix_key");
+    } else if (d.pj_method_type === "bank_account") {
+      need(d.pj_bank_name.length >= 2, "pj_bank_name");
+      need(d.pj_agency.length >= 1, "pj_agency");
+      need(d.pj_account_number.length >= 1, "pj_account_number");
+      need(["checking", "savings"].includes(d.pj_account_type), "pj_account_type");
+    } else ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["pj_method_type"], message: "required" });
+  }
+  need(d.nr_none || d.nr_codes.length > 0 || d.nr_other.length > 0, "nr_codes");
+  need(!(d.nr_none && (d.nr_codes.length > 0 || d.nr_other.length > 0)), "nr_none");
 });
 const Info = z.object({ token: z.string().regex(/^[a-f0-9]{36}$/) });
 
@@ -56,6 +103,17 @@ function validCpf(c: string) {
   return calc(9) === Number(c[9]) && calc(10) === Number(c[10]);
 }
 
+function validCnpj(c: string) {
+  if (!/^\d{14}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+  const digit = (length: number) => {
+    const weights = length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const sum = weights.reduce((total, weight, index) => total + Number(c[index]) * weight, 0);
+    const rest = sum % 11;
+    return rest < 2 ? 0 : 11 - rest;
+  };
+  return digit(12) === Number(c[12]) && digit(13) === Number(c[13]);
+}
+
 async function sha256(s: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -71,15 +129,16 @@ Deno.serve(async (req) => {
   const findEvent = (token: string) => admin.from("events")
     .select("id, name, description, location, start_date, end_date, city, state")
     .eq("public_form_token", token).eq("public_form_enabled", true).is("deleted_at", null).maybeSingle();
+  const listNrs = () => admin.from("document_types").select("code, name").eq("category", "sst_nr").eq("is_active", true).order("display_order").order("code");
   try {
     const isMultipart = (req.headers.get("content-type") ?? "").includes("multipart/form-data");
     if (!isMultipart) {
       const p = Info.safeParse(await req.json().catch(() => null));
       if (!p.success) return wrap(json({ ok: false, error: "invalid_input" }, 400), cors);
-      const { data: ev } = await findEvent(p.data.token);
+      const [{ data: ev }, { data: nrs }] = await Promise.all([findEvent(p.data.token), listNrs()]);
       if (!ev) return wrap(json({ ok: false, error: "form_unavailable" }, 404), cors);
       const { id: _id, ...pub } = ev;
-      return wrap(json({ ok: true, event: pub }, 200), cors);
+      return wrap(json({ ok: true, event: pub, nrOptions: nrs ?? [] }, 200), cors);
     }
 
     const form = await req.formData();
@@ -97,15 +156,28 @@ Deno.serve(async (req) => {
       if (!MIMES[f.type] || (code === "photo" && f.type === "application/pdf")) return wrap(json({ ok: false, error: "file_type", field }, 400), cors);
       files.push({ code, file: f });
     }
-    const { data: ev } = await findEvent(tp.data.token);
+    const [{ data: ev }, { data: nrs }] = await Promise.all([findEvent(tp.data.token), listNrs()]);
     if (!ev) return wrap(json({ ok: false, error: "form_unavailable" }, 404), cors);
     const d = parsed.data;
     const cpf = d.cpf.replace(/\D/g, "");
     if (!validCpf(cpf)) return wrap(json({ ok: false, error: "invalid_cpf" }, 400), cors);
+    const cnpj = d.cnpj.replace(/\D/g, "");
+    if (d.has_cnpj === "Sim" && !validCnpj(cnpj)) return wrap(json({ ok: false, error: "invalid_cnpj" }, 400), cors);
+    const allowedNrs = new Set((nrs ?? []).map((nr) => nr.code));
+    if (d.nr_codes.some((code) => !allowedNrs.has(code))) return wrap(json({ ok: false, error: "invalid_nrs" }, 400), cors);
 
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
     const ipHash = await sha256(`${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}:${ip}`);
-    const payload = { ...d, cpf, state: d.state.toUpperCase(), birth_state: d.birth_state.toUpperCase(), rg_state: d.rg_state.toUpperCase(), zip_code: d.zip_code.replace(/\D/g, "") };
+    const payload = {
+      ...d,
+      cpf,
+      cnpj: d.has_cnpj === "Sim" ? cnpj : "",
+      nr_codes: [...new Set(d.nr_codes)],
+      state: d.state.toUpperCase(),
+      birth_state: d.birth_state.toUpperCase(),
+      rg_state: d.rg_state.toUpperCase(),
+      zip_code: d.zip_code.replace(/\D/g, ""),
+    };
     const id = crypto.randomUUID();
     const { error } = await admin.from("worker_registration_submissions").insert({
       id, event_id: ev.id, full_name: d.full_name, cpf_normalized: cpf, data: payload,

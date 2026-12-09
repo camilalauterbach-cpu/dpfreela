@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { summarizePayments, WorkerPaymentHistoryList } from "../WorkerPaymentHistoryList";
 
 // ---- Mocks ----------------------------------------------------------------
@@ -85,9 +86,11 @@ vi.mock("@/contexts/AuthContext", () => ({
 function renderWithClient() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
-      <WorkerPaymentHistoryList workerId="w1" />
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={qc}>
+        <WorkerPaymentHistoryList workerId="w1" />
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 }
 
@@ -149,12 +152,12 @@ describe("summarizePayments", () => {
 });
 
 describe("WorkerPaymentHistoryList", () => {
-  it("shows the disclaimer that it is not a bank data form", async () => {
+  it("offers a payment launch linked to an employment link", async () => {
     renderWithClient();
     expect(
       await screen.findByText(/não serve para cadastrar contas bancárias/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/Folha de Pagamento/i)).toBeInTheDocument();
+    expect(screen.getByTestId("add-link-payment")).toBeInTheDocument();
   });
 
   it("recalculates KPIs and history after a confirmed deletion", async () => {
@@ -203,6 +206,7 @@ describe("WorkerPaymentHistoryList", () => {
     renderWithClient();
     await screen.findByTestId("payment-row-it1");
     expect(screen.queryByTestId("delete-payment-it1")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("add-link-payment")).not.toBeInTheDocument();
   });
 
   it("shows a human error message and does not crash on failure", async () => {

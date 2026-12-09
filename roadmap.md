@@ -12,3 +12,11 @@
 - [x] Solicitar publicação e abrir o link publicado de um evento real.
 - [x] Enviar todas as respostas e arquivos fictícios no formulário publicado do Réveillon, aprovar pela tela, conferir persistência dos dados, RG/foto e Pix salvo, e remover os registros e arquivos de teste; formulário mantido aberto com autorização.
 - Verificação: aprovação do pré-cadastro não conclui admissão; ainda exige apelido e documentos obrigatórios conferidos. Pix ficou salvo, mas o painel de preenchimento bancário abriu vazio no teste.
+
+## Cadastro completo PF/PJ e pagamento por vínculo
+- [x] Carregar o Pix salvo no painel bancário e distinguir contas de pessoa física e jurídica.
+- [x] Permitir lançar pagamento a partir do trabalhador com vínculo obrigatório, mantendo lote e comprovante.
+- [x] Ampliar o formulário público com CNPJ condicional, contas PF/PJ e múltiplas NRs válidas declaradas.
+- [x] Aprovar o pré-cadastro preenchendo somente campos vazios e sem duplicar formas de recebimento.
+- [x] Testar validações, envio/aprovação e lançamento por vínculo; remover dados fictícios ao final.
+- Verificação: 27 testes passaram; envio real com PF/PJ/NRs, aprovação, painel com Pix preenchido e pagamento de R$ 140 por vínculo foram exercitados na tela. Todos os registros e arquivos fictícios foram removidos; formulário do Réveillon permaneceu aberto.

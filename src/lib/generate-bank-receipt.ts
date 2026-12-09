@@ -12,11 +12,14 @@ export interface BankReceiptData {
   pixKey?: string;
   holderName?: string;
   holderCpf?: string;
+  holderDocument?: string;
+  ownerType?: "pf" | "pj";
   isSelfHolder: boolean;
   generatedByUserName: string;
 }
 
 const PIX_KEY_TYPE_LABELS: Record<string, string> = {
+  cnpj: "CNPJ",
   cpf: "CPF",
   phone: "Telefone",
   telefone: "Telefone",
@@ -106,8 +109,9 @@ export function generateBankReceipt(data: BankReceiptData): Blob {
   doc.text("Titular da Conta", 20, y);
   y += 8;
 
+  addLine("Titularidade", data.ownerType === "pj" ? "Pessoa jurídica" : "Pessoa física");
   addLine("Nome do titular", data.holderName);
-  addLine("CPF do titular", data.holderCpf);
+  addLine(data.ownerType === "pj" ? "CNPJ do titular" : "CPF do titular", data.holderDocument || data.holderCpf);
   addLine("Relação", data.isSelfHolder ? "Próprio trabalhador" : "Terceiro");
   y += 10;
 

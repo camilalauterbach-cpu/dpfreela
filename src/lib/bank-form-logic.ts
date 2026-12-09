@@ -3,11 +3,12 @@
 // atomic compensation flow without rendering the React component.
 
 import { normalizeCpf, validateCpf } from "@/lib/validators";
+import { validateCnpj } from "@/lib/registration-payment";
 
 export const BANK_DOCUMENT_TYPE_ID = "f2653649-f673-40ae-b5a0-1e9e08a83e04";
 
 export type Modality = "pix" | "bank_account";
-export type PixKeyType = "cpf" | "phone" | "email" | "random";
+export type PixKeyType = "cnpj" | "cpf" | "phone" | "email" | "random";
 export type AccountType = "checking" | "savings";
 
 export interface BankFormState {
@@ -24,6 +25,9 @@ export interface BankFormState {
   workerName: string;
   workerCpf: string;
   workerId: string;
+  ownerType?: "pf" | "pj";
+  workerCnpj?: string;
+  workerCompanyName?: string;
 }
 
 /**
@@ -40,11 +44,17 @@ export function collectMissing(s: BankFormState): string[] {
     if (!s.accountNumber.trim()) errs.push("Número da conta");
     if (!s.accountType) errs.push("Tipo da conta");
   }
-  if (!s.isSelfHolder) {
+  if (s.ownerType === "pj" && s.isSelfHolder) {
+    if (!(s.workerCompanyName ?? "").trim()) errs.push("Nome ou razão social do CNPJ");
+    const cnpjDigits = normalizeCpf(s.workerCnpj ?? "");
+    if (!cnpjDigits) errs.push("CNPJ do titular");
+    else if (!validateCnpj(cnpjDigits)) errs.push("CNPJ do titular (inválido)");
+  } else if (!s.isSelfHolder) {
     if (!s.holderName.trim()) errs.push("Nome do titular");
-    const cpfDigits = normalizeCpf(s.holderCpf);
-    if (!cpfDigits) errs.push("CPF do titular");
-    else if (!validateCpf(cpfDigits)) errs.push("CPF do titular (inválido)");
+    const documentDigits = normalizeCpf(s.holderCpf);
+    const label = s.ownerType === "pj" ? "CNPJ do titular" : "CPF do titular";
+    if (!documentDigits) errs.push(label);
+    else if (s.ownerType === "pj" ? !validateCnpj(documentDigits) : !validateCpf(documentDigits)) errs.push(`${label} (inválido)`);
   }
   return errs;
 }
@@ -60,6 +70,8 @@ export interface BankPayload {
   account_type: AccountType | null;
   holder_name: string | null;
   holder_cpf: string | null;
+  holder_document: string | null;
+  owner_type: "pf" | "pj";
   is_preferred: boolean;
 }
 
@@ -68,8 +80,18 @@ export interface BankPayload {
  * never carry pix fields. Empty strings become null. Only canonical enum values are emitted.
  */
 export function buildPayload(s: BankFormState): BankPayload {
-  const holderCpfDigits = s.isSelfHolder ? normalizeCpf(s.workerCpf) : normalizeCpf(s.holderCpf);
-  const holderName = (s.isSelfHolder ? s.workerName : s.holderName.trim()) || null;
+  const ownerType = s.ownerType ?? "pf";
+  const isPj = ownerType === "pj";
+  const ownDocument = isPj ? (s.workerCnpj ?? "") : s.workerCpf;
+  const ownName = isPj ? (s.workerCompanyName ?? s.workerName) : s.workerName;
+  const holderDocument = s.isSelfHolder ? normalizeCpf(ownDocument) : normalizeCpf(s.holderCpf);
+  const holderName = (s.isSelfHolder ? ownName : s.holderName.trim()) || null;
+  const ownership = {
+    owner_type: ownerType,
+    holder_name: holderName,
+    holder_cpf: isPj ? null : (holderDocument || null),
+    holder_document: holderDocument || null,
+  };
   if (s.modality === "pix") {
     return {
       worker_id: s.workerId,
@@ -80,8 +102,7 @@ export function buildPayload(s: BankFormState): BankPayload {
       agency: s.agency.trim() || null,
       account_number: s.accountNumber.trim() || null,
       account_type: null,
-      holder_name: holderName,
-      holder_cpf: holderCpfDigits || null,
+      ...ownership,
       is_preferred: false,
     };
   }
@@ -94,8 +115,7 @@ export function buildPayload(s: BankFormState): BankPayload {
     agency: s.agency.trim(),
     account_number: s.accountNumber.trim(),
     account_type: s.accountType,
-    holder_name: holderName,
-    holder_cpf: holderCpfDigits || null,
+    ...ownership,
     is_preferred: false,
   };
 }

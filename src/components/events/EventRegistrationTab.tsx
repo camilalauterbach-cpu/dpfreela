@@ -11,6 +11,7 @@ import { Copy, Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { RegistrationAiReview } from "./RegistrationAiReview";
 import { REG_FIELDS, optionLabel } from "@/lib/registration-form";
+import { REGISTRATION_EXTRA_LABELS } from "@/lib/registration-payment";
 
 const PUBLIC_BASE = "https://dpfreela.com";
 const STATUS: Record<string, string> = { pending: "Aguardando validação", approved: "Aprovado", rejected: "Recusado" };
@@ -116,6 +117,11 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                     {REG_FIELDS.filter((f) => s.data?.[f.key]).map((f) => (
                       <div key={f.key} className="min-w-0"><dt className="text-muted-foreground">{f.label}</dt><dd className="truncate">{optionLabel(f, String(s.data[f.key]))}</dd></div>
                     ))}
+                    {Object.entries(REGISTRATION_EXTRA_LABELS).filter(([key]) => s.data?.[key]).map(([key, label]) => (
+                      <div key={key} className="min-w-0"><dt className="text-muted-foreground">{label}</dt><dd className="truncate">{String(s.data[key])}</dd></div>
+                    ))}
+                    {s.data?.nr_codes?.length > 0 && <div className="sm:col-span-2"><dt className="text-muted-foreground">NRs válidas declaradas</dt><dd>{s.data.nr_codes.join(", ")}{s.data.nr_other ? ` · Outra: ${s.data.nr_other}` : ""}</dd></div>}
+                    {s.data?.nr_none && <div className="sm:col-span-2"><dt className="text-muted-foreground">NRs válidas</dt><dd>Não possui no momento</dd></div>}
                     {(s.files ?? []).map((f: any) => (
                       <div key={f.path}><dt className="text-muted-foreground">{f.code === "photo" ? "Foto" : "RG/CNH"}</dt><dd className="truncate">{f.name}</dd></div>
                     ))}

@@ -190,6 +190,17 @@ export default function WorkerDetail() {
           </Card>
 
           <Card>
+            <CardHeader><CardTitle className="text-base">Pessoa jurídica e NRs declaradas</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 grid-cols-2 sm:grid-cols-3">
+              {boolInfo("Possui CNPJ", !!w.has_cnpj)}
+              {info("CNPJ", w.cnpj)}
+              {info("Nome / razão social", w.company_name)}
+              <div className="col-span-2 sm:col-span-3">{info("NRs válidas declaradas", Array.isArray(w.declared_nrs) && w.declared_nrs.length ? w.declared_nrs.join(", ") + (w.declared_nr_other ? ` · Outra: ${w.declared_nr_other}` : "") : w.declared_nr_other || "Nenhuma declarada")}</div>
+              <p className="col-span-2 sm:col-span-3 text-xs text-muted-foreground">Declaração feita no pré-cadastro; os certificados e suas validades são conferidos na aba NRs e Certificações.</p>
+            </CardContent>
+          </Card>
+
+          <Card>
             <CardHeader><CardTitle className="text-base">Contato</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2">
               {info("Telefone principal", worker.phone_main ? formatPhone(worker.phone_main) : null)}
@@ -232,7 +243,7 @@ export default function WorkerDetail() {
         </TabsContent>
 
         <TabsContent value="documentos" className="mt-4">
-          <DocumentChecklist workerId={worker.id} workerName={worker.full_name} workerCpf={worker.cpf} />
+          <DocumentChecklist workerId={worker.id} workerName={worker.full_name} workerCpf={worker.cpf} workerCnpj={w.cnpj} workerCompanyName={w.company_name} />
         </TabsContent>
 
         <TabsContent value="sst" className="mt-4">
@@ -242,6 +253,7 @@ export default function WorkerDetail() {
         <TabsContent value="pagamento" className="mt-4">
           <WorkerPaymentHistoryList
             workerId={worker.id}
+            workerName={worker.full_name}
             onManageBankData={() => {
               setActiveTab("documentos");
               const next = new URLSearchParams(searchParams);

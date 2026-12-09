@@ -106,6 +106,17 @@ describe("buildPayload — valores canônicos", () => {
     expect(p2.account_type).toBe("savings");
   });
 
+  it("conta PJ guarda CNPJ no documento do titular e não no campo de CPF", () => {
+    const p = buildPayload(baseState({
+      modality: "pix", pixKeyType: "cnpj", pixKey: "04.252.011/0001-10",
+      ownerType: "pj", workerCnpj: "04.252.011/0001-10", workerCompanyName: "Empresa Teste LTDA",
+    }));
+    expect(p.owner_type).toBe("pj");
+    expect(p.holder_document).toBe("04252011000110");
+    expect(p.holder_cpf).toBeNull();
+    expect(p.holder_name).toBe("Empresa Teste LTDA");
+  });
+
   it("holder_cpf usa dígitos do worker quando isSelfHolder", () => {
     const p = buildPayload(baseState({
       modality: "pix", pixKey: "x", isSelfHolder: true, workerCpf: "390.533.447-05",

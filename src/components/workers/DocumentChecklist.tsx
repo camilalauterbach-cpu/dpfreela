@@ -63,6 +63,8 @@ interface Props {
   workerId: string;
   workerName?: string;
   workerCpf?: string;
+  workerCnpj?: string;
+  workerCompanyName?: string;
 }
 
 const STATUS_ICON: Record<string, React.ReactNode> = {
@@ -83,7 +85,7 @@ const STATUS_VARIANT: Record<string, string> = {
   address_ok: "bg-green-50 text-green-700 border-green-200",
 };
 
-export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
+export function DocumentChecklist({ workerId, workerName, workerCpf, workerCnpj, workerCompanyName }: Props) {
   const { isVisible, addressFilled, addressText } = useWorkerDocVisibility(workerId);
   const { hasAnyRole } = useAuth();
   const { toast } = useToast();
@@ -1103,7 +1105,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
       {/* Bank data form dialog */}
       {workerName && workerCpf && (
         <Dialog open={showBankForm} onOpenChange={setShowBankForm}>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Dados bancários</DialogTitle>
             </DialogHeader>
@@ -1111,6 +1113,8 @@ export function DocumentChecklist({ workerId, workerName, workerCpf }: Props) {
               workerId={workerId}
               workerName={workerName}
               workerCpf={workerCpf}
+              workerCnpj={workerCnpj}
+              workerCompanyName={workerCompanyName}
               onSuccess={() => setShowBankForm(false)}
             />
           </DialogContent>

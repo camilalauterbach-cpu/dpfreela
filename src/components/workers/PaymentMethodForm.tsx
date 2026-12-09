@@ -20,12 +20,13 @@ interface Props {
 export function PaymentMethodForm({ workerId, onClose }: Props) {
   const queryClient = useQueryClient();
   const [methodType, setMethodType] = useState<"bank_account" | "pix">("bank_account");
+  const [ownerType, setOwnerType] = useState<"pf" | "pj">("pf");
   const [bankName, setBankName] = useState("");
   const [bankCode, setBankCode] = useState("");
   const [agency, setAgency] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountType, setAccountType] = useState<"checking" | "savings">("checking");
-  const [pixKeyType, setPixKeyType] = useState<"cpf" | "phone" | "email" | "random">("cpf");
+  const [pixKeyType, setPixKeyType] = useState<"cnpj" | "cpf" | "phone" | "email" | "random">("cpf");
   const [pixKey, setPixKey] = useState("");
   const [isPreferred, setIsPreferred] = useState(false);
 
@@ -40,6 +41,7 @@ export function PaymentMethodForm({ workerId, onClose }: Props) {
       const payload: any = {
         worker_id: workerId,
         method_type: methodType,
+        owner_type: ownerType,
         is_preferred: isPreferred,
       };
 
@@ -85,15 +87,27 @@ export function PaymentMethodForm({ workerId, onClose }: Props) {
     <Card>
       <CardContent className="py-4">
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label>Titularidade</Label>
+            <Select value={ownerType} onValueChange={(v) => setOwnerType(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pf">Pessoa física</SelectItem>
+                <SelectItem value="pj">Pessoa jurídica / CNPJ</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-1">
             <Label>Tipo</Label>
-            <Select value={methodType} onValueChange={(v) => setMethodType(v as any)}>
+            <Select value={methodType} onValueChange={(v) => { setMethodType(v as any); if (ownerType === "pj" && v === "pix") setPixKeyType("cnpj"); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="bank_account">Conta bancária</SelectItem>
                 <SelectItem value="pix">Pix</SelectItem>
               </SelectContent>
             </Select>
+          </div>
           </div>
 
           {methodType === "bank_account" ? (
@@ -132,6 +146,7 @@ export function PaymentMethodForm({ workerId, onClose }: Props) {
                 <Select value={pixKeyType} onValueChange={(v) => setPixKeyType(v as any)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
+                    {ownerType === "pj" && <SelectItem value="cnpj">CNPJ</SelectItem>}
                     <SelectItem value="cpf">CPF</SelectItem>
                     <SelectItem value="phone">Telefone</SelectItem>
                     <SelectItem value="email">E-mail</SelectItem>
