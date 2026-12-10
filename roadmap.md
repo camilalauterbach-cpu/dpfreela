@@ -3,9 +3,10 @@
 ## Publicação autorizada e aprovação PF/PJ no domínio
 - [x] Aplicar a correção incremental autorizada e implantar as duas funções de cadastro.
 - [x] Reexecutar os testes isolados e confirmar preservação dos pagamentos históricos após instalação.
-- [ ] Conferir envio e aprovação PF, Pix CNPJ formatado e CNPJ sem formatação no dpfreela.com.
-- [ ] Remover somente os registros fictícios criados pela conferência e registrar evidências.
-- [ ] Confirmar publicação da versão final no domínio.
+- [x] Conferir envio e aprovação PF, Pix CNPJ formatado e CNPJ sem formatação no dpfreela.com.
+- [x] Remover somente os registros fictícios criados pela conferência e registrar evidências.
+- [x] Confirmar publicação funcional no domínio; atualização final documental solicitada na mesma publicação.
+- Verificação: três envios e três aprovações reais pela tela (RPC 200), cinco Pix relidos (3 PF e 2 PJ), titularidades preservadas, sem erros de execução e sem rolagem horizontal no celular. Limpeza concluída: 141 trabalhadores, 120 formas de recebimento, 1319 documentos e 1 solicitação; checksum dos pagamentos históricos inalterado. 345 testes aprovados, 1 ignorado preexistente. Exceções históricas permanecem sem saneamento automático.
 
 ## Auditoria de aprovação PF/PJ (sem publicação)
 - [x] Auditar esquema e migrações aplicadas, sem alterar banco compartilhado.
@@ -13,7 +14,7 @@
 - [x] Corrigir aprovação, normalização, pagamentos, concorrência, preservação e revisão controlada.
 - [x] Executar suíte geral: 345 aprovados, zero reprovados, um ignorado preexistente; 39 integrações reais passaram.
 - [x] Entregar relatório em docs/approval-audit.md com evidências e limites.
-- [ ] Homologação completa e instalação/deploy: aguardam autorização; releitura PJ final no Playwright e exceções históricas permanecem explícitas no relatório.
+- [x] Instalação/deploy autorizados e releitura PJ final concluídos no domínio em 10/12/2026; exceções históricas permanecem preservadas e documentadas, sem saneamento autorizado.
 
 ## ASO vigente nos painéis
 - [x] Excluir ASOs substituídos da ficha, da grade, dos totais e das exportações, sem apagar o histórico.

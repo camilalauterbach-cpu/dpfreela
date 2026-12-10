@@ -2,6 +2,20 @@
 
 Data: 10/12/2026. **Estado: correção entregue em desenvolvimento; homologação global ainda pendente. Não publicada.**
 
+## Atualização autorizada — publicação e conferência em 10/12/2026
+
+Esta atualização substitui as pendências de instalação, deploy, publicação e releitura PJ descritas no relatório original abaixo; os demais limites e exceções históricas continuam válidos.
+
+- **CORRIGIDO E VALIDADO:** a autorização expressa para publicar foi recebida neste atendimento. A migração incremental `drizzle/migrations/0014_registration_approval_integrity.sql` foi aplicada pela ferramenta oficial ao banco compartilhado; tipos gerados atualizados. As funções `public-event-registration` e `registration-ai-review` foram implantadas.
+- **CORRIGIDO E VALIDADO:** publicação funcional conferida em `https://dpfreela.com`, com formulário público e equipe autenticada em conta fictícia temporária, sem adaptador de rede ou mocks. Três cadastros foram enviados pela tela com documentos fictícios: PF, PF/PJ com CNPJ formatado e PF/PJ com CNPJ sem máscara. Três aprovações pela tela retornaram HTTP 200 e abriram as fichas corretas.
+- **CORRIGIDO E VALIDADO:** os três Pix PF e os dois Pix PJ foram relidos na tela de dados bancários. CNPJ, razão social, documento do titular e separação PF/PJ também foram confirmados por leitura do banco. Cada ficha manteve apenas o PF como preferencial. Sem erros de execução; tela móvel sem rolagem horizontal.
+- **CORRIGIDO E VALIDADO:** nova execução integral com PostgreSQL 17 descartável: **345 aprovados, 0 reprovados, 1 ignorado preexistente**, incluindo 39 integrações reais. Compilação automática da prévia: `build OK`.
+- **CORRIGIDO E VALIDADO:** removidos somente os três cadastros fictícios, suas fichas, cinco formas de recebimento, seis documentos e seis arquivos, o evento fictício e a permissão temporária. Estado final igual ao anterior: **141 trabalhadores, 120 formas de recebimento, 1319 documentos e 1 solicitação**. Checksum das formas de recebimento antes da instalação e após a limpeza: `16e5d49462a8643b0b11bbdd6b02aee6` em ambos, comprovando preservação integral desses registros históricos.
+- **CORRIGIDO E VALIDADO:** a verificação básica de segurança não encontrou achados; isso não equivale a nova análise profunda de código.
+- **PENDENTE (decisão administrativa):** as três duplicidades Pix históricas permanecem intactas; o índice único Pix é adiado enquanto existirem exceções, mas o bloqueio transacional protege novas gravações. Os outros limites fora do escopo da seção 8 permanecem registrados, sem impedir os três fluxos publicados agora exercitados.
+
+Nenhuma solicitação de pessoa real foi aprovada como parte dos testes; foram usadas operações reais do sistema publicado com dados exclusivamente fictícios. A atualização documental final integra a mesma solicitação de publicação.
+
 ## 1. Situação real
 
 - **CORRIGIDO E VALIDADO:** 39 testes de integração executam a RPC real em PostgreSQL 17 descartável, exclusivamente em `127.0.0.1:55439`, com tabelas e constraints derivadas da inspeção do esquema atual e dados fictícios.
