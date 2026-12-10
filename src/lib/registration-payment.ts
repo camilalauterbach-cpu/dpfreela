@@ -1,3 +1,4 @@
+import { isValidCnpj } from "@/lib/registration-rules";
 export type RegistrationValues = Record<string, string>;
 
 export const REGISTRATION_EXTRA_LABELS: Record<string, string> = {
@@ -22,15 +23,7 @@ export const REGISTRATION_EXTRA_LABELS: Record<string, string> = {
 };
 
 export function validateCnpj(value: string): boolean {
-  const cnpj = value.replace(/\D/g, "");
-  if (!/^\d{14}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
-  const digit = (length: number) => {
-    const weights = length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const sum = weights.reduce((total, weight, index) => total + Number(cnpj[index]) * weight, 0);
-    const rest = sum % 11;
-    return rest < 2 ? 0 : 11 - rest;
-  };
-  return digit(12) === Number(cnpj[12]) && digit(13) === Number(cnpj[13]);
+  return isValidCnpj(value);
 }
 
 function required(values: RegistrationValues, missing: string[], keys: string[]) {

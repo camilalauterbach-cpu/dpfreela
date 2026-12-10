@@ -210,7 +210,7 @@ export default function PublicEventRegistration() {
                 </div>
                 {values.has_cnpj === "Sim" && <>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5"><Label htmlFor="cnpj">Número do CNPJ *</Label><Input id="cnpj" inputMode="numeric" maxLength={18} value={values.cnpj ?? ""} onChange={(e) => setV("cnpj", e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="cnpj">Número do CNPJ *</Label><Input id="cnpj" maxLength={18} value={values.cnpj ?? ""} onChange={(e) => setV("cnpj", e.target.value)} /></div>
                     <div className="space-y-1.5"><Label htmlFor="company_name">Nome ou razão social do CNPJ *</Label><Input id="company_name" maxLength={150} value={values.company_name ?? ""} onChange={(e) => setV("company_name", e.target.value)} /></div>
                   </div>
                   <CnpjLookup cnpj={values.cnpj ?? ""} value={companyRegistry} onResult={(result) => {

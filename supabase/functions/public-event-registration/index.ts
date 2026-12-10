@@ -4,7 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { baseCors, wrap, json } from "../_shared/invite-cors.ts";
-import { isFullName, isValidPixKey, normalizePixKey } from "../_shared/registration-rules.ts";
+import { isFullName, isValidPixKey, normalizePixKey, normalizeCnpj, isValidCpf, isValidCnpj } from "../_shared/registration-rules.ts";
 
 const req_ = (min: number, max: number) => z.string().trim().min(min).max(max);
 const opt = (max: number) => z.string().trim().max(max).optional().default("");
@@ -12,7 +12,7 @@ const UF = z.string().trim().length(2);
 const text = z.string().max(500).nullable().optional();
 const activity = z.object({ codigo: z.number().int().nonnegative(), descricao: z.string().max(500) });
 const companyRegistrySchema = z.object({
-  cnpj: z.string().regex(/^\d{14}$/), razao_social: z.string().min(2).max(200),
+  cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/), razao_social: z.string().min(2).max(200),
   nome_fantasia: text, descricao_situacao_cadastral: z.string().max(100),
   situacao_cadastral: z.number().int(), data_situacao_cadastral: text,
   descricao_motivo_situacao_cadastral: text, data_inicio_atividade: text,
@@ -95,7 +95,7 @@ const Data = z.object({
   }
   if (d.has_cnpj === "Sim") {
     need(d.company_name.length >= 2, "company_name");
-    if (d.company_registry) need(d.company_registry.cnpj === d.cnpj.replace(/\D/g, ""), "company_registry");
+    if (d.company_registry) need(d.company_registry.cnpj === normalizeCnpj(d.cnpj), "company_registry");
     if (d.pj_method_type === "pix") {
       need(["cnpj", "cpf", "phone", "email", "random"].includes(d.pj_pix_key_type), "pj_pix_key_type");
       need(d.pj_pix_key.length >= 3, "pj_pix_key");
@@ -114,28 +114,6 @@ const Info = z.object({ token: z.string().regex(/^[a-f0-9]{36}$/) });
 const MAX = 10 * 1024 * 1024;
 const MIMES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
 
-function validCpf(c: string) {
-  if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
-  const calc = (n: number) => {
-    let s = 0;
-    for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i);
-    const r = (s * 10) % 11;
-    return r === 10 ? 0 : r;
-  };
-  return calc(9) === Number(c[9]) && calc(10) === Number(c[10]);
-}
-
-function validCnpj(c: string) {
-  if (!/^\d{14}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
-  const digit = (length: number) => {
-    const weights = length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const sum = weights.reduce((total, weight, index) => total + Number(c[index]) * weight, 0);
-    const rest = sum % 11;
-    return rest < 2 ? 0 : 11 - rest;
-  };
-  return digit(12) === Number(c[12]) && digit(13) === Number(c[13]);
-}
-
 async function sha256(s: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -145,7 +123,10 @@ Deno.serve(async (req) => {
   const cors = baseCors(req.headers.get("origin"));
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return wrap(json({ ok: false, error: "method_not_allowed" }, 405), cors);
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  const serviceUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceUrl || !serviceKey) return wrap(json({ ok: false, error: "server_error" }, 500), cors);
+  const admin = createClient(serviceUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const findEvent = (token: string) => admin.from("events")
@@ -182,9 +163,9 @@ Deno.serve(async (req) => {
     if (!ev) return wrap(json({ ok: false, error: "form_unavailable" }, 404), cors);
     const d = parsed.data;
     const cpf = d.cpf.replace(/\D/g, "");
-    if (!validCpf(cpf)) return wrap(json({ ok: false, error: "invalid_cpf" }, 400), cors);
-    const cnpj = d.cnpj.replace(/\D/g, "");
-    if (d.has_cnpj === "Sim" && !validCnpj(cnpj)) return wrap(json({ ok: false, error: "invalid_cnpj" }, 400), cors);
+    if (!isValidCpf(d.cpf)) return wrap(json({ ok: false, error: "invalid_cpf" }, 400), cors);
+    const cnpj = normalizeCnpj(d.cnpj);
+    if (d.has_cnpj === "Sim" && !isValidCnpj(cnpj)) return wrap(json({ ok: false, error: "invalid_cnpj" }, 400), cors);
     if (!isFullName(d.mother_name)) return wrap(json({ ok: false, error: "incomplete_mother_name" }, 400), cors);
     if (d.father_absent !== "true" && !isFullName(d.father_name)) return wrap(json({ ok: false, error: "incomplete_father_name" }, 400), cors);
     if (d.pf_method_type === "pix" && !isValidPixKey(d.pix_key_type, d.pix_key)) return wrap(json({ ok: false, error: "invalid_pix_key" }, 400), cors);
@@ -225,7 +206,9 @@ Deno.serve(async (req) => {
         await admin.from("worker_registration_submissions").delete().eq("id", id);
         return wrap(json({ ok: false, error: "server_error" }, 500), cors);
       }
-      stored.push({ code, path, name: file.name.slice(0, 150), size: file.size, mime: file.type });
+      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      const hash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+      stored.push({ code, path, name: file.name.slice(0, 150), size: file.size, mime: file.type, sha256: hash });
     }
     await admin.from("worker_registration_submissions").update({ files: stored }).eq("id", id);
     return wrap(json({ ok: true }, 200), cors);

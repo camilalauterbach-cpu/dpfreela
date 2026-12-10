@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { buildRegistrationReview } from "../_shared/registration-review.ts";
+import { normalizeCnpj } from "../_shared/registration-rules.ts";
 
 const json = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const Body = z.object({ submission_id: z.string().uuid(), worker_id: z.string().uuid().optional() });
@@ -14,7 +15,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ error: "unauthorized" }, 401);
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const serviceUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceUrl || !serviceKey) return json({ error: "server_error" }, 500);
+  const admin = createClient(serviceUrl, serviceKey, { auth: { persistSession: false } });
   const { data: u } = await admin.auth.getUser(jwt);
   if (!u?.user) return json({ error: "unauthorized" }, 401);
   const { data: ok } = await admin.rpc("has_any_role", { _user_id: u.user.id, _roles: ["admin", "manager", "operator"] });
@@ -36,7 +40,7 @@ Deno.serve(async (req) => {
   if (d.phone_main) add((await base().eq("phone_main", d.phone_main)).data);
   if (d.email) add((await base().ilike("email", d.email)).data);
   if (d.mother_name && d.birth_date) add((await base().ilike("mother_name", d.mother_name).eq("birth_date", d.birth_date)).data);
-  if (d.cnpj) add((await base().eq("cnpj", d.cnpj.replace(/\D/g, ""))).data);
+  if (d.cnpj) add((await base().eq("cnpj", normalizeCnpj(d.cnpj))).data);
   const existing = [...ids.values()];
 
   if (existing.length > 0) {

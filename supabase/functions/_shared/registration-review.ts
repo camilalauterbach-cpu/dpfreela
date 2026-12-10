@@ -1,4 +1,4 @@
-import { normalizePixKey } from "./registration-rules.ts";
+import { normalizePixKey, normalizeCnpj } from "./registration-rules.ts";
 
 export type ReviewResult = {
   summary: string;
@@ -16,6 +16,10 @@ const str = (value: unknown) => value == null ? "" : String(value).trim();
 const digits = (value: unknown) => str(value).replace(/\D/g, "");
 const text = (value: unknown) => str(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const email = (value: unknown) => str(value).toLowerCase();
+const company = (value: unknown) => normalizeCnpj(str(value));
+const phone = (value: unknown) => normalizePixKey("phone", str(value));
+const bankText = (value: unknown) => str(value).toLowerCase();
+const account = (value: unknown) => str(value).replace(/[.\s-]/g, "").toUpperCase();
 
 function assessment(sub: Submission, worker: Data) {
   const d = sub.data ?? {};
@@ -29,9 +33,9 @@ function assessment(sub: Submission, worker: Data) {
   if (sameName) { score += 45; reasons.push("Nome completo igual, ignorando acentos e maiúsculas."); }
   if (sameName && sameBirth) { score += 35; reasons.push("Nome e data de nascimento coincidem."); }
   if (sameMother && sameBirth) { score += 55; reasons.push("Nome da mãe e data de nascimento coincidem."); }
-  if (digits(d.phone_main) && digits(d.phone_main) === digits(worker.phone_main)) { score += 30; reasons.push("Telefone principal igual."); }
+  if (str(d.phone_main) && phone(d.phone_main) === phone(worker.phone_main)) { score += 30; reasons.push("Telefone principal igual."); }
   if (email(d.email) && email(d.email) === email(worker.email)) { score += 30; reasons.push("E-mail igual."); }
-  if (digits(d.cnpj) && digits(d.cnpj) === digits(worker.cnpj)) { score += 25; reasons.push("CNPJ já está neste cadastro; confirme se a titularidade é da mesma pessoa."); }
+  if (company(d.cnpj) && company(d.cnpj) === company(worker.cnpj)) { score += 25; reasons.push("CNPJ já está neste cadastro; confirme se a titularidade é da mesma pessoa."); }
   return { worker, score, reasons, sameCpf };
 }
 
@@ -46,7 +50,7 @@ function paymentDivergences(sub: Submission, worker: Data) {
     if (str(d[`${prefix}_method_type`]) === "pix" && str(d[pixKeyKey])) {
       const submitted = normalizePixKey(str(d[pixTypeKey]), str(d[pixKeyKey]));
       const saved = methods.filter((m) => m.owner_type === owner && m.method_type === "pix" && str(m.pix_key));
-      const matches = saved.some((m) => normalizePixKey(str(m.pix_key_type), str(m.pix_key)) === submitted);
+      const matches = saved.some((m) => str(m.pix_key_type) === str(d[pixTypeKey]) && normalizePixKey(str(m.pix_key_type), str(m.pix_key)) === submitted);
       if (saved.length > 0 && !matches) found.push({
         field: `Chave Pix ${owner.toUpperCase()}`, form_value: str(d[pixKeyKey]), existing_value: str(saved[0].pix_key), severity: "atencao",
         note: `A chave difere das já salvas para ${str(worker.full_name)}; pontos e traços foram ignorados na comparação.`,
@@ -54,9 +58,9 @@ function paymentDivergences(sub: Submission, worker: Data) {
     }
     if (str(d[`${prefix}_method_type`]) === "bank_account" && str(d[`${prefix}_account_number`])) {
       const saved = methods.filter((m) => m.owner_type === owner && m.method_type === "bank_account" && str(m.account_number));
-      const matches = saved.some((m) => text(m.bank_name) === text(d[`${prefix}_bank_name`])
-        && digits(m.agency) === digits(d[`${prefix}_agency`])
-        && digits(m.account_number) === digits(d[`${prefix}_account_number`])
+      const matches = saved.some((m) => bankText(m.bank_name) === bankText(d[`${prefix}_bank_name`])
+        && account(m.agency) === account(d[`${prefix}_agency`])
+        && account(m.account_number) === account(d[`${prefix}_account_number`])
         && str(m.account_type) === str(d[`${prefix}_account_type`]));
       if (saved.length > 0 && !matches) found.push({
         field: `Conta bancária ${owner.toUpperCase()}`,
@@ -86,7 +90,7 @@ export function buildRegistrationReview(sub: Submission, existing: Data[], prefe
       ["Data de nascimento", d.birth_date, primary.birth_date, str],
       ["Nome da mãe", d.mother_name, primary.mother_name, text],
       ["Nome do pai", d.father_absent === "true" ? "" : d.father_name, primary.father_name, text],
-      ["Telefone principal", d.phone_main, primary.phone_main, digits],
+      ["Telefone principal", d.phone_main, primary.phone_main, phone],
       ["E-mail", d.email, primary.email, email],
       ["RG", d.rg, primary.rg, digits],
       ["Endereço", d.street ?? d.address, primary.address, text],
@@ -94,12 +98,12 @@ export function buildRegistrationReview(sub: Submission, existing: Data[], prefe
       ["Cidade", d.city, primary.city, text],
       ["UF", d.state, primary.state, text],
       ["CEP", d.zip_code, primary.zip_code, digits],
-      ["CNPJ", d.cnpj, primary.cnpj, digits],
+      ["CNPJ", d.cnpj, primary.cnpj, company],
       ["Nome / razão social", d.company_name, primary.company_name, text],
     ] as const;
     for (const [field, formValue, existingValue, normalize] of fields) {
       if (!str(formValue) || !str(existingValue) || normalize(formValue) === normalize(existingValue)) continue;
-      const critical = field === "Nome completo" && digits(sub.cpf_normalized) === digits(primary.cpf_normalized);
+      const critical = field === "CNPJ" || field === "Nome completo" && digits(sub.cpf_normalized) === digits(primary.cpf_normalized);
       divergences.push({
         field, form_value: str(formValue), existing_value: str(existingValue), severity: critical ? "critica" : "atencao",
         note: `Diferente do cadastro de ${str(primary.full_name)}; confira antes de validar.`,

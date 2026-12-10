@@ -1,5 +1,13 @@
 # Roadmap
 
+## Auditoria de aprovação PF/PJ (sem publicação)
+- [x] Auditar esquema e migrações aplicadas, sem alterar banco compartilhado.
+- [x] Preparar SQL incremental fora do journal e validar em PostgreSQL descartável.
+- [x] Corrigir aprovação, normalização, pagamentos, concorrência, preservação e revisão controlada.
+- [x] Executar suíte geral: 345 aprovados, zero reprovados, um ignorado preexistente; 39 integrações reais passaram.
+- [x] Entregar relatório em docs/approval-audit.md com evidências e limites.
+- [ ] Homologação completa e instalação/deploy: aguardam autorização; releitura PJ final no Playwright e exceções históricas permanecem explícitas no relatório.
+
 ## ASO vigente nos painéis
 - [x] Excluir ASOs substituídos da ficha, da grade, dos totais e das exportações, sem apagar o histórico.
 - [x] Testar ASO antigo vencido com substituto vigente e ASO vigente vencido com antigo ainda válido.

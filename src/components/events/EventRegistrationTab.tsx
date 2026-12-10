@@ -14,6 +14,9 @@ import { RegistrationReview } from "./RegistrationAiReview";
 import { REG_FIELDS, optionLabel } from "@/lib/registration-form";
 import { REGISTRATION_EXTRA_LABELS } from "@/lib/registration-payment";
 import { eventFormPath } from "@/lib/event-form-link";
+import { approvalError, COMPLEMENT_ONLY } from "@/lib/registration-approval";
+import { normalizeCnpj } from "@/lib/registration-rules";
+import { RegistrationCorrection } from "./RegistrationCorrection";
 
 const PUBLIC_BASE = "https://dpfreela.com";
 const STATUS: Record<string, string> = { pending: "Aguardando validação", approved: "Aprovado", rejected: "Recusado" };
@@ -45,12 +48,12 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
   });
 
   const cpfs = Array.from(new Set((subs.data ?? []).filter((s: any) => s.status === "pending").map((s: any) => s.cpf_normalized)));
-  const cnpjs = Array.from(new Set((subs.data ?? []).filter((s: any) => s.status === "pending" && s.data?.cnpj).map((s: any) => String(s.data.cnpj).replace(/\D/g, "")).filter((c) => c.length === 14)));
+  const cnpjs = Array.from(new Set((subs.data ?? []).filter((s: any) => s.status === "pending" && s.data?.cnpj).map((s: any) => normalizeCnpj(String(s.data.cnpj))).filter((c) => c.length === 14)));
   const existing = useQuery({
     queryKey: ["event-registration-existing", eventId, cpfs.join(","), cnpjs.join(",")],
     enabled: cpfs.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase.from("workers").select("full_name, cpf_normalized").in("cpf_normalized", cpfs).is("deleted_at", null);
+      const { data, error } = await supabase.from("workers").select("full_name, cpf_normalized, cnpj, company_name, social_name, birth_date, mother_name, father_name, rg, address, city, state, phone_main, email").in("cpf_normalized", cpfs).is("deleted_at", null);
       if (error) throw error;
       const byCnpj = new Map<string, { full_name: string; cpf_normalized: string }>();
       if (cnpjs.length) {
@@ -58,14 +61,16 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
         if (r.error) throw r.error;
         (r.data ?? []).forEach((w: any) => byCnpj.set(w.cnpj, w));
       }
-      return { byCpf: new Map((data ?? []).map((w) => [w.cpf_normalized, w.full_name])), byCnpj };
+      return { byCpf: new Map((data ?? []).map((w) => [w.cpf_normalized, w])), byCnpj };
     },
   });
   const conflictsOf = (s: any) => {
-    const cpfName = existing.data?.byCpf.get(s.cpf_normalized);
-    const cnpj = s.data?.cnpj ? String(s.data.cnpj).replace(/\D/g, "") : "";
+    const worker = existing.data?.byCpf.get(s.cpf_normalized);
+    const cpfName = worker?.full_name;
+    const cnpj = s.data?.cnpj ? normalizeCnpj(String(s.data.cnpj)) : "";
     const cnpjOwner = cnpj ? existing.data?.byCnpj.get(cnpj) : undefined;
-    return { cpfName, cnpjOwner, any: !!cpfName || !!cnpjOwner };
+    const cnpjConflict = !!cnpj && (!!worker?.cnpj && normalizeCnpj(worker.cnpj) !== cnpj || !!cnpjOwner && cnpjOwner.cpf_normalized !== s.cpf_normalized);
+    return { cpfName, worker, cnpjOwner, cnpjConflict, any: !!cpfName || !!cnpjOwner };
   };
   const [confirm, setConfirm] = useState<any>(null);
 
@@ -77,17 +82,20 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
     qc.invalidateQueries({ queryKey: ["event-public-form", eventId] });
   };
 
-  const review = async (id: string, decision: "approved" | "rejected") => {
+  const review = async (id: string, decision: "approved" | "rejected", confirmed = false) => {
     setBusy(id);
-    const { data, error } = await supabase.rpc("review_registration_submission", { p_id: id, p_decision: decision });
+    let result;
+    try {
+      result = await supabase.rpc("review_registration_submission", { p_id: id, p_decision: decision, ...(confirmed ? { p_notes: COMPLEMENT_ONLY } : {}) });
+    } catch {
+      setBusy(null);
+      toast({ title: "Não foi possível salvar", description: approvalError({}), variant: "destructive" });
+      return;
+    }
+    const { data, error } = result;
     setBusy(null);
     if (error) {
-      const m = error.message ?? "";
-      const why = m.includes("already_reviewed") ? "Este cadastro já foi analisado por outra pessoa. Recarregue a página."
-        : m.includes("forbidden") ? "Seu perfil não pode aprovar cadastros."
-        : m.includes("check constraint") || m.includes("violates") ? `Algum dado do formulário não foi aceito pelo cadastro (${m}). Recuse com uma observação e peça para a pessoa reenviar pelo mesmo link.`
-        : `Erro: ${m || "tente novamente."}`;
-      toast({ title: "Não foi possível salvar", description: why, variant: "destructive" });
+      toast({ title: "Não foi possível salvar", description: approvalError(error), variant: "destructive" });
       return;
     }
     toast({ title: decision === "approved" ? "Cadastro aprovado" : "Cadastro recusado" });
@@ -126,7 +134,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
           {subs.isLoading && <Loader2 className="h-5 w-5 animate-spin" />}
           {subs.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cadastro recebido ainda.</p>}
           {subs.data?.map((s: any) => (
-            <div key={s.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border py-2 last:border-0">
+            <div key={s.id} data-submission-id={s.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border py-2 last:border-0">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">{s.full_name}</p>
                 <p className="text-xs text-muted-foreground truncate">
@@ -156,11 +164,12 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                   </dl>
                 </details>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center flex-wrap gap-2 sm:max-w-md">
                 <Badge variant="outline">{STATUS[s.status] ?? s.status}</Badge>
                 {s.status === "pending" && canManage && (
                   <>
                     <RegistrationReview submission={{ id: s.id, full_name: s.full_name, ai_review_count: s.ai_review_count, ai_review: s.ai_review }} />
+                    <RegistrationCorrection submission={s} onSaved={() => { qc.invalidateQueries({ queryKey: ["event-registration-submissions", eventId] }); qc.invalidateQueries({ queryKey: ["event-registration-existing", eventId] }); }} />
                     <Button size="sm" onClick={() => (conflictsOf(s).any ? setConfirm(s) : review(s.id, "approved"))} disabled={busy === s.id}><Check className="mr-1 h-3 w-3" />Aprovar</Button>
                     <Button size="sm" variant="outline" onClick={() => review(s.id, "rejected")} disabled={busy === s.id}><X className="mr-1 h-3 w-3" />Recusar</Button>
                   </>
@@ -182,10 +191,21 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
               {confirm && conflictsOf(confirm).cnpjOwner && conflictsOf(confirm).cnpjOwner.cpf_normalized !== confirm.cpf_normalized && <>O CNPJ já está no cadastro de {conflictsOf(confirm).cnpjOwner.full_name}. </>}
               Deseja utilizar somente as informações ainda não coletadas? Os dados já existentes não serão substituídos.
             </AlertDialogDescription>
+            {confirm && conflictsOf(confirm).cnpjConflict && <p className="text-sm text-destructive">CNPJ divergente: a aprovação está bloqueada. Revise as respostas ou o cadastro principal; nenhum pagamento de outra empresa será vinculado.</p>}
+            {confirm && conflictsOf(confirm).worker && <div className="max-h-[45vh] overflow-y-auto text-sm">
+              <div className="grid grid-cols-2 gap-2 border-b border-border py-2 font-medium"><span>Cadastro existente</span><span>Pré-cadastro informado</span></div>
+              {["full_name", "social_name", "birth_date", "mother_name", "father_name", "rg", "address", "city", "state", "phone_main", "email", "cnpj", "company_name"].map(key => {
+                const worker = conflictsOf(confirm).worker;
+                const previous = worker ? String(worker[key as keyof typeof worker] ?? "") : "";
+                const incoming = key === "full_name" ? confirm.full_name : key === "address" ? confirm.data?.address || [confirm.data?.street_type, confirm.data?.street, confirm.data?.address_number].filter(Boolean).join(" ") : confirm.data?.[key];
+                const label = key === "full_name" ? "Nome completo" : REG_FIELDS.find(f => f.key === key)?.label ?? REGISTRATION_EXTRA_LABELS[key] ?? key;
+                return <div key={key} className="grid grid-cols-2 gap-2 border-b border-border py-2"><div className="min-w-0 break-words"><span className="block text-xs text-muted-foreground">{label}</span>{previous || "Não informado"}</div><div className="min-w-0 break-words"><span className="block text-xs text-muted-foreground">{label}</span>{String(incoming ?? "") || "Não informado"}</div></div>;
+              })}
+            </div>}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Não</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { const s = confirm; setConfirm(null); review(s.id, "approved"); }}>Sim, completar</AlertDialogAction>
+            <AlertDialogAction disabled={!!confirm && conflictsOf(confirm).cnpjConflict} onClick={() => { const s = confirm; setConfirm(null); review(s.id, "approved", true); }}>Sim, completar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
