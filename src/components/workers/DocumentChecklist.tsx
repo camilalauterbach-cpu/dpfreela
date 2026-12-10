@@ -31,6 +31,7 @@ import { BankDataForm } from "./BankDataForm";
 import { validateUpload, ALLOWED_FILE_EXTENSIONS, getSafeContentType } from "@/lib/upload-validation";
 import { invalidateComplianceCaches } from "@/lib/compliance-cache";
 import { WorkerDocumentRevisionPanel } from "./WorkerDocumentRevisionPanel";
+import { shouldOpenWorkerDocumentRevisionPanel } from "@/lib/worker-document-revision-flow";
 import { formatSupabaseErrorForUser } from "@/lib/format-error";
 import { logWorkerDocumentRevisionEvent } from "@/lib/worker-document-revision-events";
 import {
@@ -124,15 +125,18 @@ export function DocumentChecklist({ workerId, workerName, workerCpf, workerCnpj,
     return typesByCategory?.get(category.toLowerCase()) ?? null;
   };
 
-  // Reverse lookup: focused document_type_id → category (used to scroll,
-  // highlight and auto-open the file picker for the correct card).
-  const focusedCategory = useMemo(() => {
+  // Reverse lookup: focused document_type_id → tipo/categoria. O ASO abre o
+  // painel de revisões; documentos comuns seguem para o card e o seletor de arquivo.
+  const focusedType = useMemo(() => {
     if (!focusedDocumentTypeId || !typesByCategory) return null;
-    for (const [code, row] of typesByCategory.entries()) {
-      if (row.id === focusedDocumentTypeId) return code;
+    for (const row of typesByCategory.values()) {
+      if (row.id === focusedDocumentTypeId) return row;
     }
     return null;
   }, [focusedDocumentTypeId, typesByCategory]);
+  const focusedCategory = focusedType?.code?.toLowerCase() ?? null;
+  const showFocusedRevisionPanel = !!focusedDocumentTypeId && !!typesByCategory &&
+    shouldOpenWorkerDocumentRevisionPanel(focusedType?.category);
 
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const focusHandledRef = useRef<string | null>(null);
@@ -281,6 +285,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf, workerCnpj,
   // When arriving with ?document_type_id=…, scroll to the card, ring-highlight
   // it and open the file picker so the user reaches the action in one click.
   useEffect(() => {
+    if (showFocusedRevisionPanel) return;
     if (!focusedDocumentTypeId || !focusedCategory) return;
     if (focusHandledRef.current === focusedDocumentTypeId) return;
     focusHandledRef.current = focusedDocumentTypeId;
@@ -304,7 +309,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf, workerCnpj,
     next.delete("document_type_id");
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusedDocumentTypeId, focusedCategory, canEdit]);
+  }, [focusedDocumentTypeId, focusedCategory, canEdit, showFocusedRevisionPanel]);
 
   const uploadMutation = useMutation({
    mutationFn: async ({
@@ -1012,7 +1017,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf, workerCnpj,
 
   return (
     <div className="space-y-6">
-      {focusedDocumentTypeId && !focusedCategory && (
+      {showFocusedRevisionPanel && focusedDocumentTypeId && (
         <WorkerDocumentRevisionPanel
           workerId={workerId}
           documentTypeId={focusedDocumentTypeId}

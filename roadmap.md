@@ -1,5 +1,11 @@
 # Roadmap
 
+## ASO vigente nos painéis
+- [x] Excluir ASOs substituídos da ficha, da grade, dos totais e das exportações, sem apagar o histórico.
+- [x] Testar ASO antigo vencido com substituto vigente e ASO vigente vencido com antigo ainda válido.
+- [x] Conferir na tela uma ficha real e o histórico preservado.
+- Verificação: 22 testes passaram; a grade e a ficha de Wesley mostram somente o ASO vigente até 04/03/2027, e Documentos abre a revisão vigente, o ASO antigo e a auditoria. Os 113 ASOs foram preservados (103 vigentes e 10 históricos). Alterações ainda não publicadas.
+
 ## Lembrete de NRs
 - [x] Manter o lembrete atual da equipe; a usuária considerou-o satisfatório e dispensou o novo fluxo de confirmação de identidade.
 

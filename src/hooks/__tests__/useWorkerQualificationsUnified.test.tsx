@@ -15,16 +15,23 @@ vi.mock("@/integrations/supabase/client", () => {
     const state: { filters: Record<string, unknown> } = { filters: { table } };
     const chain: any = {
       select: () => chain,
-      eq: (_c: string, _v: unknown) => chain,
+      eq: (column: string, value: unknown) => {
+        state.filters[column] = value;
+        return chain;
+      },
       is: () => chain,
       in: () => chain,
       order: () => chain,
-      then: (resolve: any) =>
-        Promise.resolve(
-        table === "worker_sst_qualifications_current"
-            ? { data: sstRows.current, error: null }
-            : { data: docRows.current, error: null },
-        ).then(resolve),
+      then: (resolve: any) => {
+        const rows = table === "worker_sst_qualifications_current"
+          ? sstRows.current
+          : docRows.current.filter((row) =>
+              Object.entries(state.filters).every(([column, value]) =>
+                column === "table" || row[column] === value,
+              ),
+            );
+        return Promise.resolve({ data: rows, error: null }).then(resolve);
+      },
     };
     return chain;
   };
@@ -119,6 +126,7 @@ describe("useWorkerQualificationsUnified", () => {
         id: "doc-1",
         worker_id: "w-1",
         document_type_id: "dt-aso",
+        is_current: true,
         status: "ok",
         file_path: "docs/w-1/aso.pdf",
         issue_date: null,
@@ -153,6 +161,7 @@ describe("useWorkerQualificationsUnified", () => {
         id: "doc-x",
         worker_id: "w-1",
         document_type_id: "dt-aso",
+        is_current: true,
         status: "ok",
         file_path: "docs/w-1/aso.pdf",
         issue_date: "2026-01-05",
@@ -177,5 +186,67 @@ describe("useWorkerQualificationsUnified", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toHaveLength(2);
     for (const r of result.current.data) expect(r.integrityConflict).toBe(true);
+  });
+
+  it("ignora o ASO antigo vencido quando o vigente vence em até 30 dias", async () => {
+    const warningDate = new Date();
+    warningDate.setDate(warningDate.getDate() + 10);
+    docRows.current = [
+      {
+        id: "aso-antigo",
+        worker_id: "w-1",
+        document_type_id: "dt-aso",
+        is_current: false,
+        status: "approved",
+        file_path: "docs/w-1/aso-antigo.pdf",
+        issue_date: "2019-01-01",
+        expiry_date: "2020-01-01",
+      },
+      {
+        id: "aso-vigente",
+        worker_id: "w-1",
+        document_type_id: "dt-aso",
+        is_current: true,
+        status: "approved",
+        file_path: "docs/w-1/aso-vigente.pdf",
+        issue_date: "2026-01-01",
+        expiry_date: warningDate.toISOString().slice(0, 10),
+      },
+    ];
+    const { result } = renderHook(() => useWorkerQualificationsUnified("w-1"), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.data).toHaveLength(1);
+    expect(result.current.data[0].id).toBe("aso-vigente");
+    expect(result.current.data[0].status).toBe("warning");
+  });
+
+  it("mantém o ASO vigente vencido mesmo quando um antigo ainda teria validade", async () => {
+    docRows.current = [
+      {
+        id: "aso-antigo-valido",
+        worker_id: "w-1",
+        document_type_id: "dt-aso",
+        is_current: false,
+        status: "approved",
+        file_path: "docs/w-1/aso-antigo.pdf",
+        issue_date: "2025-01-01",
+        expiry_date: "2099-01-01",
+      },
+      {
+        id: "aso-vigente-vencido",
+        worker_id: "w-1",
+        document_type_id: "dt-aso",
+        is_current: true,
+        status: "approved",
+        file_path: "docs/w-1/aso-vigente.pdf",
+        issue_date: "2019-01-01",
+        expiry_date: "2020-01-01",
+      },
+    ];
+    const { result } = renderHook(() => useWorkerQualificationsUnified("w-1"), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.data).toHaveLength(1);
+    expect(result.current.data[0].id).toBe("aso-vigente-vencido");
+    expect(result.current.data[0].status).toBe("expired");
   });
 });

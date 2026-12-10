@@ -1,8 +1,8 @@
 // Q-024-D-UI-MULTIPLE — Read model unificado das qualificações do trabalhador.
 // Fontes:
 //   A) worker_sst_qualifications_current  (NRs e treinamentos vigentes)
-//   B) worker_documents (não deletados)   filtrados por document_type_id cujo
-//      storage_flow do catálogo canônico for `worker_documents` (ASO).
+//   B) worker_documents (não deletados e vigentes) filtrados por document_type_id
+//      cujo storage_flow do catálogo canônico for `worker_documents` (ASO).
 //   C) catálogo `useWorkerQualificationTypes` para code/name/category/storageFlow.
 //
 // Regras:
@@ -143,6 +143,7 @@ export function useWorkerQualificationsUnified(workerId: string | undefined) {
         .from("worker_documents")
         .select("*")
         .eq("worker_id", workerId)
+        .eq("is_current", true)
         .is("deleted_at", null)
         .in("document_type_id", asoTypeIds);
       if (error) throw error;
