@@ -1,5 +1,10 @@
 # Roadmap
 
+## Foto no cadastro e na ficha — publicado no domínio
+- [x] Publicar as telas com foto no cadastro e foto na ficha no dpfreela.com.
+- [x] Conferir na ficha publicada: foto de imagem aparece e arquivo em PDF mantém o download sem mostrar imagem quebrada.
+- Verificação: 128 das 136 fotos guardadas são imagem e 8 são PDF. Conferência só de leitura, com sessão própria; nenhum registro ou arquivo alterado.
+
 ## Oito achados de segurança selecionados
 - [x] Trocar os três acessos por links temporários por downloads autenticados.
 - [x] Neutralizar fórmulas e delimitar células do CSV de importação SST.
