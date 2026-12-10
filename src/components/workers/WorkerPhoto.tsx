@@ -78,7 +78,7 @@ export function WorkerPhoto({ workerId, workerName, canEdit }: Props) {
 
   return (
     <div className="flex shrink-0 flex-col items-center gap-2">
-      <div className="h-48 w-36 sm:h-60 sm:w-48 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
+      <div className="h-32 w-24 sm:h-40 sm:w-32 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
         {url && isImage ? <img src={url} alt={`Foto de ${workerName}`} className="h-full w-full object-cover" /> : <User className="h-8 w-8 text-muted-foreground" />}
       </div>
       <div className="flex gap-1">

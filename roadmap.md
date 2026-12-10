@@ -1,5 +1,10 @@
 # Roadmap
 
+## Proporção do cabeçalho da ficha
+- [x] Reduzir a foto e aproximar nome, apelido e ações do restante da ficha.
+- [x] Colocar nome completo acima do apelido, com destaque vermelho conforme a referência.
+- [x] Conferir alinhamento em computador e celular: imagem carregada, ações próximas ao nome e apelido, sem transbordamento horizontal a 390 px e sem erros de execução; alterações apenas na prévia.
+
 ## E-mail obrigatório e endereço completo
 - [x] Sinalizar trabalhadores antigos sem e-mail na lista e na avaliação de campos, preservando os registros.
 - [x] Validar e-mail, bairro, cidade e UF ao salvar e manter consulta gratuita por CEP.
