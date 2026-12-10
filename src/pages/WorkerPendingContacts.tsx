@@ -1,58 +1,66 @@
-// Cadastros pendentes: trabalhadores ativos sem e-mail, bairro, cidade ou UF.
+// Raio-x de pendências por pessoa: reúne num só lugar tudo o que falta em cada
+// cadastro (campos obrigatórios + documentos obrigatórios do RPC canônico).
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { computeFieldCompleteness, FIELD_LABELS } from "@/lib/worker-completeness";
+import type { WorkerCompletionResult } from "@/hooks/useWorkerCompletion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TablePagination } from "@/components/TablePagination";
-import { Loader2, Search, ArrowLeft } from "lucide-react";
+import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
+import { Loader2, Search, ArrowLeft, Pencil } from "lucide-react";
 
 const PAGE_SIZE = 20;
-const FIELDS = [
-  { key: "email", label: "E-mail" },
-  { key: "neighborhood", label: "Bairro" },
-  { key: "city", label: "Cidade" },
-  { key: "state", label: "UF" },
-] as const;
-type FieldKey = (typeof FIELDS)[number]["key"];
+const DOC_REASON: Record<string, string> = { ausente: "não enviado", vencido: "vencido", rejeitado: "rejeitado" };
+const CONTACT = new Set(["phone_main", "email", "address", "neighborhood", "city", "state", "zip_code"]);
 
-const blank = (v: string | null | undefined) => !v || !v.trim();
-const missingFilter = (k: string) => `${k}.is.null,${k}.eq.`;
+type Row = { id: string; full_name: string; nickname: string | null; registration_status: string; fields: string[] };
 
 export default function WorkerPendingContacts() {
   const [params, setParams] = useSearchParams();
-  const field = (params.get("campo") || "") as FieldKey | "";
   const search = params.get("busca") || "";
   const page = Number(params.get("pagina") || "1");
-
-  const update = (next: Record<string, string>) => {
-    const p = new URLSearchParams(params);
+  const update = (next: Record<string, string>) => setParams((prev) => {
+    const p = new URLSearchParams(prev);
     Object.entries(next).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
     if (!("pagina" in next)) p.delete("pagina");
-    setParams(p, { replace: true });
-  };
+    return p;
+  }, { replace: true });
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["worker-pending-contacts", field, search, page],
+  const all = useQuery({
+    queryKey: ["worker-pendencies-xray"],
     staleTime: 120_000,
     queryFn: async () => {
-      let q = supabase
-        .from("workers")
-        .select("id, full_name, nickname, email, neighborhood, city, state", { count: "exact" })
-        .is("deleted_at", null)
-        .order("full_name")
-        .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-      q = field
-        ? q.or(missingFilter(field))
-        : q.or(FIELDS.map((f) => missingFilter(f.key)).join(","));
-      const term = search.trim().replace(/[,()%]/g, " ");
-      if (term) q = q.or(`full_name.ilike.%${term}%,nickname.ilike.%${term}%`);
-      const { data, error, count } = await q;
+      const { data, error } = await supabase.from("workers").select("*").is("deleted_at", null).order("full_name");
       if (error) throw error;
-      return { rows: data ?? [], count: count ?? 0 };
+      return (data ?? []).map((w: any): Row => ({
+        id: w.id, full_name: w.full_name, nickname: w.nickname, registration_status: w.registration_status,
+        fields: computeFieldCompleteness(w).missingRequired as string[],
+      })).filter((r) => r.fields.length || r.registration_status !== "complete");
+    },
+  });
+
+  const term = search.trim().toLowerCase();
+  const filtered = (all.data ?? []).filter((r) => !term || r.full_name.toLowerCase().includes(term) || (r.nickname ?? "").toLowerCase().includes(term));
+  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const docIds = pageRows.filter((r) => r.registration_status !== "complete").map((r) => r.id);
+  const photos = useWorkerPhotos(pageRows.map((r) => r.id));
+
+  const docs = useQuery({
+    queryKey: ["worker-pendencies-docs", docIds],
+    enabled: docIds.length > 0,
+    staleTime: 120_000,
+    queryFn: async () => {
+      const out: Record<string, WorkerCompletionResult["missing"]> = {};
+      await Promise.all(docIds.map(async (id) => {
+        const { data } = await supabase.rpc("evaluate_worker_registration_completion" as any, { p_worker_id: id } as any);
+        out[id] = (data as unknown as WorkerCompletionResult)?.missing ?? [];
+      }));
+      return out;
     },
   });
 
@@ -61,57 +69,76 @@ export default function WorkerPendingContacts() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Cadastros pendentes</h1>
-          <p className="text-sm text-muted-foreground">Trabalhadores sem e-mail, bairro, cidade ou UF.</p>
+          <p className="text-sm text-muted-foreground">Raio-x por pessoa: tudo o que falta em cada cadastro, num só lugar.</p>
         </div>
         <Button variant="outline" asChild>
           <Link to="/workers"><ArrowLeft className="mr-2 h-4 w-4" />Trabalhadores</Link>
         </Button>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar por nome ou apelido" value={search}
-            onChange={(e) => update({ busca: e.target.value })} />
-        </div>
-        <Select value={field || "all"} onValueChange={(v) => update({ campo: v === "all" ? "" : v })}>
-          <SelectTrigger className="sm:w-56" aria-label="Campo pendente"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Qualquer campo faltando</SelectItem>
-            {FIELDS.map((f) => <SelectItem key={f.key} value={f.key}>Sem {f.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input className="pl-9" placeholder="Buscar por nome ou apelido" value={search}
+          onChange={(e) => update({ busca: e.target.value })} />
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>
-          ) : !data?.rows.length ? (
-            <p className="p-8 text-center text-muted-foreground">Nenhum cadastro pendente.</p>
-          ) : (
-            <ul className="divide-y">
-              {data.rows.map((w) => (
-                <li key={w.id}>
-                  <Link to={`/workers/${w.id}/edit`} className="flex flex-col gap-2 p-4 hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="font-medium truncate">{w.full_name}</p>
+      {all.isLoading ? (
+        <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>
+      ) : all.error ? (
+        <p className="p-8 text-center text-destructive">Não foi possível carregar as pendências.</p>
+      ) : !pageRows.length ? (
+        <p className="p-8 text-center text-muted-foreground">Nenhum cadastro pendente.</p>
+      ) : (
+        <div className="space-y-3">
+          {pageRows.map((w) => {
+            const personal = w.fields.filter((f) => !CONTACT.has(f));
+            const contact = w.fields.filter((f) => CONTACT.has(f));
+            const missingDocs = docs.data?.[w.id] ?? [];
+            const docsLoading = w.registration_status !== "complete" && docs.isLoading;
+            const total = w.fields.length + missingDocs.length;
+            const groups: [string, string[]][] = [
+              ["Dados pessoais", personal.map((f) => FIELD_LABELS[f] ?? f)],
+              ["Contato e endereço", contact.map((f) => FIELD_LABELS[f] ?? f)],
+              ["Documentos", missingDocs.map((d) => `${d.name} (${DOC_REASON[d.reason] ?? d.reason})`)],
+            ];
+            return (
+              <Card key={w.id} data-testid="pendency-card">
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-center gap-3">
+                    <WorkerAvatar name={w.full_name} photo={photos.data?.[w.id]} />
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/workers/${w.id}`} className="block truncate font-semibold hover:underline">{w.full_name}</Link>
                       {w.nickname && <p className="text-sm text-destructive">{w.nickname}</p>}
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      {FIELDS.filter((f) => blank((w as Record<string, string | null>)[f.key])).map((f) => (
-                        <Badge key={f.key} variant="outline" className="border-destructive/40 text-destructive">Falta {f.label}</Badge>
-                      ))}
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-      <p className="text-sm text-muted-foreground">{data?.count ?? 0} cadastro(s) pendente(s). Clique para completar.</p>
-      <TablePagination page={page} totalCount={data?.count ?? 0} pageSize={PAGE_SIZE}
+                    <Badge variant="outline" className="border-destructive/40 text-destructive">
+                      {docsLoading ? "…" : `${total} pendência${total === 1 ? "" : "s"}`}
+                    </Badge>
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to={`/workers/${w.id}/edit`}><Pencil className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Completar</span></Link>
+                    </Button>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {groups.map(([title, items]) => (
+                      <div key={title} className="rounded-md border p-3">
+                        <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">{title}</p>
+                        {title === "Documentos" && docsLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : items.length ? (
+                          <ul className="space-y-1 text-sm">{items.map((i) => <li key={i}>• {i}</li>)}</ul>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">Em dia</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+      <p className="text-sm text-muted-foreground">{filtered.length} pessoa(s) com pendência.</p>
+      <TablePagination page={page} totalCount={filtered.length} pageSize={PAGE_SIZE}
         onPageChange={(p) => update({ pagina: String(p) })} />
     </div>
   );
