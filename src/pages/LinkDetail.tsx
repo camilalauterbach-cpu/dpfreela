@@ -428,7 +428,7 @@ export default function LinkDetail() {
                           <div className="flex items-center gap-3">
                             <WorkerAvatar photo={photos?.[w.worker_id]} name={wName} />
                             <div className="min-w-0">
-                              {wNick && <p className="text-base font-semibold text-primary break-words">{wNick}</p>}
+                              {wNick && <p className="text-base font-semibold text-destructive break-words">{wNick}</p>}
                               <p className="text-sm font-medium break-words">{wName}</p>
                               <p className="text-xs text-muted-foreground sm:hidden">{w.job_roles?.name || w.job_role || ""}</p>
                             </div>

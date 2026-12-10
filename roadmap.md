@@ -115,3 +115,7 @@
 
 - [x] Endereço: preencher bairro/cidade/UF pelo CEP (ViaCEP/BrasilAPI) e torná-los obrigatórios; e-mail obrigatório (manual e formulário público)
 - [x] Link público (já pedia; confirmado): incluir naturalidade (cidade), UF da naturalidade e grau de instrução
+
+## Apelido em vermelho nas listas — publicação
+- [x] Levar o apelido vermelho das fichas para as listas de trabalhadores e de alocados nos vínculos.
+- [x] Publicar no dpfreela.com e conferir as miniaturas redondas e o apelido em vermelho no site.

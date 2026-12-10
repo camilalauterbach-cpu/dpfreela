@@ -159,7 +159,7 @@ export default function Workers() {
                         <WorkerAvatar photo={photos?.[w.id]} name={w.full_name} />
                         <div className="min-w-0">
                         <span>{w.full_name}</span>
-                        <span className="block sm:hidden text-sm font-semibold text-primary">
+                        <span className="block sm:hidden text-sm font-semibold text-destructive">
                           {w.nickname ? `(${w.nickname})` : ""}
                         </span>
                         {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">CNPJ: informação pendente</Badge>}
@@ -167,7 +167,7 @@ export default function Workers() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell font-semibold text-primary">{w.nickname || "—"}</TableCell>
+                    <TableCell className="hidden sm:table-cell font-semibold text-destructive">{w.nickname || "—"}</TableCell>
                     <TableCell className="hidden md:table-cell font-mono text-sm">{formatCpf(w.cpf)}</TableCell>
                     <TableCell className="hidden sm:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground">
