@@ -24,3 +24,4 @@
 - CEP autofill uses BrasilAPI via src/lib/cep-lookup.ts and only fills empty fields. Why: free lookup without overwriting typed data.
 - Worker photo = current `photo` worker_document, shown/uploaded via WorkerPhoto with authenticated download; non-image files (e.g. scanned PDFs) keep the download button but show the placeholder instead of a broken picture. Why: one stored photo reused for credentialing.
 - Worker list avatars batch photo metadata for displayed workers and download private images only near the viewport, revoking object URLs on unmount. Why: recognition without per-row metadata requests or public file links.
+- Worker contact validation is shared by the manual form and regression tests; field completeness flags missing contact data without rewriting legacy records. Why: consistent required-field feedback while preserving existing registrations.

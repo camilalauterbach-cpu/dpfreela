@@ -5,6 +5,14 @@ import {
 } from "@/lib/worker-completeness";
 
 describe("worker-completeness (field layer)", () => {
+  it("flags missing email as required, not recommended, for legacy workers", () => {
+    const result = computeFieldCompleteness({ email: " " });
+    expect(result.missingRequired).toContain("email");
+    expect(result.missingRecommended).not.toContain("email");
+  });
+  it("flags a missing neighborhood as required", () => {
+    expect(computeFieldCompleteness({ neighborhood: null }).missingRequired).toContain("neighborhood");
+  });
   it("counts all required fields when present", () => {
     const worker: Record<string, unknown> = {};
     for (const f of REQUIRED_FIELDS) worker[f] = "x";

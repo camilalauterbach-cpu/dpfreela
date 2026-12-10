@@ -6,7 +6,7 @@ const cache = new Map<string, CepAddress | null>();
 export async function lookupCep(raw: string, fetcher: typeof fetch = fetch): Promise<CepAddress | null> {
   const cep = raw.replace(/\D/g, "");
   if (cep.length !== 8) return null;
-  if (cache.has(cep)) return cache.get(cep)!;
+  if (cache.has(cep)) return cache.get(cep) ?? null;
   try {
     const res = await fetcher(`https://brasilapi.com.br/api/cep/v1/${cep}`);
     if (!res.ok) { if (res.status === 404) cache.set(cep, null); return null; }

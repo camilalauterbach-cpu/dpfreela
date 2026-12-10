@@ -1,5 +1,10 @@
 # Roadmap
 
+## E-mail obrigatório e endereço completo
+- [x] Sinalizar trabalhadores antigos sem e-mail na lista e na avaliação de campos, preservando os registros.
+- [x] Validar e-mail, bairro, cidade e UF ao salvar e manter consulta gratuita por CEP.
+- [x] Executar testes e conferir pendências e validação na tela: 18 testes aprovados, avisos nos cadastros antigos, campos obrigatórios impedem salvar e CEP 01001-000 preenche São Paulo/Sé na consulta real; nenhum registro alterado e nenhuma publicação.
+
 ## Identificação visual nas fichas e listagens
 - [x] Ampliar a foto da ficha e destacar o apelido na cor de ação da marca.
 - [x] Incluir miniaturas circulares na lista de trabalhadores e nos trabalhadores alocados nos vínculos.

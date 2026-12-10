@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { lookupCep, fillEmpty } from "@/lib/cep-lookup";
+import { workerContactErrors } from "@/lib/worker-contact";
 import { CnpjLookup } from "@/components/workers/CnpjLookup";
 import { registryForCnpj, type CompanyRegistry } from "@/lib/cnpj-lookup";
 import { CnpjChoice, cnpjDeclarationError } from "@/lib/worker-cnpj";
@@ -263,13 +264,7 @@ export default function WorkerForm() {
     Object.assign(errs, manualPixErrors(pix, form.cnpj_choice === "yes" && !form.no_pj_account));
     if (dupHints.cpf) errs.cpf = dupHints.cpf;
     if (dupHints.cnpj && form.cnpj_choice === "yes") errs.cnpj = dupHints.cnpj;
-    if (!form.email.trim()) errs.email = "E-mail é obrigatório";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = "E-mail inválido";
-    if (form.zip_code.replace(/\D/g, "").length !== 8) errs.zip_code = "Informe o CEP com 8 dígitos";
-    if (!form.address.trim()) errs.address = "Endereço é obrigatório";
-    if (!form.neighborhood.trim()) errs.neighborhood = "Bairro é obrigatório";
-    if (!form.city.trim()) errs.city = "Cidade é obrigatória";
-    if (!form.state) errs.state = "UF é obrigatória";
+    Object.assign(errs, workerContactErrors(form));
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -778,7 +773,16 @@ export default function WorkerForm() {
             <div className="space-y-1">
               <Label htmlFor="zip_code">CEP *</Label>
               <Input id="zip_code" value={form.zip_code} onChange={set("zip_code")} maxLength={9}
-                onBlur={async () => { const found = await lookupCep(form.zip_code); if (found) setForm((f) => fillEmpty(f, { address: found.street, neighborhood: found.neighborhood, city: found.city, state: found.state })); }} />
+                onBlur={async () => {
+                  const requestedCep = form.zip_code;
+                  const found = await lookupCep(requestedCep);
+                  if (!found) return;
+                  setForm((f) => f.zip_code === requestedCep
+                    ? fillEmpty(f, { address: found.street, neighborhood: found.neighborhood, city: found.city, state: found.state })
+                    : f);
+                  setErrors((previous) => ({ ...previous, zip_code: "", ...(found.street ? { address: "" } : {}), ...(found.neighborhood ? { neighborhood: "" } : {}), ...(found.city ? { city: "" } : {}), ...(found.state ? { state: "" } : {}) }));
+                  setIsDirty(true);
+                }} />
               <p className="text-xs text-muted-foreground">Bairro, cidade e UF são preenchidos pelo CEP.</p>
               {errors.zip_code && <p className="text-xs text-destructive">{errors.zip_code}</p>}
             </div>

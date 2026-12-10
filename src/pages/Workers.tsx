@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { hasCompleteCnpjDeclaration } from "@/lib/worker-cnpj";
+import { hasWorkerEmail } from "@/lib/worker-contact";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -162,6 +163,7 @@ export default function Workers() {
                           {w.nickname ? `(${w.nickname})` : ""}
                         </span>
                         {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">CNPJ: informação pendente</Badge>}
+                        {!hasWorkerEmail(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">E-mail: informação pendente</Badge>}
                         </div>
                       </div>
                     </TableCell>

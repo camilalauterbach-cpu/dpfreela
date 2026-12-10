@@ -13,12 +13,12 @@ import { hasCompleteCnpjDeclaration } from "@/lib/worker-cnpj";
 export const REQUIRED_FIELDS = [
   "full_name", "nickname", "cpf", "birth_date", "gender", "race_color",
   "nationality", "birth_country", "mother_name", "rg", "rg_issuer",
-  "rg_state", "phone_main", "address", "city", "state", "zip_code", "cnpj_declared",
+  "rg_state", "phone_main", "email", "address", "neighborhood", "city", "state", "zip_code", "cnpj_declared",
 ] as const;
 
 export const RECOMMENDED_FIELDS = [
   "social_name", "father_name", "education_level", "nis_pis",
-  "ctps_number", "ctps_series", "ctps_state", "email",
+  "ctps_number", "ctps_series", "ctps_state",
 ] as const;
 
 /** @deprecated Presentational grouping only — not the source of required truth.
@@ -62,7 +62,7 @@ export function computeFieldCompleteness(worker: Record<string, any>) {
   const filledRequired = REQUIRED_FIELDS.filter((f) => {
     if (f === "cnpj_declared") return hasCompleteCnpjDeclaration(worker);
     const v = worker[f];
-    return v !== null && v !== undefined && v !== "";
+    return v !== null && v !== undefined && (typeof v !== "string" || v.trim() !== "");
   });
   const filledRecommended = RECOMMENDED_FIELDS.filter((f) => {
     const v = worker[f];
@@ -102,6 +102,7 @@ export const FIELD_LABELS: Record<string, string> = {
   rg_state: "UF do RG",
   phone_main: "Telefone principal",
   address: "Endereço",
+  neighborhood: "Bairro",
   city: "Cidade",
   state: "UF",
   zip_code: "CEP",

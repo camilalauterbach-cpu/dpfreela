@@ -54,7 +54,7 @@ export function useWorkers(filters: WorkerFilters | string, page: number = 0) {
 
       let query = supabase
         .from("workers")
-        .select("id, full_name, nickname, cpf, phone_main, city, state, created_at, has_cnpj, cnpj, cnpj_declared", { count: "exact" })
+        .select("id, full_name, nickname, cpf, phone_main, email, city, state, created_at, has_cnpj, cnpj, cnpj_declared", { count: "exact" })
         .is("deleted_at", null)
         .order("full_name");
 
