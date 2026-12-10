@@ -1,5 +1,12 @@
 # Roadmap
 
+## Publicação autorizada e aprovação PF/PJ no domínio
+- [x] Aplicar a correção incremental autorizada e implantar as duas funções de cadastro.
+- [x] Reexecutar os testes isolados e confirmar preservação dos pagamentos históricos após instalação.
+- [ ] Conferir envio e aprovação PF, Pix CNPJ formatado e CNPJ sem formatação no dpfreela.com.
+- [ ] Remover somente os registros fictícios criados pela conferência e registrar evidências.
+- [ ] Confirmar publicação da versão final no domínio.
+
 ## Auditoria de aprovação PF/PJ (sem publicação)
 - [x] Auditar esquema e migrações aplicadas, sem alterar banco compartilhado.
 - [x] Preparar SQL incremental fora do journal e validar em PostgreSQL descartável.

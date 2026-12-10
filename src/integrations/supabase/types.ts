@@ -1961,6 +1961,7 @@ export type Database = {
       worker_documents: {
         Row: {
           category: string | null
+          content_sha256: string | null
           created_at: string
           created_by: string | null
           deleted_at: string | null
@@ -1993,6 +1994,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category?: string | null
+          content_sha256?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
@@ -2024,6 +2026,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          content_sha256?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
@@ -2150,8 +2153,9 @@ export type Database = {
           pix_key_type: string | null
           updated_at: string
           worker_id: string
+          registration_payment_identity: string | null
         }
-        ComputedFields: never
+        ComputedFields: "registration_payment_identity"
         Insert: {
           account_number?: string | null
           account_type?: string | null
@@ -2208,6 +2212,7 @@ export type Database = {
         Row: {
           ai_review: Json | null
           ai_review_count: number
+          correction_history: NonNullable<Json>
           cpf_normalized: string
           created_at: string
           data: NonNullable<Json>
@@ -2227,6 +2232,7 @@ export type Database = {
         Insert: {
           ai_review?: Json | null
           ai_review_count?: number
+          correction_history?: NonNullable<Json>
           cpf_normalized: string
           created_at?: string
           data?: NonNullable<Json>
@@ -2245,6 +2251,7 @@ export type Database = {
         Update: {
           ai_review?: Json | null
           ai_review_count?: number
+          correction_history?: NonNullable<Json>
           cpf_normalized?: string
           created_at?: string
           data?: NonNullable<Json>
@@ -3010,6 +3017,10 @@ export type Database = {
         Returns: Json
       }
       compute_compliance_state_hash: { Args: { p_eval: Json }; Returns: string }
+      correct_registration_submission: {
+        Args: { p_changes: Json; p_id: string; p_reason: string }
+        Returns: undefined
+      }
       correct_worker_document_validity: {
         Args: {
           p_document_id: string
@@ -3349,6 +3360,23 @@ export type Database = {
         Args: { p_payload: Json }
         Returns: Json
       }
+      registration_payment_identity: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["worker_payment_methods"]["Row"],
+            Database["public"]["Tables"]["worker_payment_methods"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      registration_valid_identifier: {
+        Args: { p_kind: string; p_value: string }
+        Returns: boolean
+      }
+      registration_valid_pix: {
+        Args: { p_type: string; p_value: string }
+        Returns: boolean
+      }
       release_public_invite: {
         Args: { _error_code: string; _invite_id: string; _nonce: string }
         Returns: Json
@@ -3525,6 +3553,7 @@ export type Database = {
         Args: { p_document_id: string; p_reason?: string; p_status: string }
         Returns: {
           category: string | null
+          content_sha256: string | null
           created_at: string
           created_by: string | null
           deleted_at: string | null

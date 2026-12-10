@@ -99,6 +99,13 @@
       "when": 1796879294658,
       "tag": "0013_qualifications_current_aso_only",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796890459714,
+      "tag": "0014_registration_approval_integrity",
+      "breakpoints": true
     }
   ]
 }

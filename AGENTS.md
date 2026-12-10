@@ -12,6 +12,6 @@
 
 - CNPJ lookups use BrasilAPI on demand without AI, reuse successful responses in page memory, and store a bounded company-only snapshot separately from personal address; public approvals fill only missing snapshots for the same CNPJ. Why: avoid repeat costs, stale identity matches, and overwriting prior registrations.
 
-- Approval-integrity SQL awaiting authorization stays outside the migration journal and is tested only against an explicitly guarded loopback PostgreSQL instance; never apply it through Cloud tooling before approval. Why: preview and production share the database.
+- Approval-integrity changes require explicit production authorization and incremental Cloud migrations; regression tests run only against the guarded loopback PostgreSQL instance. Why: preview and production share the database, while destructive test fixtures must remain isolated.
 
 - Pre-registration approval validates PF/PJ before writes, serializes CPF/company/payment identities, preserves filled fields and current documents, and uses a separate staff-only pending-answer correction RPC with original snapshots. Why: a failed or divergent approval must not leave partial records or change financial history.
