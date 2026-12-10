@@ -22,7 +22,7 @@ export function WorkerPhoto({ workerId, workerName, canEdit }: Props) {
     queryFn: async () => {
       const [{ data: type }, { data: docs }] = await Promise.all([
         supabase.from("document_types").select("id").eq("code", "photo").maybeSingle(),
-        supabase.from("worker_documents").select("id, file_path, file_name, is_current, created_at")
+        supabase.from("worker_documents").select("id, file_path, file_name, mime_type, is_current, created_at")
           .eq("worker_id", workerId).eq("document_type", "photo").is("deleted_at", null)
           .not("file_path", "is", null).order("is_current", { ascending: false }).order("created_at", { ascending: false }).limit(1),
       ]);
@@ -41,6 +41,9 @@ export function WorkerPhoto({ workerId, workerName, canEdit }: Props) {
     }
     return () => { alive = false; if (made) URL.revokeObjectURL(made); };
   }, [data?.doc?.file_path]);
+
+  const mime = (data?.doc?.mime_type ?? "").toLowerCase();
+  const isImage = mime.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp)$/i.test(data?.doc?.file_name ?? "");
 
   const download = () => {
     if (!url) return;
@@ -75,7 +78,7 @@ export function WorkerPhoto({ workerId, workerName, canEdit }: Props) {
   return (
     <div className="flex flex-col items-center gap-1.5">
       <div className="h-20 w-16 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
-        {url ? <img src={url} alt={`Foto de ${workerName}`} className="h-full w-full object-cover" /> : <User className="h-8 w-8 text-muted-foreground" />}
+        {url && isImage ? <img src={url} alt={`Foto de ${workerName}`} className="h-full w-full object-cover" /> : <User className="h-8 w-8 text-muted-foreground" />}
       </div>
       <div className="flex gap-1">
         {url && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={download} aria-label="Baixar foto"><Download className="h-3.5 w-3.5" /></Button>}

@@ -22,4 +22,4 @@
 
 - Worker payment data: PF and PJ are edited in separate owner-locked forms (WorkerPaymentAccounts); PJ only when has_cnpj and not no_pj_account. Why: prevent mixing PF/PJ accounts.
 - CEP autofill uses BrasilAPI via src/lib/cep-lookup.ts and only fills empty fields. Why: free lookup without overwriting typed data.
-- Worker photo = current `photo` worker_document, shown/uploaded via WorkerPhoto with authenticated download. Why: one stored photo reused for credentialing.
+- Worker photo = current `photo` worker_document, shown/uploaded via WorkerPhoto with authenticated download; non-image files (e.g. scanned PDFs) keep the download button but show the placeholder instead of a broken picture. Why: one stored photo reused for credentialing.
