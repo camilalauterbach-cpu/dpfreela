@@ -28,6 +28,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { BankDataForm } from "./BankDataForm";
+import { WorkerPaymentAccounts } from "./WorkerPaymentAccounts";
 import { validateUpload, ALLOWED_FILE_EXTENSIONS, getSafeContentType } from "@/lib/upload-validation";
 import { invalidateComplianceCaches } from "@/lib/compliance-cache";
 import { WorkerDocumentRevisionPanel } from "./WorkerDocumentRevisionPanel";
@@ -1032,8 +1033,9 @@ export function DocumentChecklist({ workerId, workerName, workerCpf, workerCnpj,
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3">Documento bancário</h3>
-        {renderBankDocumentSection()}
+        <h3 className="text-sm font-semibold text-foreground mb-3">Dados para pagamento</h3>
+        <WorkerPaymentAccounts workerId={workerId} workerName={workerName || ""} workerCpf={workerCpf || ""}
+          workerCnpj={workerCnpj} workerCompanyName={workerCompanyName} canEdit={canEdit} />
       </div>
 
       {conditionalWithoutOutros.some((c) => isVisible(c, !!getDocForCategory(c))) && <div>
@@ -1115,6 +1117,7 @@ export function DocumentChecklist({ workerId, workerName, workerCpf, workerCnpj,
               <DialogTitle>Dados bancários</DialogTitle>
             </DialogHeader>
             <BankDataForm
+              owner="pf"
               workerId={workerId}
               workerName={workerName}
               workerCpf={workerCpf}

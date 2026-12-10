@@ -19,3 +19,6 @@
 - Selected receipt/event/link previews fetch private files with authenticated Storage downloads and revoke local object URLs on close/unmount; never mint bearer links in these flows. Why: removed members must pass current access checks on every new file fetch.
 - SST import CSV serializes every field through formula-neutralizing quoted cells. Why: stored operator input must not execute spreadsheet formulas or escape cell boundaries.
 - Document usage totals enforce current staff roles inside the elevated RPC and deny anonymous execution. Why: aggregate workforce information must not bypass role-scoped access.
+
+- Worker payment data: PF and PJ are edited in separate owner-locked forms (WorkerPaymentAccounts); PJ only when has_cnpj and not no_pj_account. Why: prevent mixing PF/PJ accounts.
+- CEP autofill uses BrasilAPI via src/lib/cep-lookup.ts and only fills empty fields. Why: free lookup without overwriting typed data.

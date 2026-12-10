@@ -168,7 +168,7 @@ export function WorkerPaymentHistoryList({ workerId, workerName = "Trabalhador",
           calculados automaticamente a partir dos registros.
           <span className="mt-2 block">
             Contas bancárias e chaves Pix do trabalhador ficam na aba{" "}
-            <strong>Documentos</strong>, na seção Documento bancário.
+            <strong>Documentos</strong>, na seção Dados para pagamento.
           </span>
           <span className="mt-3 flex flex-wrap gap-2">
           {canCreate && (

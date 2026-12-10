@@ -10,6 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, CheckCircle2, AlertCircle, MapPin, CalendarDays, Landmark, ShieldCheck } from "lucide-react";
 import { REG_FIELDS, type RegField } from "@/lib/registration-form";
+import { lookupCep, fillEmpty } from "@/lib/cep-lookup";
 import { registrationPaymentErrors } from "@/lib/registration-payment";
 import { eventFormTitle, tokenFromRef } from "@/lib/event-form-link";
 import { CnpjLookup } from "@/components/workers/CnpjLookup";
@@ -114,7 +115,7 @@ export default function PublicEventRegistration() {
             ))}
           </RadioGroup>
         ) : (
-          <Input id={f.key} type={f.type ?? "text"} maxLength={f.max} disabled={f.key === "father_name" && values.father_absent === "true"} value={values[f.key] ?? ""} onChange={(e) => setV(f.key, e.target.value)} />
+          <Input id={f.key} type={f.type ?? "text"} maxLength={f.max} disabled={f.key === "father_name" && values.father_absent === "true"} value={values[f.key] ?? ""} onChange={(e) => setV(f.key, e.target.value)} onBlur={f.key === "zip_code" ? async () => { const found = await lookupCep(values.zip_code ?? ""); if (found) setValues((p) => fillEmpty(p, { street: found.street, neighborhood: found.neighborhood, city: found.city, state: found.state })); } : undefined} />
         )}
         {f.key === "father_name" && (
           <div className="flex items-center gap-2 pt-1">

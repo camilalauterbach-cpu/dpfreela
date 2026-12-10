@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { lookupCep, fillEmpty } from "@/lib/cep-lookup";
 import { CnpjLookup } from "@/components/workers/CnpjLookup";
 import { registryForCnpj, type CompanyRegistry } from "@/lib/cnpj-lookup";
 import { CnpjChoice, cnpjDeclarationError } from "@/lib/worker-cnpj";
@@ -49,6 +50,7 @@ interface WorkerFormData {
   social_name: string;
   cpf: string;
   cnpj_choice: CnpjChoice;
+  no_pj_account: boolean;
   cnpj: string;
   company_name: string;
   birth_date: string;
@@ -93,7 +95,7 @@ interface WorkerFormData {
 
 const emptyForm: WorkerFormData = {
   full_name: "", nickname: "", social_name: "", cpf: "", birth_date: "", gender: "",
-  cnpj_choice: "", cnpj: "", company_name: "",
+  cnpj_choice: "", no_pj_account: false, cnpj: "", company_name: "",
   race_color: "", education_level: "", nationality: "Brasileira", birth_country: "Brasil", birth_city: "", birth_state: "",
   mother_name: "", father_name: "", nis_pis: "", rg: "", rg_issuer: "", rg_state: "", rg_issue_date: "",
   ctps_number: "", ctps_series: "", ctps_state: "", phone_main: "", email: "",
@@ -147,6 +149,7 @@ export default function WorkerForm() {
         social_name: (existing as any).social_name || "",
         cpf: existing.cpf || "",
         cnpj_choice: existing.cnpj_declared ? (existing.has_cnpj ? "yes" : "no") : "",
+        no_pj_account: !!(existing as any).no_pj_account,
         cnpj: existing.cnpj || "",
         company_name: existing.company_name || "",
         birth_date: existing.birth_date || "",
@@ -257,10 +260,16 @@ export default function WorkerForm() {
     if (!form.mother_name.trim()) errs.mother_name = "Nome da mãe é obrigatório";
     const cnpjError = cnpjDeclarationError(form.cnpj_choice, form.cnpj);
     if (cnpjError) errs.cnpj = cnpjError;
-    Object.assign(errs, manualPixErrors(pix, form.cnpj_choice === "yes"));
+    Object.assign(errs, manualPixErrors(pix, form.cnpj_choice === "yes" && !form.no_pj_account));
     if (dupHints.cpf) errs.cpf = dupHints.cpf;
     if (dupHints.cnpj && form.cnpj_choice === "yes") errs.cnpj = dupHints.cnpj;
-    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = "E-mail inválido";
+    if (!form.email.trim()) errs.email = "E-mail é obrigatório";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = "E-mail inválido";
+    if (form.zip_code.replace(/\D/g, "").length !== 8) errs.zip_code = "Informe o CEP com 8 dígitos";
+    if (!form.address.trim()) errs.address = "Endereço é obrigatório";
+    if (!form.neighborhood.trim()) errs.neighborhood = "Bairro é obrigatório";
+    if (!form.city.trim()) errs.city = "Cidade é obrigatória";
+    if (!form.state) errs.state = "UF é obrigatória";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -273,6 +282,7 @@ export default function WorkerForm() {
         social_name: form.social_name.trim() || null,
         cpf: cleanCpf,
         has_cnpj: form.cnpj_choice === "yes",
+        no_pj_account: form.cnpj_choice === "yes" && form.no_pj_account,
         cnpj_declared: true,
         cnpj: form.cnpj_choice === "yes" ? form.cnpj.replace(/\D/g, "") : null,
         company_name: form.cnpj_choice === "yes" ? form.company_name.trim() || null : null,
@@ -361,7 +371,7 @@ export default function WorkerForm() {
       if (readError) throw readError;
       const rows = manualPixRows({
         id: workerId, name: form.full_name.trim(), cpf: form.cpf, cnpj: form.cnpj,
-        companyName: form.company_name.trim(), hasCnpj: form.cnpj_choice === "yes",
+        companyName: form.company_name.trim(), hasCnpj: form.cnpj_choice === "yes" && !form.no_pj_account,
       }, pix, saved ?? []);
       if (rows.length) {
         const { error } = await supabase.from("worker_payment_methods").insert(rows);
@@ -637,7 +647,11 @@ export default function WorkerForm() {
           </CardContent>
         </Card>
 
-        <ManualWorkerPixFields value={pix} hasCnpj={form.cnpj_choice === "yes"} errors={errors}
+        {form.cnpj_choice === "yes" && <div className="flex items-center gap-2 rounded-md border p-3">
+          <Checkbox id="no-pj-account" checked={form.no_pj_account} onCheckedChange={(checked) => { setForm((f) => ({ ...f, no_pj_account: checked === true })); setIsDirty(true); }} />
+          <Label htmlFor="no-pj-account" className="text-sm">Não possui conta PJ (ex.: MEI que recebe na conta pessoa física)</Label>
+        </div>}
+        <ManualWorkerPixFields value={pix} hasCnpj={form.cnpj_choice === "yes" && !form.no_pj_account} errors={errors}
           onChange={(next) => { setPix(next); setIsDirty(true); setErrors((prev) => {
             const cleared = { ...prev };
             for (const key of Object.keys(next)) delete cleared[key];
@@ -750,7 +764,7 @@ export default function WorkerForm() {
               <Input id="phone_main" value={form.phone_main} onChange={set("phone_main")} maxLength={15} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="email">E-mail</Label>
+              <Label htmlFor="email">E-mail *</Label>
               <Input id="email" type="email" value={form.email} onChange={set("email")} maxLength={255} />
               {fieldErr("email")}
             </div>
@@ -762,23 +776,30 @@ export default function WorkerForm() {
           <CardHeader><CardTitle className="text-base">Endereço</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="zip_code">CEP</Label>
-              <Input id="zip_code" value={form.zip_code} onChange={set("zip_code")} maxLength={9} />
+              <Label htmlFor="zip_code">CEP *</Label>
+              <Input id="zip_code" value={form.zip_code} onChange={set("zip_code")} maxLength={9}
+                onBlur={async () => { const found = await lookupCep(form.zip_code); if (found) setForm((f) => fillEmpty(f, { address: found.street, neighborhood: found.neighborhood, city: found.city, state: found.state })); }} />
+              <p className="text-xs text-muted-foreground">Bairro, cidade e UF são preenchidos pelo CEP.</p>
+              {errors.zip_code && <p className="text-xs text-destructive">{errors.zip_code}</p>}
             </div>
             <div className="space-y-1 sm:col-span-2">
-              <Label htmlFor="address">Endereço</Label>
+              <Label htmlFor="address">Endereço (rua e número) *</Label>
               <Input id="address" value={form.address} onChange={set("address")} maxLength={300} />
+              {errors.address && <p className="text-xs text-destructive">{errors.address}</p>}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="neighborhood">Bairro</Label>
+              <Label htmlFor="neighborhood">Bairro *</Label>
               <Input id="neighborhood" value={form.neighborhood} onChange={set("neighborhood")} maxLength={100} />
+              {errors.neighborhood && <p className="text-xs text-destructive">{errors.neighborhood}</p>}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="city">Cidade</Label>
+              <Label htmlFor="city">Cidade *</Label>
               <Input id="city" value={form.city} onChange={set("city")} maxLength={100} />
+              {errors.city && <p className="text-xs text-destructive">{errors.city}</p>}
             </div>
             <div className="space-y-1">
-              <Label>UF</Label>
+              <Label>UF *</Label>
+              {errors.state && <p className="text-xs text-destructive">{errors.state}</p>}
               <Select value={form.state} onValueChange={setSelect("state")}>
                 <SelectTrigger><SelectValue placeholder="UF" /></SelectTrigger>
                 <SelectContent>

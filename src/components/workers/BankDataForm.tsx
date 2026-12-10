@@ -32,16 +32,19 @@ interface Props {
   workerCpf: string;
   workerCnpj?: string;
   workerCompanyName?: string;
+  /** Fixed ownership: PF and PJ payment data are edited separately and never mixed. */
+  owner: "pf" | "pj";
   onSuccess: () => void;
 }
 
-export function BankDataForm({ workerId, workerName, workerCpf, workerCnpj = "", workerCompanyName = "", onSuccess }: Props) {
+export function BankDataForm({ workerId, workerName, workerCpf, workerCnpj = "", workerCompanyName = "", owner, onSuccess }: Props) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { data: methods, isLoading: loadingMethods } = useWorkerPaymentMethods(workerId);
+  const { data: allMethods, isLoading: loadingMethods } = useWorkerPaymentMethods(workerId);
+  const methods = allMethods?.filter((method: any) => (method.owner_type === "pj" ? "pj" : "pf") === owner);
   const [selectedMethodId, setSelectedMethodId] = useState("new");
   const [initialized, setInitialized] = useState(false);
-  const [ownerType, setOwnerType] = useState<"pf" | "pj">("pf");
+  const [ownerType, setOwnerType] = useState<"pf" | "pj">(owner);
   const [modality, setModality] = useState<Modality>("pix");
   const [pixKeyType, setPixKeyType] = useState<PixKeyType>("cpf");
   const [pixKey, setPixKey] = useState("");
@@ -56,16 +59,16 @@ export function BankDataForm({ workerId, workerName, workerCpf, workerCnpj = "",
   const [missing, setMissing] = useState<string[]>([]);
 
   const loadMethod = (method: any | null) => {
-    setOwnerType(method?.owner_type === "pj" ? "pj" : "pf");
+    setOwnerType(owner);
     setModality(method?.method_type === "bank_account" ? "bank_account" : "pix");
-    setPixKeyType((method?.pix_key_type as PixKeyType) || (method?.owner_type === "pj" ? "cnpj" : "cpf"));
+    setPixKeyType((method?.pix_key_type as PixKeyType) || (owner === "pj" ? "cnpj" : "cpf"));
     setPixKey(method?.pix_key || "");
     setBankName(method?.bank_name || "");
     setAgency(method?.agency || "");
     setAccountNumber(method?.account_number || "");
     setAccountType(method?.account_type === "savings" ? "savings" : "checking");
-    setHolderName(method?.holder_name || (method?.owner_type === "pj" ? workerCompanyName : workerName));
-    setHolderCpf(method?.holder_document || method?.holder_cpf || (method?.owner_type === "pj" ? workerCnpj : workerCpf));
+    setHolderName(method?.holder_name || (owner === "pj" ? workerCompanyName : workerName));
+    setHolderCpf(method?.holder_document || method?.holder_cpf || (owner === "pj" ? workerCnpj : workerCpf));
     setIsSelfHolder(true);
     setMissing([]);
   };
@@ -98,7 +101,7 @@ export function BankDataForm({ workerId, workerName, workerCpf, workerCnpj = "",
 
   const saveMutation = useMutationWithFeedback<void, unknown, void, unknown>({
     pendingMessage: "Salvando dados bancários…",
-    successMessage: "Dados bancários salvos — comprovante gerado.",
+    successMessage: "Dados de pagamento salvos.",
     errorTitle: "Erro ao salvar dados bancários",
     mutationFn: async () => {
       const payload = buildPayload(formState());
@@ -168,29 +171,21 @@ export function BankDataForm({ workerId, workerName, workerCpf, workerCnpj = "",
 
   return (
     <div className="space-y-4">
-      <Alert><AlertDescription>Contratações CLT são pagas em conta PF do empregado. Prestação de serviço por CNPJ usa os dados PJ informados.</AlertDescription></Alert>
+      <Alert><AlertDescription>{owner === "pj" ? "Conta da empresa (CNPJ). Use somente para prestação de serviço por CNPJ." : "Conta da pessoa física (CPF). Contratações CLT são pagas aqui."}</AlertDescription></Alert>
 
       <div className="space-y-1.5">
-        <Label className="text-xs font-semibold">Conta salva</Label>
+        <Label className="text-xs font-semibold">{owner === "pj" ? "Conta PJ salva" : "Conta PF salva"}</Label>
         <Select value={selectedMethodId} onValueChange={(id) => {
           setSelectedMethodId(id);
           loadMethod(id === "new" ? null : (methods ?? []).find((method: any) => method.id === id));
         }}>
           <SelectTrigger className="h-9" disabled={loadingMethods}><SelectValue placeholder={loadingMethods ? "Carregando dados salvos…" : "Selecione"} /></SelectTrigger>
           <SelectContent>
-            {(methods ?? []).map((method: any) => <SelectItem key={method.id} value={method.id}>{method.owner_type === "pj" ? "PJ" : "PF"} · {method.method_type === "pix" ? `Pix ${method.pix_key}` : `${method.bank_name} · ${method.account_number}`}</SelectItem>)}
+            {(methods ?? []).map((method: any) => <SelectItem key={method.id} value={method.id}>{method.method_type === "pix" ? `Pix ${method.pix_key}` : `${method.bank_name} · ${method.account_number}`}</SelectItem>)}
             <SelectItem value="new">Nova conta ou chave</SelectItem>
           </SelectContent>
         </Select>
         {selectedMethod && <p className="text-xs text-muted-foreground">Os dados salvos estão preenchidos abaixo. Salvar cria uma nova versão e arquiva a anterior.</p>}
-      </div>
-
-      <div className="space-y-2">
-        <Label className="text-xs font-semibold">Titularidade desta forma de recebimento</Label>
-        <RadioGroup value={ownerType} onValueChange={(v) => { const owner = v as "pf" | "pj"; setOwnerType(owner); setIsSelfHolder(true); setPixKeyType(owner === "pj" ? "cnpj" : "cpf"); setMissing([]); }} className="flex gap-4">
-          <div className="flex items-center gap-2"><RadioGroupItem value="pf" id="owner-pf" /><Label htmlFor="owner-pf" className="text-sm cursor-pointer">Pessoa física</Label></div>
-          <div className="flex items-center gap-2"><RadioGroupItem value="pj" id="owner-pj" /><Label htmlFor="owner-pj" className="text-sm cursor-pointer">Pessoa jurídica / CNPJ</Label></div>
-        </RadioGroup>
       </div>
 
       <div className="space-y-2">
@@ -255,7 +250,7 @@ export function BankDataForm({ workerId, workerName, workerCpf, workerCnpj = "",
         setMissing([]);
         saveMutation.mutate(undefined);
       }}>
-        {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{saveMutation.isPending ? "Salvando…" : "Salvar e gerar comprovante"}
+        {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{saveMutation.isPending ? "Salvando…" : "Salvar"}
       </Button>
     </div>
   );

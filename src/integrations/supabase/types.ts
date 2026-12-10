@@ -2524,6 +2524,7 @@ export type Database = {
           neighborhood: string | null
           nickname: string | null
           nis_pis: string | null
+          no_pj_account: boolean
           notes: string | null
           pcd_notes: string | null
           pcd_type: string | null
@@ -2587,6 +2588,7 @@ export type Database = {
           neighborhood?: string | null
           nickname?: string | null
           nis_pis?: string | null
+          no_pj_account?: boolean
           notes?: string | null
           pcd_notes?: string | null
           pcd_type?: string | null
@@ -2649,6 +2651,7 @@ export type Database = {
           neighborhood?: string | null
           nickname?: string | null
           nis_pis?: string | null
+          no_pj_account?: boolean
           notes?: string | null
           pcd_notes?: string | null
           pcd_type?: string | null

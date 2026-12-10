@@ -92,3 +92,6 @@
 - [x] Mostrar na ficha do trabalhador todos os eventos cujos formulários originaram aquele cadastro.
 - [x] Abrir diretamente os cadastros recebidos do evento de origem, sem criar vínculo automático.
 - Verificação: ficha exibiu o evento de origem e o botão abriu a aba Cadastros correta; nenhum erro de execução. Registro temporário removido após o teste.
+
+- [x] Endereço: preencher bairro/cidade/UF pelo CEP (ViaCEP/BrasilAPI) e torná-los obrigatórios; e-mail obrigatório (manual e formulário público)
+- [x] Link público (já pedia; confirmado): incluir naturalidade (cidade), UF da naturalidade e grau de instrução
