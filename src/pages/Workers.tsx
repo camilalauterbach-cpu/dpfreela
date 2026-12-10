@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWorkers } from "@/hooks/useWorkers";
+import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
+import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
 import { formatCpf, formatPhone } from "@/lib/validators";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,7 @@ export default function Workers() {
   const canCreate = hasAnyRole(["admin", "manager", "operator"]);
 
   const workers = result?.data;
+  const { data: photos } = useWorkerPhotos((workers ?? []).map((w) => w.id));
   const hasActiveFilters = !!city || !!state || !!linkStatus || !!cnpjStatus;
 
   const clearFilters = () => {
@@ -151,15 +154,18 @@ export default function Workers() {
                 {workers.map((w) => (
                   <TableRow key={w.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/workers/${w.id}`)}>
                     <TableCell className="font-medium">
-                      <div>
+                      <div className="flex items-center gap-3">
+                        <WorkerAvatar photo={photos?.[w.id]} name={w.full_name} />
+                        <div className="min-w-0">
                         <span>{w.full_name}</span>
-                        <span className="sm:hidden text-xs text-muted-foreground ml-1">
+                        <span className="block sm:hidden text-sm font-semibold text-primary">
                           {w.nickname ? `(${w.nickname})` : ""}
                         </span>
+                        {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">CNPJ: informação pendente</Badge>}
+                        </div>
                       </div>
-                      {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">CNPJ: informação pendente</Badge>}
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell text-muted-foreground">{w.nickname || "—"}</TableCell>
+                    <TableCell className="hidden sm:table-cell font-semibold text-primary">{w.nickname || "—"}</TableCell>
                     <TableCell className="hidden md:table-cell font-mono text-sm">{formatCpf(w.cpf)}</TableCell>
                     <TableCell className="hidden sm:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground">

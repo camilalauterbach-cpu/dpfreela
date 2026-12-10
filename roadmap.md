@@ -1,5 +1,10 @@
 # Roadmap
 
+## Identificação visual nas fichas e listagens
+- [x] Ampliar a foto da ficha e destacar o apelido na cor de ação da marca.
+- [x] Incluir miniaturas circulares na lista de trabalhadores e nos trabalhadores alocados nos vínculos.
+- [x] Conferir fotos e disposição das telas em computador e celular: fotos reais carregadas na ficha e nas duas listas, sem transbordamento horizontal a 390 px nem erros de execução; quatro testes de acesso privado aprovados. Alterações apenas na prévia, sem publicação.
+
 ## Foto no cadastro e na ficha — publicado no domínio
 - [x] Publicar as telas com foto no cadastro e foto na ficha no dpfreela.com.
 - [x] Conferir na ficha publicada: foto de imagem aparece e arquivo em PDF mantém o download sem mostrar imagem quebrada.

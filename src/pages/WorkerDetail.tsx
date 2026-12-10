@@ -97,18 +97,18 @@ export default function WorkerDetail() {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/workers")}>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start gap-3 sm:gap-4">
+          <Button variant="ghost" size="icon" className="shrink-0" aria-label="Voltar aos trabalhadores" onClick={() => navigate("/workers")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <WorkerPhoto workerId={worker.id} workerName={worker.full_name} canEdit={canEdit} />
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">{worker.full_name}</h1>
-            {worker.nickname && <p className="text-sm text-muted-foreground">{worker.nickname}</p>}
+          <div className="min-w-0 space-y-2 pt-1">
+            {worker.nickname && <p className="break-words text-2xl sm:text-3xl font-bold text-primary">{worker.nickname}</p>}
+            <h1 className="break-words text-lg sm:text-xl font-semibold text-foreground">{worker.full_name}</h1>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <DpReadinessBadge worker={w} />
           {canEdit && (
             <Button size="sm" variant="outline" onClick={() => navigate(`/workers/${id}/edit`)}>

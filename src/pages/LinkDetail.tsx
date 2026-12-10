@@ -23,6 +23,8 @@ import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { useDeleteRecord } from "@/hooks/useDeleteRecord";
 import { toast } from "sonner";
 import { JobRoleCombobox } from "@/components/links/JobRoleCombobox";
+import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 
 const statusLabels: Record<string, string> = {
   draft: "Rascunho", active: "Ativo", suspended: "Suspenso",
@@ -130,6 +132,7 @@ export default function LinkDetail() {
   const navigate = useNavigate();
   const { data: group, isLoading } = useLinkGroup(id);
   const { data: workers, isLoading: loadingWorkers } = useLinkGroupWorkers(id);
+  const { data: photos } = useWorkerPhotos((workers ?? []).map((w) => w.worker_id));
   const { hasAnyRole } = useAuth();
   const canEdit = hasAnyRole(["admin", "manager", "operator"]);
   const canDelete = hasAnyRole(["admin", "manager"]);
@@ -422,8 +425,14 @@ export default function LinkDetail() {
                     return (
                       <TableRow key={w.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/links/${id}/workers/${w.worker_id}`)}>
                         <TableCell>
-                          <p className="text-sm font-medium">{wName}{wNick ? ` (${wNick})` : ""}</p>
-                          <p className="text-xs text-muted-foreground sm:hidden">{w.job_roles?.name || w.job_role || ""}</p>
+                          <div className="flex items-center gap-3">
+                            <WorkerAvatar photo={photos?.[w.worker_id]} name={wName} />
+                            <div className="min-w-0">
+                              {wNick && <p className="text-base font-semibold text-primary break-words">{wNick}</p>}
+                              <p className="text-sm font-medium break-words">{wName}</p>
+                              <p className="text-xs text-muted-foreground sm:hidden">{w.job_roles?.name || w.job_role || ""}</p>
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">{w.job_roles?.name || w.job_role || "—"}</TableCell>
                         <TableCell className="hidden md:table-cell">{formatCurrency(effectiveVal)}</TableCell>
