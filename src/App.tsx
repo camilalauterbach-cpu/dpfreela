@@ -20,6 +20,7 @@ import ResetPassword from "./pages/ResetPassword";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Workers = lazy(() => import("./pages/Workers"));
 const WorkerForm = lazy(() => import("./pages/WorkerForm"));
+const WorkerPendingContacts = lazy(() => import("./pages/WorkerPendingContacts"));
 const WorkerDetail = lazy(() => import("./pages/WorkerDetail"));
 const Events = lazy(() => import("./pages/Events"));
 const EventForm = lazy(() => import("./pages/EventForm"));
@@ -90,6 +91,7 @@ const App = () => (
               <Route element={<ProtectedRoute requiredRoles={["admin", "manager", "operator", "viewer"]}><AppLayout /></ProtectedRoute>}>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/workers" element={<Workers />} />
+                <Route path="/workers/pendentes" element={<WorkerPendingContacts />} />
                 <Route path="/workers/new" element={<WorkerForm key="new" />} />
                 <Route path="/workers/:id" element={<WorkerDetail />} />
                 <Route path="/workers/:id/edit" element={<WorkerForm key="edit" />} />

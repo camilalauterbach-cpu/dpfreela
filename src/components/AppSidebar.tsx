@@ -1,3 +1,4 @@
+import { UserX } from "lucide-react";
 import { Users, Calendar, Building2, Link2, DollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, GraduationCap, ClipboardList } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -22,6 +23,7 @@ import { useSstAlertCounts } from "@/hooks/useSstQualifications";
 const mainItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Trabalhadores", url: "/workers", icon: Users },
+  { title: "Cadastros pendentes", url: "/workers/pendentes", icon: UserX },
   { title: "Eventos", url: "/events", icon: Calendar },
   { title: "Empresas", url: "/companies", icon: Building2 },
   { title: "Vínculos", url: "/links", icon: Link2 },
