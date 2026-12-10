@@ -1,6 +1,6 @@
 - Public event registration: anonymous submissions go only through the `public-event-registration` edge function (service role, zod-validated, CORS allow-list) into `worker_registration_submissions`; workers are created only by the `review_registration_submission` RPC after staff approval. Why: no anonymous writes to workers.
 
-- AI review of event pre-registrations runs only in the `registration-ai-review` edge function (staff JWT + has_any_role, @lovable.dev/ai-gateway, structured JSON); it is advisory and never writes data. Why: keep prompts server-side and validation human.
+- Automatic review of event pre-registrations runs in the legacy-named `registration-ai-review` edge function (staff JWT + has_any_role), using deterministic duplicate/divergence rules with no AI calls, no credit spend and no run limit; it stores only the advisory result and never changes worker data. Why: repeatable comparisons without usage cost while validation remains human.
 
 - NR catalog: NRs live in `document_types` (category `sst_nr`) managed on `/nrs`; trigger `trg_a_canonical_sst_nr_code` forces `worker_sst_qualifications.nr_code` to the catalog code. Why: one spelling per NR so chains and panels never split.
 

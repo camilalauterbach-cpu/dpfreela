@@ -27,7 +27,9 @@
 
 ## Formulário de cadastro por evento
 - [x] Formulário público por evento (link público) → aba Cadastros do evento para aprovar/recusar
-- [x] Análise de IA travada em uma por pré-cadastro, com resultado guardado e visível
+- [x] Substituir a análise de IA por verificação automática gratuita e ilimitada de duplicidades e divergências.
+- [ ] Publicar no dpfreela.com e conferir o botão na aba Cadastros.
+- Verificação: 8 testes passaram, typecheck e build íntegros; duas chamadas reais seguidas ao mesmo pré-cadastro responderam 200, sem IA no código da função.
 
 ## Publicação e homologação do formulário
 - [x] Solicitar publicação e abrir o link publicado de um evento real.

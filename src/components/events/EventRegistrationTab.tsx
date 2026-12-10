@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Copy, Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { RegistrationAiReview } from "./RegistrationAiReview";
+import { RegistrationReview } from "./RegistrationAiReview";
 import { REG_FIELDS, optionLabel } from "@/lib/registration-form";
 import { REGISTRATION_EXTRA_LABELS } from "@/lib/registration-payment";
 import { eventFormPath } from "@/lib/event-form-link";
@@ -160,7 +160,7 @@ export function EventRegistrationTab({ eventId, canManage }: { eventId: string; 
                 <Badge variant="outline">{STATUS[s.status] ?? s.status}</Badge>
                 {s.status === "pending" && canManage && (
                   <>
-                    <RegistrationAiReview submission={{ id: s.id, full_name: s.full_name, ai_review_count: s.ai_review_count, ai_review: s.ai_review }} />
+                    <RegistrationReview submission={{ id: s.id, full_name: s.full_name, ai_review_count: s.ai_review_count, ai_review: s.ai_review }} />
                     <Button size="sm" onClick={() => (conflictsOf(s).any ? setConfirm(s) : review(s.id, "approved"))} disabled={busy === s.id}><Check className="mr-1 h-3 w-3" />Aprovar</Button>
                     <Button size="sm" variant="outline" onClick={() => review(s.id, "rejected")} disabled={busy === s.id}><X className="mr-1 h-3 w-3" />Recusar</Button>
                   </>
