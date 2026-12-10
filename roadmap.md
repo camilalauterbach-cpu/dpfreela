@@ -1,5 +1,14 @@
 # Roadmap
 
+## Oito achados de segurança selecionados
+- [x] Trocar os três acessos por links temporários por downloads autenticados.
+- [x] Neutralizar fórmulas e delimitar células do CSV de importação SST.
+- [x] Proteger contagens de uso de documentos e validar autorização.
+- [x] Validar previews/downloads e testes automatizados; atualizar os seis achados correspondentes.
+- Verificação: 20 novos testes passaram, incluindo 6 integrações PostgreSQL reais; suíte geral 320 aprovados e 46 ignorados sem flags, seguida das 39 integrações de aprovação e 6 de segurança executadas separadamente (365 aprovados únicos, 1 ignorado preexistente). Comprovante baixado e comparado byte a byte, documento do evento exibido em URL local, nenhum link assinado emitido. Mesma sessão após revogação: contagens 403 e ambos os arquivos recusados. Preview do vínculo usa o mesmo fluxo autenticado testado; fixture de alocação não exibiu arquivo devido à configuração de requisitos, portanto sua conferência específica de tela não foi concluída. Todos os registros/arquivos fictícios e papel temporário removidos. Mudanças de tela ainda não publicadas neste atendimento.
+- [ ] Restringir aprovação de documentos por operadores: aguarda confirmação por alterar permissões operacionais.
+- [ ] Restringir marcação de pagamento por operadores: aguarda confirmação por alterar permissões operacionais.
+
 ## Publicação autorizada e aprovação PF/PJ no domínio
 - [x] Aplicar a correção incremental autorizada e implantar as duas funções de cadastro.
 - [x] Reexecutar os testes isolados e confirmar preservação dos pagamentos históricos após instalação.

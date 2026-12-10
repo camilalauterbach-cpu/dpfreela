@@ -15,3 +15,7 @@
 - Approval-integrity changes require explicit production authorization and incremental Cloud migrations; regression tests run only against the guarded loopback PostgreSQL instance. Why: preview and production share the database, while destructive test fixtures must remain isolated.
 
 - Pre-registration approval validates PF/PJ before writes, serializes CPF/company/payment identities, preserves filled fields and current documents, and uses a separate staff-only pending-answer correction RPC with original snapshots. Why: a failed or divergent approval must not leave partial records or change financial history.
+
+- Selected receipt/event/link previews fetch private files with authenticated Storage downloads and revoke local object URLs on close/unmount; never mint bearer links in these flows. Why: removed members must pass current access checks on every new file fetch.
+- SST import CSV serializes every field through formula-neutralizing quoted cells. Why: stored operator input must not execute spreadsheet formulas or escape cell boundaries.
+- Document usage totals enforce current staff roles inside the elevated RPC and deny anonymous execution. Why: aggregate workforce information must not bypass role-scoped access.

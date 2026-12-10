@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { validateUpload, ALLOWED_FILE_EXTENSIONS, getSafeContentType } from "@/lib/upload-validation";
+import { usePrivateFilePreview } from "@/hooks/usePrivateFilePreview";
 
 interface Props {
   eventId: string;
@@ -40,7 +41,7 @@ export function EventDocumentsTab({ eventId }: Props) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadCategoryRef = useRef<string>("");
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const { previewUrl, open: openPreview, clear: clearPreview } = usePrivateFilePreview();
   const [previewMime, setPreviewMime] = useState<string | null>(null);
   const [deleteDoc, setDeleteDoc] = useState<{ id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -116,12 +117,10 @@ export function EventDocumentsTab({ eventId }: Props) {
   };
 
   const handlePreview = async (filePath: string, mimeType: string | null) => {
-    const { data } = await supabase.storage
-      .from("link-documents")
-      .createSignedUrl(filePath, 30);
-    if (data?.signedUrl) {
-      setPreviewUrl(data.signedUrl);
-      setPreviewMime(mimeType);
+    try {
+      if (await openPreview("link-documents", filePath)) setPreviewMime(mimeType);
+    } catch {
+      toast({ title: "Não foi possível carregar o documento", variant: "destructive" });
     }
   };
 
@@ -233,7 +232,7 @@ export function EventDocumentsTab({ eventId }: Props) {
       </Card>
 
       {/* Preview dialog */}
-       <Dialog open={!!previewUrl} onOpenChange={() => setPreviewUrl(null)}>
+       <Dialog open={!!previewUrl} onOpenChange={clearPreview}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Preview do documento</DialogTitle>

@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Loader2, PlayCircle, ShieldAlert } from "lucide-react";
 import { inferNrCode, mapDocStatus, normalizeNr, type NrInferenceResult } from "@/lib/sst/nr-inference";
 import { invalidateSstCaches } from "@/hooks/useSstQualifications";
+import { csvRow } from "@/lib/safe-csv";
 
 type LinkDoc = {
   id: string;
@@ -370,13 +371,13 @@ export default function SstImport() {
 
   function exportReportCsv() {
     const header = ["doc_id", "worker", "nr", "classification", "reason", "issued_at", "expires_at", "validity"];
-    const lines = [header.join(";")];
+    const lines = [csvRow(header)];
     for (const r of rows) {
-      lines.push([
+      lines.push(csvRow([
         r.doc.id, r.worker?.full_name || "", r.overrideNrCode,
-        CLASS_LABEL[r.classification], r.reviewReason.replace(/[;\n]/g, " "),
+        CLASS_LABEL[r.classification], r.reviewReason,
         r.issuedAt, r.expiresAt, r.validity,
-      ].join(";"));
+      ]));
     }
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);

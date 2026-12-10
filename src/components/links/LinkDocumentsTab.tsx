@@ -24,6 +24,7 @@ import { validateUpload, ALLOWED_FILE_EXTENSIONS, getSafeContentType } from "@/l
 import { NrValidityDialog, type NrDialogContext, type NrDialogPhase } from "@/components/sst/NrValidityDialog";
 import { NR_OPTIONS } from "@/lib/link-document-config";
 import { invalidateSstCaches } from "@/hooks/useSstQualifications";
+import { usePrivateFilePreview } from "@/hooks/usePrivateFilePreview";
 
 // Categorias que NÃO devem disparar a pergunta "é NR/SST?" na área "Outros/Outros operacionais"
 const NON_SST_CATEGORIES = new Set<string>([
@@ -91,7 +92,7 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
   const [nrDialogOpen, setNrDialogOpen] = useState(false);
   const [nrDialogPhase, setNrDialogPhase] = useState<Exclude<NrDialogPhase, null>>("ask_control");
   const [nrDialogCtx, setNrDialogCtx] = useState<NrDialogContext | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const { previewUrl, open: openPreview, clear: clearPreview, showError } = usePrivateFilePreview();
   const [previewMime, setPreviewMime] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const [previewFileName, setPreviewFileName] = useState<string>("");
@@ -255,11 +256,7 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
   const handlePreview = async (filePath: string, mimeType: string | null, bucket: string, fileName?: string) => {
     const resolvedName = fileName || filePath.split("/").pop() || "documento";
     try {
-      const { data, error } = await supabase.storage
-        .from(bucket)
-        .createSignedUrl(filePath, 30);
-      if (error || !data?.signedUrl) throw new Error("Falha ao gerar URL");
-      setPreviewUrl(data.signedUrl);
+      if (!await openPreview(bucket, filePath)) return;
       setPreviewMime(mimeType);
       setPreviewFileName(resolvedName);
       setPreviewError(false);
@@ -267,7 +264,7 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
       setPreviewError(true);
       setPreviewFileName(resolvedName);
       // store a placeholder so dialog opens
-      setPreviewUrl("error");
+      showError();
       toast({ title: "Erro no preview", description: "Não foi possível carregar o preview deste documento.", variant: "destructive" });
     }
   };
@@ -590,7 +587,7 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
       )}
 
       {/* Preview dialog */}
-      <Dialog open={!!previewUrl} onOpenChange={() => { setPreviewUrl(null); setPreviewError(false); }}>
+      <Dialog open={!!previewUrl} onOpenChange={() => { clearPreview(); setPreviewError(false); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Preview do documento</DialogTitle>
@@ -624,10 +621,10 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
                   Este tipo de arquivo não suporta preview inline.
                 </p>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => window.open(previewUrl!, "_blank")}>
+                  <Button size="sm" variant="outline" onClick={() => previewUrl && window.open(previewUrl, "_blank")}>
                     <ExternalLink className="mr-1 h-3 w-3" /> Abrir em nova aba
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => { const a = document.createElement("a"); a.href = previewUrl!; a.download = previewFileName; a.click(); }}>
+                  <Button size="sm" variant="outline" onClick={() => { if (!previewUrl) return; const a = document.createElement("a"); a.href = previewUrl; a.download = previewFileName; a.click(); }}>
                     <FileDown className="mr-1 h-3 w-3" /> Baixar arquivo
                   </Button>
                 </div>
@@ -637,10 +634,10 @@ export function LinkDocumentsTab({ workerId, employmentLinkId, linkGroupWorkerId
           {/* Fallback buttons always visible when not error */}
           {previewUrl && previewUrl !== "error" && !previewError && (
             <div className="flex gap-2 justify-end pt-2 border-t border-border">
-              <Button size="sm" variant="outline" onClick={() => window.open(previewUrl!, "_blank")}>
+              <Button size="sm" variant="outline" onClick={() => previewUrl && window.open(previewUrl, "_blank")}>
                 <ExternalLink className="mr-1 h-3 w-3" /> Abrir em nova aba
               </Button>
-              <Button size="sm" variant="outline" onClick={() => { const a = document.createElement("a"); a.href = previewUrl!; a.download = previewFileName; a.click(); }}>
+              <Button size="sm" variant="outline" onClick={() => { if (!previewUrl) return; const a = document.createElement("a"); a.href = previewUrl; a.download = previewFileName; a.click(); }}>
                 <FileDown className="mr-1 h-3 w-3" /> Baixar arquivo
               </Button>
             </div>

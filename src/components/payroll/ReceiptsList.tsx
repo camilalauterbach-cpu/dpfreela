@@ -62,17 +62,19 @@ export function ReceiptsList({ batchId, canUpload }: Props) {
   const handleDownload = async (filePath: string, fileName: string) => {
     const { data, error } = await supabase.storage
       .from("payment-receipts")
-      .createSignedUrl(filePath, 30, { download: fileName });
-    if (error || !data?.signedUrl) {
+      .download(filePath);
+    if (error || !data) {
       toast({ title: "Erro no download", variant: "destructive" });
       return;
     }
     const a = document.createElement("a");
-    a.href = data.signedUrl;
+    const url = URL.createObjectURL(data);
+    a.href = url;
     a.download = fileName;
     a.target = "_blank";
     a.rel = "noopener";
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
