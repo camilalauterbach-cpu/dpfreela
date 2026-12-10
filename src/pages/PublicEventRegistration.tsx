@@ -51,7 +51,7 @@ export default function PublicEventRegistration() {
   const [nrCodes, setNrCodes] = useState<string[]>([]);
   const [nrOther, setNrOther] = useState("");
   const [nrNone, setNrNone] = useState(false);
-  const [files, setFiles] = useState<{ rg_file?: File; photo_file?: File }>({});
+  const [files, setFiles] = useState<{ rg_file?: File; photo_file?: File; cpf_file?: File }>({});
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,12 +81,13 @@ export default function PublicEventRegistration() {
     if (values.pf_method_type === "pix" && !isValidPixKey(values.pix_key_type, values.pix_key ?? "")) { setError(ERR.invalid_pix_key); return; }
     if (values.has_cnpj === "Sim" && values.pj_method_type === "pix" && !isValidPixKey(values.pj_pix_key_type, values.pj_pix_key ?? "")) { setError(ERR.invalid_pj_pix_key); return; }
     if (!files.rg_file || !files.photo_file) { setError(ERR.missing_file); return; }
-    if (files.rg_file.size > MAX || files.photo_file.size > MAX) { setError(ERR.file_too_large); return; }
+    if (files.rg_file.size > MAX || files.photo_file.size > MAX || (files.cpf_file?.size ?? 0) > MAX) { setError(ERR.file_too_large); return; }
     const fd = new FormData();
     fd.append("token", token);
     fd.append("data", JSON.stringify({ ...values, company_registry: values.has_cnpj === "Sim" ? registryForCnpj(companyRegistry, values.cnpj ?? "") : null, nr_codes: nrCodes, nr_other: nrOther, nr_none: nrNone }));
     fd.append("rg_file", files.rg_file);
     fd.append("photo_file", files.photo_file);
+    if (files.cpf_file) fd.append("cpf_file", files.cpf_file);
     setSending(true);
     const r = await fetch(URL_FN, { method: "POST", headers: { apikey: ANON }, body: fd }).then((x) => x.json()).catch(() => ({ ok: false, error: "server_error" }));
     setSending(false);
@@ -222,7 +223,7 @@ export default function PublicEventRegistration() {
                 </>}
               </fieldset>
 
-              <fieldset className="space-y-4"><legend className="mb-2 text-sm font-semibold text-foreground border-b border-border w-full pb-1">Arquivos</legend><div className="space-y-1.5"><Label htmlFor="rg_file">Upload do RG ou CNH digital<span className="text-destructive"> *</span></Label><Input id="rg_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles((p) => ({ ...p, rg_file: e.target.files?.[0] }))} /><p className="text-xs text-muted-foreground">1 arquivo, até 10 MB.</p></div><div className="space-y-1.5"><Label htmlFor="photo_file">Foto com fundo branco para credenciamento<span className="text-destructive"> *</span></Label><Input id="photo_file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFiles((p) => ({ ...p, photo_file: e.target.files?.[0] }))} /><p className="text-xs text-muted-foreground">Colorida, frontal, sem óculos/boné/filtros — essencial para biometria facial. Até 10 MB.</p></div></fieldset>
+              <fieldset className="space-y-4"><legend className="mb-2 text-sm font-semibold text-foreground border-b border-border w-full pb-1">Arquivos</legend><div className="space-y-1.5"><Label htmlFor="rg_file">Documento de identidade: RG ou CNH (frente e verso)<span className="text-destructive"> *</span></Label><Input id="rg_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles((p) => ({ ...p, rg_file: e.target.files?.[0] }))} /><p className="text-xs text-muted-foreground">1 arquivo, até 10 MB.</p></div><div className="space-y-1.5"><Label htmlFor="cpf_file">Documento do CPF (somente se o seu RG não tiver o número do CPF)</Label><Input id="cpf_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles((p) => ({ ...p, cpf_file: e.target.files?.[0] }))} /><p className="text-xs text-muted-foreground">Opcional, 1 arquivo, até 10 MB.</p></div><div className="space-y-1.5"><Label htmlFor="photo_file">Foto com fundo branco para credenciamento<span className="text-destructive"> *</span></Label><Input id="photo_file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFiles((p) => ({ ...p, photo_file: e.target.files?.[0] }))} /><p className="text-xs text-muted-foreground">Colorida, frontal, sem óculos/boné/filtros — essencial para biometria facial. Até 10 MB.</p></div></fieldset>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={sending}>{sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar cadastro</Button>
             </form>

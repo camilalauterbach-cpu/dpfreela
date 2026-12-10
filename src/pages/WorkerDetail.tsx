@@ -13,6 +13,7 @@ import { ArrowLeft, Pencil, Loader2, Trash2 } from "lucide-react";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { useDeleteRecord } from "@/hooks/useDeleteRecord";
 import { WorkerPaymentHistoryList } from "@/components/workers/WorkerPaymentHistoryList";
+import { WorkerPhoto } from "@/components/workers/WorkerPhoto";
 import { DocumentChecklist } from "@/components/workers/DocumentChecklist";
 import { DpReadinessBadge } from "@/components/workers/DpReadinessBadge";
 import { WorkerLinksList } from "@/components/links/WorkerLinksList";
@@ -101,6 +102,7 @@ export default function WorkerDetail() {
           <Button variant="ghost" size="icon" onClick={() => navigate("/workers")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
+          <WorkerPhoto workerId={worker.id} workerName={worker.full_name} canEdit={canEdit} />
           <div>
             <h1 className="text-xl font-semibold text-foreground">{worker.full_name}</h1>
             {worker.nickname && <p className="text-sm text-muted-foreground">{worker.nickname}</p>}

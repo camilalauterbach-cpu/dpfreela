@@ -152,8 +152,9 @@ Deno.serve(async (req) => {
     const parsed = Data.safeParse(raw);
     if (!parsed.success) return wrap(json({ ok: false, error: "invalid_input", fields: Object.keys(parsed.error.flatten().fieldErrors) }, 400), cors);
     const files: { code: string; file: File }[] = [];
-    for (const [field, code] of [["rg_file", "rg"], ["photo_file", "photo"]] as const) {
+    for (const [field, code, optional] of [["rg_file", "rg", false], ["photo_file", "photo", false], ["cpf_file", "cpf", true]] as const) {
       const f = form.get(field);
+      if (optional && (!(f instanceof File) || f.size === 0)) continue;
       if (!(f instanceof File) || f.size === 0) return wrap(json({ ok: false, error: "missing_file", field }, 400), cors);
       if (f.size > MAX) return wrap(json({ ok: false, error: "file_too_large", field }, 400), cors);
       if (!MIMES[f.type] || (code === "photo" && f.type === "application/pdf")) return wrap(json({ ok: false, error: "file_type", field }, 400), cors);
