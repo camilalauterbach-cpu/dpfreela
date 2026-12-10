@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -81,6 +82,7 @@ export default function ForgotPassword() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
+          <BrandLogo className="mx-auto mb-4 w-48 max-w-full" />
           <CardTitle className="text-xl">Recuperar senha</CardTitle>
           <CardDescription>
             {sent ? "E-mail enviado! Verifique sua caixa de entrada." : "Digite seu e-mail para receber o link de recuperação"}

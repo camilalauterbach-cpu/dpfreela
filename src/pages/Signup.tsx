@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,6 +44,7 @@ export default function Signup() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
+          <BrandLogo className="mx-auto mb-4 w-48 max-w-full" />
           <CardTitle className="text-xl">Criar conta</CardTitle>
           <CardDescription>Preencha os dados para se cadastrar</CardDescription>
         </CardHeader>

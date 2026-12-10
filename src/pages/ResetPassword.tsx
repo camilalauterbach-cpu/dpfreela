@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -89,6 +90,7 @@ export default function ResetPassword() {
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-sm">
           <CardHeader className="text-center">
+            <BrandLogo className="mx-auto mb-4 w-48 max-w-full" />
             <CardTitle>Link inválido</CardTitle>
             <CardDescription>Este link de recuperação é inválido ou expirou.</CardDescription>
           </CardHeader>
@@ -101,6 +103,7 @@ export default function ResetPassword() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
+          <BrandLogo className="mx-auto mb-4 w-48 max-w-full" />
           <CardTitle className="text-xl">Nova senha</CardTitle>
           <CardDescription>Digite sua nova senha</CardDescription>
         </CardHeader>
