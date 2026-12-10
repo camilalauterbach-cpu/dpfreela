@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo";
 import { UserX } from "lucide-react";
 import { Users, Calendar, Building2, Link2, DollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, GraduationCap, ClipboardList } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
@@ -33,6 +34,12 @@ const mainItems = [
   { title: "NRs", url: "/nrs", icon: ClipboardList },
 ];
 
+const crewIcons: Record<string, string> = {
+  "/workers": "equipe",
+  "/qualifications": "certificacoes",
+  "/sst": "seguranca",
+};
+
 const adminItems = [
   { title: "Configurações", url: "/settings", icon: Settings },
 ];
@@ -67,14 +74,9 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarContent>
-        {!collapsed && (
-          <div className="px-3 pt-3 pb-1">
-            <h2 className="text-lg font-bold tracking-tight">
-              <span className="text-white">DP</span>
-              <span className="text-blue-400">freela</span>
-            </h2>
-          </div>
-        )}
+        <div className={collapsed ? "flex justify-center pt-3" : "px-4 pt-5 pb-2"}>
+          <BrandLogo compactSymbol={collapsed} className={collapsed ? "w-8" : "w-44 max-w-full"} />
+        </div>
         <SidebarGroup>
           {!collapsed && (
             <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wider">
@@ -87,7 +89,11 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <NavLink to={item.url} end={item.url === "/"} className="hover:bg-sidebar-accent/50" onClick={(e) => handleNavClick(e, item.url)}>
-                      <item.icon className="h-4 w-4" />
+                      {crewIcons[item.url] ? (
+                        <img src={`/brand/icones/${crewIcons[item.url]}.svg`} alt="" className="h-5 w-5 shrink-0 dark:rounded-sm dark:bg-white" />
+                      ) : (
+                        <item.icon className="h-4 w-4" />
+                      )}
                       {!collapsed && <span>{item.title}</span>}
                       {item.url === "/sst" && sstBadge > 0 && !collapsed && (
                         <Badge variant="destructive" className="ml-auto h-5 min-w-[20px] px-1.5 text-[10px]">

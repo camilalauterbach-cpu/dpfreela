@@ -8,8 +8,8 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
+    --background: 228 38% 97%;
+    --foreground: 223 26% 21%;
 
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
@@ -17,7 +17,7 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 217 71% 45%;
+    --primary: 222 59% 49%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 214 32% 91%;
@@ -38,13 +38,13 @@ All colors MUST be HSL.
 
     --radius: 0.5rem;
 
-    --sidebar-background: 220 33% 14%;
-    --sidebar-foreground: 214 32% 91%;
-    --sidebar-primary: 217 71% 53%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 223 26% 21%;
+    --sidebar-primary: 222 59% 49%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 26% 20%;
-    --sidebar-accent-foreground: 214 32% 91%;
-    --sidebar-border: 220 20% 22%;
+    --sidebar-accent: 256 73% 95%;
+    --sidebar-accent-foreground: 273 21% 35%;
+    --sidebar-border: 224 26% 92%;
     --sidebar-ring: 217 71% 53%;
   }
 

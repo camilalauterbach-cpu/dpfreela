@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -137,6 +138,7 @@ export default function Login() {
         <InstallAppBanner />
         <Card>
         <CardHeader className="text-center">
+          <BrandLogo className="mx-auto mb-4 w-48 max-w-full" />
           <CardTitle className="text-xl">Entrar no sistema</CardTitle>
           <CardDescription>Use seu e-mail e senha para acessar</CardDescription>
         </CardHeader>
