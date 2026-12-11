@@ -1,34 +1,43 @@
-# Redesign visual DPfreela — primeira entrega (somente propostas)
+# Redesign People Premium — plano exclusivo (o anterior foi descartado)
 
-## Objetivo
-Apresentar uma auditoria visual e duas direções estéticas em mockups independentes, sem tocar no aplicativo. Nenhuma implementação começa antes da sua aprovação expressa.
+## Leitura dos anexos (confirmada)
+- Texto de resposta: lido por completo (modo planejar, design se adapta ao sistema, foto e apelido intocáveis).
+- HTML "Dashboard People Premium": lido; paleta (grafite #283044, ameixa/uva #60476E, lavanda #EBE5FB, menta #DFF3EA, pêssego #FFEAD6, azul #335FC8, fundo #F7F7FA), Plus Jakarta Sans + Inter, cards com CTA "Consultar…" / "Ver registros".
+- PDF "Direção de Arte" (2 páginas): dashboard no computador, Cadastros pendentes no celular, bloco SST com seis bordas e paleta com uso por área.
+- ZIP "Identidade Final Uva-Chumbo": 42 arquivos — logomarca (SVG e PNG), 12 ícones técnicos (cabeamento, certificações, documentação, equipe, flight-case, operação de vídeo, painéis de LED, produção técnica, projeção, segurança, sinal de vídeo, treliça) e 7 do painel (documentos pendentes, empresas cadastradas, próximas do vencimento, rejeitadas, sem comprovante, validade não informada, vencidas), com licença e leia-me.
 
-## Escopo desta entrega
-1. Auditoria visual do app atual (dashboard, lista de trabalhadores, ficha individual): hierarquia, agrupamento, proporção, espaçamento, uso de cor, legibilidade, visibilidade das ações. Capturas da prévia como evidência, com dados sensíveis borrados.
-2. Duas propostas de alta fidelidade, mesmas três telas e mesmos dados fictícios:
-   - People Premium — clara, elegante, humanizada, cor em superfícies suaves (lavanda, menta, pêssego) com azul como ação.
-   - People Creative — mais ousada: blocos de cor intensos (coral, turquesa, amarelo), ilustrações de equipe de eventos (headset, capacete, credencial), composição assimétrica no dashboard.
-3. Cada proposta inclui paleta (hex), par tipográfico, exemplos de cartões, selos de situação (em dia, vencido, pendente) e avatar redondo com apelido em vermelho abaixo do nome, como já definido.
+## Base que vale
+- Publicado no dpfreela.com: fotos e apelido em vermelho na ficha e nas listas, Cadastros pendentes (raio-x por pessoa).
+- Só na prévia: dashboard novo com período e situação de vínculos e eventos. Também será preservado.
 
-## Regras respeitadas
-- Dashboard mostra apenas os indicadores que já existem: trabalhadores e empresas cadastrados, vínculos e eventos por período e situação, atalhos atuais. Nada inventado.
-- Ficha mantém nome acima, apelido vermelho abaixo, foto moderada e ações próximas.
-- Rotas, campos, permissões e fluxos inalterados nas telas propostas.
-- Dados 100% fictícios e avatares ilustrados/gerados, sem fotos reais.
-- Sistema privado: os mockups ficam só nos seus Arquivos, sem link público.
+## Regras invioláveis
+- Foto e apelido: mesma página, bloco, posição, enquadramento e destaque (apelido vermelho abaixo do nome), no computador e no celular. Foto nunca vira inicial. Busca por nome e apelido mantida. Enviar, trocar e baixar foto mantidos.
+- Cadastros pendentes: cards por pessoa com foto, nome, apelido, total, três grupos e "Completar".
+- Nenhuma rota, permissão, campo, regra, dado, integração, exportação ou clique muda. Nada novo vem do protótipo: o "Conformidade documental 82%" do PDF não existe no sistema e não será criado.
 
-## Entregáveis
-- Um arquivo HTML autocontido por proposta (abre no navegador, alterna entre as 3 telas, desktop e celular) e PNGs de cada tela, salvos nos seus Arquivos.
-- Documento curto da auditoria com recomendações e comparação lado a lado das duas propostas.
+## Mudanças visuais por tela
+1. Base global: novas cores e fontes, logomarca nova na barra lateral e no login, ícones do ZIP no lugar dos atuais quando houver correspondência, todos sem fundo.
+2. Dashboard: cards Trabalhadores e Empresas com o mesmo tamanho, ícones próprios e "Consultar…" centralizado. Seletor de período com "Todo o período" destacado em azul, mesmas opções e mesma lógica. Vínculos (lavanda) e Eventos (pêssego) com barras coloridas pelos números reais. SST com as seis bordas do PDF, mesmos destinos e "Abrir controle SST".
+3. Lista de trabalhadores: mesmas colunas, filtros, busca, exportações e miniatura redonda. Só muda o acabamento.
+4. Ficha do trabalhador: bloco de foto, nome e apelido sem mudança de posição, apenas cores e fontes. Abas, documentos, pagamentos PF/PJ e ações inalterados.
+5. Cadastros pendentes: estilo do PDF no celular, conteúdo atual integral.
+6. Eventos, SST, documentos, qualificações, empresas, vínculos e formulários: aplicação da paleta, com prioridade para a leitura das situações. Sem reorganizar.
 
-## Fora do escopo agora
-Qualquer alteração no código, commit, publicação ou deploy. Após sua escolha, um novo plano descreverá a implementação tela a tela.
+## Inventário de ações antes de cada tela
+Antes de cada tela, listar botões, downloads, relatórios, exportações, filtros e ações que dependem de papel ou de situação. Conferir o mesmo inventário depois da mudança.
 
-## Ponto de atenção
-A memória do projeto registra a estética "Navy #1a2744 + Azul #1a56db". Essas propostas substituem essa direção; só atualizo a memória depois que você aprovar uma delas.
+## Comparação antes/depois
+- Capturas no computador (1440) e no celular (390×844) da mesma tela e do mesmo usuário, antes e depois.
+- Um mesmo cadastro com foto e apelido: posição e tamanho da foto, cor do apelido e busca pelo apelido.
+- Baixar a foto e um documento, gerar e abrir as exportações Excel/PDF/Docs da lista e do vínculo e o relatório SST. Comparar conteúdo, colunas e formato com o arquivo de antes.
+- Testes automatizados atuais e build sem erros.
+
+## Verificado agora vs. planejado
+- Verificado: leitura dos 3 anexos e do ZIP, paleta e fontes do HTML, as seis contagens SST que já existem no dashboard e o fato de o indicador de conformidade não existir.
+- Planejado, ainda não feito: todas as capturas, a abertura dos arquivos e os testes. Se algum download não puder ser aberto no ambiente, isso será informado.
 
 ## Detalhes técnicos
-- Mockups em HTML + Tailwind via CDN em /tmp, fora do repositório; fontes Google (Premium: Plus Jakarta Sans + Inter; Creative: Bricolage Grotesque + Inter).
-- Ilustrações geradas com o CLI de mídia; PNGs capturados com Playwright a 1280px e 390px.
-- Auditoria usa capturas da prévia (tokens atuais: fundo 210 20% 98%, primária 217 71% 45%, barra lateral 220 33% 14%).
-- Entrega em /mnt/documents/redesign/.
+- Tokens HSL em index.css e tailwind.config.ts. Fontes auto-hospedadas.
+- Logo e ícones via lovable-assets (os SVGs do ZIP).
+- Só arquivos de apresentação. WorkerPhoto, WorkerAvatar e as queries não mudam de lógica.
+- Sem publicar. Publicação só com autorização expressa.
