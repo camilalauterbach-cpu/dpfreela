@@ -14,15 +14,18 @@ interface Props {
 
 export function ManualWorkerPixFields({ value, hasCnpj, errors, onChange }: Props) {
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-base">Dados para pagamento</CardTitle></CardHeader>
+    <Card className="overflow-hidden">
+      <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Dados para pagamento</CardTitle></CardHeader>
       <CardContent className="space-y-5">
         <p className="text-sm text-muted-foreground">Contratações CLT são pagas em conta PF do empregado. Prestação de serviço por CNPJ usa os dados PJ informados.</p>
         {(hasCnpj ? ["pf", "pj"] as const : ["pf"] as const).map((owner) => {
           const typeField = owner === "pf" ? "pfType" : "pjType";
           const keyField = owner === "pf" ? "pfKey" : "pjKey";
-          return <div key={owner} className="space-y-3">
-            <h2 className="text-sm font-medium">{owner === "pf" ? "Pessoa física" : "Pessoa jurídica"}</h2>
+          return <div key={owner} className={`space-y-4 rounded-lg border p-4 ${owner === "pf" ? "border-lavanda bg-lavanda/20" : "border-pessego bg-pessego/20"}`}>
+            <div className="flex items-center justify-between gap-3 border-b border-hairline pb-3">
+              <h2 className="font-heading text-sm font-semibold text-grafite">{owner === "pf" ? "Pessoa física" : "Pessoa jurídica"}</h2>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${owner === "pf" ? "bg-lavanda text-uva" : "bg-pessego text-tinta-ocre"}`}>{owner.toUpperCase()}</span>
+            </div>
             <RadioGroup className="flex flex-wrap gap-4" value={value[`${owner}Modality`]}
               onValueChange={(modality) => onChange({ ...value, [`${owner}Modality`]: modality })}>
               <div className="flex items-center gap-2"><RadioGroupItem id={`${owner}-use-pix`} value="pix" /><Label htmlFor={`${owner}-use-pix`}>Pix {owner.toUpperCase()}</Label></div>

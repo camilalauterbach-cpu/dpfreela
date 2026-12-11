@@ -84,7 +84,7 @@ export default function WorkerDetail() {
   const info = (label: string, value: string | null | undefined, mono = false) => (
     <div className="space-y-0.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`text-sm ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
+      <p className={`break-words text-sm font-medium text-grafite ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
     </div>
   );
 
@@ -96,8 +96,8 @@ export default function WorkerDetail() {
   );
 
   return (
-    <div className="space-y-4 max-w-3xl">
-      <div className="flex flex-col gap-2">
+    <div className="max-w-5xl space-y-6">
+      <div className="flex flex-col gap-2 rounded-xl border border-hairline border-l-2 border-l-uva bg-card p-4 shadow-card sm:p-5">
         <div className="flex items-start gap-2 sm:gap-4">
           <Button variant="ghost" size="icon" className="shrink-0" aria-label="Voltar aos trabalhadores" onClick={() => navigate("/workers")}>
             <ArrowLeft className="h-4 w-4" />
@@ -105,7 +105,7 @@ export default function WorkerDetail() {
           <WorkerPhoto workerId={worker.id} workerName={worker.full_name} canEdit={canEdit} />
           <div className="min-w-0 flex-1 space-y-3 pt-1">
             <div className="space-y-1">
-              <h1 className="break-words text-xl sm:text-2xl font-semibold leading-tight text-foreground">{worker.full_name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold leading-tight text-grafite sm:text-3xl">{worker.full_name}</h1>
               {worker.nickname && <p className="break-words text-lg sm:text-xl font-semibold leading-snug text-destructive">{worker.nickname}</p>}
             </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -116,7 +116,7 @@ export default function WorkerDetail() {
             </Button>
           )}
           {canDelete && (
-            <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setShowDeleteDialog(true)}>
+            <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label="Excluir trabalhador" onClick={() => setShowDeleteDialog(true)}>
               <Trash2 className="h-3 w-3" />
             </Button>
           )}
@@ -145,7 +145,7 @@ export default function WorkerDetail() {
         }}
         className="w-full"
       >
-        <TabsList className="w-full justify-start">
+        <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="dados">Dados</TabsTrigger>
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
           <TabsTrigger value="sst">NRs e Certificações</TabsTrigger>
@@ -157,8 +157,8 @@ export default function WorkerDetail() {
           <WorkerCompletionChecklist workerId={worker.id} />
 
           {!!registrationOrigins?.length && (
-            <Card>
-              <CardHeader>
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b border-hairline bg-muted/20 py-4">
                 <CardTitle className="text-base">Origem do cadastro</CardTitle>
                 <p className="text-xs text-muted-foreground">
                   A ficha fica no cadastro principal. Estes são os eventos cujos formulários essa pessoa preencheu.
@@ -184,15 +184,15 @@ export default function WorkerDetail() {
           )}
 
           {/* DP Readiness detail */}
-          <Card>
-            <CardHeader><CardTitle className="text-base">Completude para DP</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Completude para DP</CardTitle></CardHeader>
             <CardContent>
               <DpReadinessBadge worker={w} showDetail />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Identificação eSocial</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Identificação eSocial</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2 sm:grid-cols-3">
               {info("CPF", formatCpf(worker.cpf), true)}
               {info("Data de nascimento", worker.birth_date ? new Date(worker.birth_date + "T12:00:00").toLocaleDateString("pt-BR") : null)}
@@ -207,16 +207,16 @@ export default function WorkerDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Filiação</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Filiação</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2">
               {info("Nome da mãe", w.mother_name)}
               {info("Nome do pai", w.father_name)}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Documentos numéricos</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Documentos numéricos</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2 sm:grid-cols-3">
               {info("RG", worker.rg)}
               {info("Órgão emissor", w.rg_issuer)}
@@ -229,8 +229,8 @@ export default function WorkerDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">PCD / Reabilitado</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">PCD / Reabilitado</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2">
               {boolInfo("PCD", w.is_pcd)}
               {boolInfo("Reabilitado", w.is_rehabilitated)}
@@ -239,8 +239,8 @@ export default function WorkerDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Pessoa jurídica e NRs declaradas</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Pessoa jurídica e NRs declaradas</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2 sm:grid-cols-3">
               {info("Possui CNPJ", w.cnpj_declared ? (w.has_cnpj ? "Sim" : "Não possui") : "Não informado")}
               {!hasCompleteCnpjDeclaration(w) && <div className="col-span-2 sm:col-span-3 space-y-2">
@@ -255,16 +255,16 @@ export default function WorkerDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Contato</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Contato</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2">
               {info("Telefone principal", worker.phone_main ? formatPhone(worker.phone_main) : null)}
               {info("E-mail", worker.email)}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Endereço</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Endereço</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-2">
               {info("Endereço", worker.address)}
               {info("Bairro", worker.neighborhood)}
@@ -275,8 +275,8 @@ export default function WorkerDetail() {
           </Card>
 
           {(worker.shirt_size || worker.shoe_size || worker.blood_type || worker.allergies || worker.medical_conditions || worker.emergency_contact_name) && (
-            <Card>
-              <CardHeader><CardTitle className="text-base">Informações operacionais</CardTitle></CardHeader>
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Informações operacionais</CardTitle></CardHeader>
               <CardContent className="grid gap-4 grid-cols-2 sm:grid-cols-3">
                 {info("Camiseta", worker.shirt_size)}
                 {info("Calçado", worker.shoe_size)}
@@ -290,8 +290,8 @@ export default function WorkerDetail() {
           )}
 
           {worker.notes && (
-            <Card>
-              <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Observações</CardTitle></CardHeader>
               <CardContent>{info("", worker.notes)}</CardContent>
             </Card>
           )}

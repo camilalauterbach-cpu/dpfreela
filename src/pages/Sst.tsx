@@ -26,6 +26,8 @@ import {
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
 
 const EXP_LABEL: Record<ExpirationStatus, string> = {
   valid: "Válido",
@@ -35,20 +37,20 @@ const EXP_LABEL: Record<ExpirationStatus, string> = {
   unknown: "Validade desconhecida",
 };
 const EXP_CLASS: Record<ExpirationStatus, string> = {
-  valid: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  expiring_soon: "bg-amber-100 text-amber-800 border-amber-200",
-  expired: "bg-red-100 text-red-800 border-red-200",
-  no_expiry: "bg-slate-100 text-slate-700 border-slate-200",
-  unknown: "bg-slate-100 text-slate-700 border-slate-200",
+  valid: "border-menta bg-menta text-tinta-verde",
+  expiring_soon: "border-pessego bg-pessego text-tinta-ocre",
+  expired: "border-destructive/25 bg-destructive/10 text-destructive",
+  no_expiry: "border-hairline bg-muted text-grafite",
+  unknown: "border-lavanda bg-lavanda text-tinta-lilas",
 };
 const DOC_LABEL: Record<DocumentStatus, string> = {
   pending: "Doc. pendente", ok: "Doc. ok", rejected: "Doc. rejeitado", no_document: "Sem comprovante",
 };
 const DOC_CLASS: Record<DocumentStatus, string> = {
-  pending: "bg-amber-50 text-amber-800 border-amber-200",
-  ok: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  rejected: "bg-red-50 text-red-800 border-red-200",
-  no_document: "bg-slate-50 text-slate-700 border-slate-200",
+  pending: "border-primary/20 bg-primary/10 text-primary",
+  ok: "border-menta bg-menta text-tinta-verde",
+  rejected: "border-grafite/20 bg-grafite/10 text-grafite",
+  no_document: "border-lavanda bg-lavanda text-tinta-lilas",
 };
 
 function fmt(d: string | null) {
@@ -58,7 +60,7 @@ function fmt(d: string | null) {
 
 function NrChip({ q }: { q: SstCurrentRow }) {
   return (
-    <div className="inline-flex flex-col rounded-md border p-2 min-w-[140px] bg-card">
+    <div className="inline-flex min-w-[140px] flex-col rounded-lg border border-hairline bg-card p-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold">{q.nr_code}</span>
         <span className={`text-[10px] px-1.5 py-0.5 rounded border ${EXP_CLASS[q.expiration_status]}`}>
@@ -145,10 +147,10 @@ export default function Sst() {
   }, [currentWorkers]);
 
   const cards = [
-    { label: "Trabalhadores no SST", value: derivedCounts.totalWorkers, icon: ShieldCheck, tone: "", onClick: () => clearFilters() },
-    { label: "Vencendo em 30d", value: derivedCounts.expiring, icon: Clock, tone: "text-amber-700", onClick: () => { clearFilters(); setExpiration("expiring_soon"); } },
-    { label: "Vencidos", value: derivedCounts.expired, icon: AlertTriangle, tone: "text-red-700", onClick: () => { clearFilters(); setExpiration("expired"); } },
-    { label: "Docs pendentes", value: derivedCounts.pending, icon: FileWarning, tone: "text-amber-700", onClick: () => { clearFilters(); setDoc("pending"); } },
+    { label: "Trabalhadores no SST", value: derivedCounts.totalWorkers, icon: ShieldCheck, tone: "text-tinta-lilas", edge: "border-t-lavanda", onClick: () => clearFilters() },
+    { label: "Vencendo em 30d", value: derivedCounts.expiring, icon: Clock, tone: "text-tinta-ocre", edge: "border-t-pessego", onClick: () => { clearFilters(); setExpiration("expiring_soon"); } },
+    { label: "Vencidos", value: derivedCounts.expired, icon: AlertTriangle, tone: "text-uva", edge: "border-t-uva", onClick: () => { clearFilters(); setExpiration("expired"); } },
+    { label: "Docs pendentes", value: derivedCounts.pending, icon: FileWarning, tone: "text-primary", edge: "border-t-primary", onClick: () => { clearFilters(); setDoc("pending"); } },
   ];
 
   const shortcuts: Array<{ label: string; onClick: () => void }> = [
@@ -182,13 +184,12 @@ export default function Sst() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Controle SST</h1>
-          <p className="text-sm text-muted-foreground">Acompanhamento de NRs e documentos de SST.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="space-y-6">
+      <PageHeader
+        title="Controle SST"
+        description="Validade, comprovação e pendências das NRs e certificações em uma mesa de acompanhamento."
+        actions={<>
+
           <Button asChild variant="outline" className="gap-2">
             <Link to="/sst/pendencias">
               <AlertTriangle className="h-4 w-4" /> Ver pendências
@@ -220,13 +221,13 @@ export default function Sst() {
               <Plus className="h-4 w-4" /> Adicionar ao Controle SST
             </Button>
           )}
-        </div>
-      </div>
+        </>}
+      />
 
       {(partitioned.test.length > 0 || isAdmin) && (
         <div className="flex flex-wrap items-center gap-2 text-xs -mt-1">
           {partitioned.test.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-slate-700">
+            <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-muted px-2.5 py-1 text-grafite">
               <FlaskConical className="h-3 w-3" />
               {partitioned.test.length} dado{partitioned.test.length === 1 ? "" : "s"} de teste detectado{partitioned.test.length === 1 ? "" : "s"}
             </span>
@@ -249,7 +250,7 @@ export default function Sst() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {cards.map((c) => (
           <button key={c.label} onClick={c.onClick} className="text-left">
-            <Card className="hover:border-primary/30 hover:shadow-sm transition">
+            <Card className={`h-full border-t-2 ${c.edge} transition-shadow hover:shadow-raised`}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-xs text-muted-foreground flex items-center gap-1">
                   <c.icon className="h-3 w-3" /> {c.label}
@@ -261,6 +262,7 @@ export default function Sst() {
         ))}
       </div>
 
+      <FilterPanel>
       <div className="flex flex-wrap gap-2">
         {shortcuts.map((s) => (
           <Button key={s.label} size="sm" variant="outline" onClick={s.onClick} className="h-7 text-xs">
@@ -305,6 +307,7 @@ export default function Sst() {
           </SelectContent>
         </Select>
       </div>
+      </FilterPanel>
 
       {overview.isLoading && (
         <div className="flex justify-center py-10 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>

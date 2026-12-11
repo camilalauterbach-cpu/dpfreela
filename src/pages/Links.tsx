@@ -11,6 +11,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Loader2, Plus, Search, Download, FileText, Filter, X } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
 
 const statusLabels: Record<string, string> = {
   draft: "Rascunho",
@@ -22,10 +24,11 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusVariant = (s: string) => {
-  if (s === "active") return "default" as const;
-  if (s === "completed" || s === "terminated") return "secondary" as const;
+  if (s === "active") return "success" as const;
+  if (s === "completed") return "info" as const;
+  if (s === "terminated" || s === "suspended") return "warning" as const;
   if (s === "cancelled") return "destructive" as const;
-  return "outline" as const;
+  return "neutral" as const;
 };
 
 const formatDateBR = (d: string | null) => {
@@ -121,20 +124,20 @@ export default function Links() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl sm:text-2xl font-semibold text-foreground">Grupos de Vínculos</h1>
-        <div className="flex gap-1">
-          {canCreate && (
-            <Button size="sm" onClick={() => navigate("/links/new")}>
-              <Plus className="mr-1 h-4 w-4" /> <span className="hidden sm:inline">Novo Grupo</span><span className="sm:hidden">Novo</span>
-            </Button>
-          )}
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Grupos de Vínculos"
+        description="Equipes, empresas, períodos e contratações organizados por contexto de trabalho."
+        actions={canCreate && (
+          <Button size="sm" onClick={() => navigate("/links/new")}>
+            <Plus className="mr-1 h-4 w-4" /> <span className="hidden sm:inline">Novo Grupo</span><span className="sm:hidden">Novo</span>
+          </Button>
+        )}
+      />
 
+      <FilterPanel>
       {/* Search + Status */}
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Buscar por grupo ou evento" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
@@ -188,6 +191,7 @@ export default function Links() {
           </div>
         </div>
       )}
+      </FilterPanel>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
@@ -196,7 +200,7 @@ export default function Links() {
       ) : !filteredGroups.length ? (
         <p className="py-8 text-center text-muted-foreground">Nenhum grupo encontrado.</p>
       ) : (
-        <div className="border rounded-lg overflow-x-auto -mx-3 sm:mx-0">
+        <div className="overflow-hidden rounded-xl border border-hairline bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow>

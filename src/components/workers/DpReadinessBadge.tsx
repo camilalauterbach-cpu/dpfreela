@@ -37,11 +37,11 @@ export function DpReadinessBadge({ worker, showDetail = false }: Props) {
   }
 
   const badge = ready ? (
-    <Badge className="bg-green-100 text-green-800 hover:bg-green-100 border-green-200">
+    <Badge variant="success">
       <CheckCircle2 className="mr-1 h-3 w-3" /> Pronto para DP
     </Badge>
   ) : (
-    <Badge variant="outline" className="bg-yellow-50 text-yellow-800 border-yellow-300">
+    <Badge variant="warning">
       <AlertCircle className="mr-1 h-3 w-3" /> Cadastro incompleto
     </Badge>
   );
@@ -100,8 +100,8 @@ export function DpReadinessBadge({ worker, showDetail = false }: Props) {
           )}
         </div>
         {fields.missingRecommended.length > 0 && (
-          <div className="rounded-md bg-yellow-50 border border-yellow-200 p-2">
-            <p className="text-xs text-yellow-800">
+          <div className="rounded-lg border border-pessego bg-pessego/35 p-3">
+            <p className="text-xs leading-5 text-tinta-ocre">
               <strong>Recomendáveis pendentes:</strong>{" "}
               {fields.missingRecommended.map((f) => FIELD_LABELS[f] || f).join(", ")}
             </p>

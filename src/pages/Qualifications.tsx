@@ -26,14 +26,16 @@ import { fetchAllQualificationRows, exportQualificationsCsv, exportQualification
 import { cn } from "@/lib/utils";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
 
 const STATUS_META: Record<QualStatus, { label: string; tone: string; icon: any }> = {
-  ok: { label: "Válido", tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-500/30", icon: CheckCircle2 },
-  warning: { label: "Vence em breve", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400 ring-1 ring-amber-500/30", icon: AlertTriangle },
-  expired: { label: "Vencido", tone: "bg-red-500/15 text-red-700 dark:text-red-400 ring-1 ring-red-500/30", icon: XCircle },
-  missing: { label: "Ausente", tone: "bg-slate-500/15 text-slate-700 dark:text-slate-300 ring-1 ring-slate-500/30", icon: Circle },
+  ok: { label: "Válido", tone: "bg-menta text-tinta-verde ring-1 ring-menta", icon: CheckCircle2 },
+  warning: { label: "Vence em breve", tone: "bg-pessego text-tinta-ocre ring-1 ring-pessego", icon: AlertTriangle },
+  expired: { label: "Vencido", tone: "bg-destructive/10 text-destructive ring-1 ring-destructive/25", icon: XCircle },
+  missing: { label: "Ausente", tone: "bg-muted text-grafite ring-1 ring-border", icon: Circle },
   not_applicable: { label: "Não aplicável", tone: "text-muted-foreground/40", icon: MinusCircle },
-  context_unresolved: { label: "Contexto pendente", tone: "bg-amber-400/15 text-amber-700 dark:text-amber-400 ring-1 ring-amber-400/40", icon: HelpCircle },
+  context_unresolved: { label: "Contexto pendente", tone: "bg-lavanda text-tinta-lilas ring-1 ring-lavanda", icon: HelpCircle },
 };
 
 const STORAGE_KEY = "dpfreela.qualifications.columns.v1";
@@ -187,16 +189,11 @@ export default function Qualifications() {
   }
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Painel de Qualificações</h1>
-          <p className="text-sm text-muted-foreground">
-            Matriz de NRs, ASOs e treinamentos por trabalhador. O certificado pertence ao trabalhador;
-            o cargo/vínculo apenas define quando ele é exigido.
-          </p>
-        </div>
-        <DropdownMenu>
+    <div className="space-y-6">
+      <PageHeader
+        title="Painel de Qualificações"
+        description="Matriz de NRs, ASOs e treinamentos por trabalhador. O certificado pertence à pessoa; o cargo e o vínculo definem quando ele é exigido."
+        actions={<DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2" disabled={exporting || selectedColumnIds.length === 0}>
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
@@ -207,11 +204,10 @@ export default function Qualifications() {
             <DropdownMenuItem onClick={() => runExport("xlsx")} disabled={exporting}>Planilha (.xlsx)</DropdownMenuItem>
             <DropdownMenuItem onClick={() => runExport("csv")} disabled={exporting}>CSV (.csv)</DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
+        </DropdownMenu>} />
 
       {/* Filters */}
-      <div className="rounded-lg border bg-card p-3 sm:p-4 space-y-3">
+      <FilterPanel>
         <div className="flex flex-wrap gap-2 items-center">
           <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -230,20 +226,21 @@ export default function Qualifications() {
             onValueChange={(v) => setState((v as QualStatus) || null)}
             variant="outline"
             size="sm"
+            className="flex-wrap justify-start"
           >
-            <ToggleGroupItem value="expired" className="data-[state=on]:bg-red-500/15 data-[state=on]:text-red-700">
+            <ToggleGroupItem value="expired" className="data-[state=on]:bg-uva/10 data-[state=on]:text-uva">
               Vencidos {stateCounts.expired > 0 && <Badge variant="secondary" className="ml-1">{stateCounts.expired}</Badge>}
             </ToggleGroupItem>
-            <ToggleGroupItem value="missing" className="data-[state=on]:bg-slate-500/15">
+            <ToggleGroupItem value="missing" className="data-[state=on]:bg-muted data-[state=on]:text-grafite">
               Ausentes {stateCounts.missing > 0 && <Badge variant="secondary" className="ml-1">{stateCounts.missing}</Badge>}
             </ToggleGroupItem>
-            <ToggleGroupItem value="warning" className="data-[state=on]:bg-amber-500/15 data-[state=on]:text-amber-700">
+            <ToggleGroupItem value="warning" className="data-[state=on]:bg-pessego data-[state=on]:text-tinta-ocre">
               Vencendo
             </ToggleGroupItem>
-            <ToggleGroupItem value="ok" className="data-[state=on]:bg-emerald-500/15 data-[state=on]:text-emerald-700">
+            <ToggleGroupItem value="ok" className="data-[state=on]:bg-menta data-[state=on]:text-tinta-verde">
               Válidos
             </ToggleGroupItem>
-            <ToggleGroupItem value="context_unresolved" className="data-[state=on]:bg-amber-400/15 data-[state=on]:text-amber-700">
+            <ToggleGroupItem value="context_unresolved" className="data-[state=on]:bg-lavanda data-[state=on]:text-tinta-lilas">
               Contexto pendente {stateCounts.context_unresolved > 0 && <Badge variant="secondary" className="ml-1">{stateCounts.context_unresolved}</Badge>}
             </ToggleGroupItem>
           </ToggleGroup>
@@ -313,13 +310,13 @@ export default function Qualifications() {
           <span className="inline-flex items-center gap-1"><StatusIcon status="context_unresolved" size={14} /> Contexto pendente</span>
           <span className="inline-flex items-center gap-1"><StatusIcon status="not_applicable" size={14} /> Não aplicável</span>
         </div>
-      </div>
+      </FilterPanel>
 
       {totalCtxUnresolved > 0 && (
-        <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 flex items-start gap-2 text-sm">
-          <AlertOctagon className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+        <div className="flex items-start gap-2 rounded-lg border border-pessego bg-pessego/45 p-4 text-sm">
+          <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-tinta-ocre" />
           <div className="space-y-0.5">
-            <p className="font-medium text-amber-800 dark:text-amber-300">
+            <p className="font-medium text-tinta-ocre">
               {totalCtxUnresolved} exigência{totalCtxUnresolved === 1 ? "" : "s"} com contexto pendente
             </p>
             <p className="text-xs text-muted-foreground">
@@ -330,7 +327,7 @@ export default function Qualifications() {
       )}
 
       {/* Matrix */}
-      <div className="rounded-lg border bg-card overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-hairline bg-card shadow-card">
         {selectionReady && selectedColumnIds.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
             Selecione pelo menos uma coluna para visualizar as qualificações.
@@ -395,9 +392,9 @@ export default function Qualifications() {
                         {row.worker_name}
                       </Link>
                       <div className="flex gap-1 mt-0.5 text-[10px] text-muted-foreground">
-                        {row.counters.expired > 0 && <span className="text-red-600">{row.counters.expired} vencidos</span>}
-                        {row.counters.warning > 0 && <span className="text-amber-600">{row.counters.warning} vencendo</span>}
-                        {row.counters.missing > 0 && <span className="text-slate-600">{row.counters.missing} ausentes</span>}
+                        {row.counters.expired > 0 && <span className="text-uva">{row.counters.expired} vencidos</span>}
+                        {row.counters.warning > 0 && <span className="text-tinta-ocre">{row.counters.warning} vencendo</span>}
+                        {row.counters.missing > 0 && <span className="text-grafite">{row.counters.missing} ausentes</span>}
                       </div>
                       {row.contexts && row.contexts.length > 0 && (
                         <div className="mt-0.5 text-[10px] text-muted-foreground">
@@ -496,7 +493,7 @@ export default function Qualifications() {
                           <div className="text-muted-foreground">
                             {c.job_role_name ?? "Cargo não reconciliado"}
                             {c.context_source === "unresolved_role" && (
-                              <Badge variant="outline" className="ml-1 border-amber-400 text-amber-700">pendente</Badge>
+                              <Badge variant="info" className="ml-1">pendente</Badge>
                             )}
                           </div>
                         </li>
@@ -528,7 +525,7 @@ export default function Qualifications() {
                   </p>
                 )}
                 {detail.cell.status === "context_unresolved" && (
-                  <p className="text-xs text-amber-700 dark:text-amber-400 mt-2">
+                  <p className="mt-2 text-xs text-tinta-lilas">
                     Não foi possível determinar o cargo desta alocação legada. Reconcilie o vínculo antes de classificar a exigência.
                   </p>
                 )}

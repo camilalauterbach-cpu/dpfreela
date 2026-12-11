@@ -26,7 +26,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { EDUCATION_OPTIONS } from "@/lib/registration-form";
-import { ArrowLeft, Loader2, ChevronDown } from "lucide-react";
+import { Loader2, ChevronDown } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 const STATES = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
@@ -505,20 +506,18 @@ export default function WorkerForm() {
   const fieldErr = (f: string) => errors[f] ? <p className="text-xs text-destructive">{errors[f]}</p> : null;
 
   return (
-    <div className="space-y-4 max-w-3xl">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/workers")}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-2xl font-semibold text-foreground">
-          {isEdit ? "Editar trabalhador" : "Novo trabalhador"}
-        </h1>
-      </div>
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        title={isEdit ? "Editar trabalhador" : "Novo trabalhador"}
+        description="Cadastro completo da pessoa, com identificação, contato, endereço e dados para pagamento."
+        onBack={() => navigate("/workers")}
+        backLabel="Voltar aos trabalhadores"
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Identificação eSocial */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Identificação eSocial</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Identificação eSocial</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="full_name">Nome completo *</Label>
@@ -603,8 +602,8 @@ export default function WorkerForm() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle className="text-base">Empresa da pessoa</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Empresa da pessoa</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {isEdit && existing?.cnpj_declared === false && (
               <p className="text-sm text-destructive">Informação obrigatória pendente: informe o CNPJ ou marque Não possui.</p>
@@ -642,7 +641,7 @@ export default function WorkerForm() {
           </CardContent>
         </Card>
 
-        {form.cnpj_choice === "yes" && <div className="flex items-center gap-2 rounded-md border p-3">
+        {form.cnpj_choice === "yes" && <div className="flex items-center gap-2 rounded-lg border border-pessego bg-pessego/30 p-4">
           <Checkbox id="no-pj-account" checked={form.no_pj_account} onCheckedChange={(checked) => { setForm((f) => ({ ...f, no_pj_account: checked === true })); setIsDirty(true); }} />
           <Label htmlFor="no-pj-account" className="text-sm">Não possui conta PJ (ex.: MEI que recebe na conta pessoa física)</Label>
         </div>}
@@ -654,8 +653,8 @@ export default function WorkerForm() {
           }); }} />
 
         {/* Filiação */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Filiação</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Filiação</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="mother_name">Nome da mãe *</Label>
@@ -670,8 +669,8 @@ export default function WorkerForm() {
         </Card>
 
         {/* Documentos numéricos */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Documentos numéricos</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Documentos numéricos</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="rg">RG</Label>
@@ -719,8 +718,8 @@ export default function WorkerForm() {
         </Card>
 
         {/* PCD / Reabilitado */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">PCD / Reabilitado</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">PCD / Reabilitado</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="flex items-center gap-3">
               <Switch id="is_pcd" checked={form.is_pcd} onCheckedChange={setSwitch("is_pcd")} />
@@ -751,8 +750,8 @@ export default function WorkerForm() {
         </Card>
 
         {/* Contato */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Contato</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Contato</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="phone_main">Telefone principal</Label>
@@ -767,8 +766,8 @@ export default function WorkerForm() {
         </Card>
 
         {/* Endereço */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Endereço</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Endereço</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="zip_code">CEP *</Label>
@@ -816,9 +815,9 @@ export default function WorkerForm() {
 
         {/* Informações operacionais (colapsável) */}
         <Collapsible open={operationalOpen} onOpenChange={setOperationalOpen}>
-          <Card>
+          <Card className="overflow-hidden">
             <CollapsibleTrigger asChild>
-              <CardHeader className="cursor-pointer">
+              <CardHeader className="cursor-pointer border-b border-hairline bg-muted/20 py-4">
                 <CardTitle className="text-base flex items-center justify-between">
                   Informações operacionais
                   <ChevronDown className={`h-4 w-4 transition-transform ${operationalOpen ? "rotate-180" : ""}`} />
@@ -871,14 +870,14 @@ export default function WorkerForm() {
         </Collapsible>
 
         {/* Observações */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Observações</CardTitle></CardHeader>
           <CardContent>
             <Textarea id="notes" value={form.notes} onChange={set("notes")} maxLength={2000} rows={3} />
           </CardContent>
         </Card>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-hairline pt-5">
           <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
             {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {mutation.isPending

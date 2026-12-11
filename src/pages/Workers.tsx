@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useWorkers } from "@/hooks/useWorkers";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
 import { formatCpf, formatPhone } from "@/lib/validators";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
@@ -46,10 +48,11 @@ export default function Workers() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-foreground">Trabalhadores</h1>
-        <div className="flex items-center gap-2">
+    <div className="space-y-6">
+      <PageHeader
+        title="Trabalhadores"
+        description="Reconheça cada pessoa, consulte seus dados e acompanhe pendências do cadastro."
+        actions={<>
           <Button
             variant={showFilters ? "secondary" : "outline"}
             size="sm"
@@ -58,7 +61,7 @@ export default function Workers() {
           >
             <Filter className="mr-1 h-4 w-4" /> Filtros
             {hasActiveFilters && (
-              <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[10px] text-primary-foreground flex items-center justify-center">
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
                 {[city, state, linkStatus, cnpjStatus].filter(Boolean).length}
               </span>
             )}
@@ -68,9 +71,10 @@ export default function Workers() {
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>
           )}
-        </div>
-      </div>
+        </>}
+      />
 
+      <FilterPanel>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -129,6 +133,7 @@ export default function Workers() {
           </Select>
         </div>
       )}
+      </FilterPanel>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
@@ -140,7 +145,7 @@ export default function Workers() {
         </p>
       ) : (
         <>
-          <div className="rounded-md border overflow-x-auto">
+          <div className="overflow-hidden rounded-xl border border-hairline bg-card shadow-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -158,18 +163,20 @@ export default function Workers() {
                       <div className="flex items-center gap-3">
                         <WorkerAvatar photo={photos?.[w.id]} name={w.full_name} />
                         <div className="min-w-0">
-                        <span>{w.full_name}</span>
-                        <span className="block sm:hidden text-sm font-semibold text-destructive">
+                        <span className="block font-medium leading-5 text-grafite">{w.full_name}</span>
+                        <span className="block text-sm font-semibold text-destructive sm:hidden">
                           {w.nickname ? `(${w.nickname})` : ""}
                         </span>
-                        {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">CNPJ: informação pendente</Badge>}
-                        {!hasWorkerEmail(w) && <Badge variant="outline" className="mt-1 text-destructive border-destructive">E-mail: informação pendente</Badge>}
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="border-pessego bg-pessego/35 text-[10px] font-medium text-tinta-ocre">CNPJ: informação pendente</Badge>}
+                          {!hasWorkerEmail(w) && <Badge variant="outline" className="border-pessego bg-pessego/35 text-[10px] font-medium text-tinta-ocre">E-mail: informação pendente</Badge>}
+                        </div>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell font-semibold text-destructive">{w.nickname || "—"}</TableCell>
-                    <TableCell className="hidden md:table-cell font-mono text-sm">{formatCpf(w.cpf)}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap font-mono text-xs md:table-cell">{formatCpf(w.cpf)}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap sm:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground">
                       {[w.city, w.state].filter(Boolean).join("/") || "—"}
                     </TableCell>

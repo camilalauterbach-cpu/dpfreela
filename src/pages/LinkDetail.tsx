@@ -32,10 +32,11 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusVariant = (s: string) => {
-  if (s === "active") return "default" as const;
-  if (s === "completed" || s === "terminated") return "secondary" as const;
+  if (s === "active") return "success" as const;
+  if (s === "completed") return "info" as const;
+  if (s === "terminated" || s === "suspended") return "warning" as const;
   if (s === "cancelled") return "destructive" as const;
-  return "outline" as const;
+  return "neutral" as const;
 };
 
 const contractTypeLabels: Record<string, string> = {
@@ -168,7 +169,7 @@ export default function LinkDetail() {
   const info = (label: string, value: string | number | null | undefined) => (
     <div className="space-y-0.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm">{value != null && value !== "" ? String(value) : "—"}</p>
+      <p className="break-words text-sm font-medium text-grafite">{value != null && value !== "" ? String(value) : "—"}</p>
     </div>
   );
 
@@ -243,16 +244,16 @@ export default function LinkDetail() {
   };
 
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="max-w-5xl space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 rounded-xl border border-hairline border-l-2 border-l-uva bg-card p-4 shadow-card sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div className="flex items-start gap-2 min-w-0">
-          <Button variant="ghost" size="icon" className="shrink-0 mt-0.5" onClick={() => navigate("/links")}>
+          <Button variant="ghost" size="icon" className="mt-0.5 shrink-0" aria-label="Voltar aos grupos de vínculos" onClick={() => navigate("/links")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-semibold text-foreground break-words">{g.group_name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold leading-tight text-grafite sm:text-3xl">{g.group_name}</h1>
               <Badge variant={statusVariant(g.status)}>{statusLabels[g.status] || g.status}</Badge>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground truncate">{eventName} · {companyName}</p>
@@ -264,7 +265,7 @@ export default function LinkDetail() {
               <Pencil className="mr-1 h-3 w-3" /> <span className="hidden sm:inline">Editar</span>
             </Button>
             {canDelete && (
-              <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setShowDeleteDialog(true)}>
+              <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label="Excluir grupo" onClick={() => setShowDeleteDialog(true)}>
                 <Trash2 className="h-3 w-3" />
               </Button>
             )}
@@ -290,8 +291,8 @@ export default function LinkDetail() {
         </TabsList>
 
         <TabsContent value="dados" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Identificação</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Identificação</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               {info("Nome do grupo", g.group_name)}
               {info("Evento", eventName)}
@@ -299,8 +300,8 @@ export default function LinkDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Contrato</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Contrato</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               {info("Status", statusLabels[g.status] || g.status)}
               {info("Tipo de contratação", contractTypeLabels[allowedContracts] || allowedContracts)}
@@ -309,8 +310,8 @@ export default function LinkDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Dias de atuação</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Dias de atuação</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-1">
               {info("Modo", g.work_days_mode === "specific_dates" ? "Datas específicas" : "Contínuo")}
               {g.work_days_mode === "specific_dates" && g.specific_work_dates?.length > 0 && (
@@ -327,8 +328,8 @@ export default function LinkDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Operacional</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Operacional</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               {info("Supervisor", g.supervisor_name)}
               {info("Ponto de encontro", g.assembly_point)}
@@ -339,8 +340,8 @@ export default function LinkDetail() {
           </Card>
 
           {g.notes && (
-            <Card>
-              <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Observações</CardTitle></CardHeader>
               <CardContent><p className="text-sm whitespace-pre-wrap">{g.notes}</p></CardContent>
             </Card>
           )}
@@ -349,7 +350,7 @@ export default function LinkDetail() {
         <TabsContent value="trabalhadores" className="mt-4 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Relatórios e exportações</p>
+              <p className="text-xs font-semibold text-uva">Relatórios e exportações</p>
               <div className="flex items-center gap-1 flex-wrap">
                 <Button size="sm" variant="outline" disabled={!workers?.length || exportingXlsx}
                   onClick={async () => {
@@ -406,7 +407,7 @@ export default function LinkDetail() {
           ) : !workers?.length ? (
             <p className="py-6 text-center text-muted-foreground">Nenhum trabalhador alocado neste grupo.</p>
           ) : (
-            <div className="border rounded-lg overflow-x-auto -mx-3 sm:mx-0">
+            <div className="overflow-hidden rounded-xl border border-hairline bg-card shadow-card">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -441,7 +442,8 @@ export default function LinkDetail() {
                         </TableCell>
                         {canEdit && (
                           <TableCell>
-                            <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              aria-label={`Remover ${wName} do grupo`}
                               onClick={(e) => { e.stopPropagation(); setRemoveTarget({ id: w.id, name: wName }); }}
                               disabled={removeMutation.isPending}
                             >

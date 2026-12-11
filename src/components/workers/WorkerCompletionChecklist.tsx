@@ -63,8 +63,8 @@ export function WorkerCompletionChecklist({ workerId }: { workerId: string }) {
 
   if (q.isLoading) {
     return (
-      <Card>
-        <CardHeader><CardTitle className="text-base">Cadastro completo</CardTitle></CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Cadastro completo</CardTitle></CardHeader>
         <CardContent className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Avaliando obrigatórios…
         </CardContent>
@@ -74,8 +74,8 @@ export function WorkerCompletionChecklist({ workerId }: { workerId: string }) {
 
   if (q.error || !q.data) {
     return (
-      <Card>
-        <CardHeader><CardTitle className="text-base">Cadastro completo</CardTitle></CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Cadastro completo</CardTitle></CardHeader>
         <CardContent className="text-sm text-muted-foreground">
           Não foi possível avaliar agora. Tente novamente em instantes.
         </CardContent>
@@ -93,15 +93,15 @@ export function WorkerCompletionChecklist({ workerId }: { workerId: string }) {
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+    <Card className="overflow-hidden">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-hairline bg-muted/20 py-4">
         <CardTitle className="text-base">Cadastro completo</CardTitle>
         {complete ? (
-          <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600">
+          <Badge variant="success" className="gap-1">
             <CheckCircle2 className="h-3 w-3" /> Completo
           </Badge>
         ) : (
-          <Badge variant="destructive" className="gap-1">
+          <Badge variant="warning" className="gap-1">
             <AlertTriangle className="h-3 w-3" /> Incompleto
           </Badge>
         )}
@@ -123,7 +123,7 @@ export function WorkerCompletionChecklist({ workerId }: { workerId: string }) {
                 A conclusão do cadastro e a ativação de vínculo permanecem bloqueadas.
               </AlertDescription>
             </Alert>
-            <Accordion type="multiple" className="rounded-md border divide-y">
+            <Accordion type="multiple" className="divide-y divide-hairline rounded-lg border border-hairline">
               {q.data.missing.map((m) => (
                 <AccordionItem
                   key={m.document_type_id}

@@ -13,6 +13,8 @@ import { TablePagination } from "@/components/TablePagination";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { Loader2, Search, ArrowLeft, Pencil } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
 
 const PAGE_SIZE = 20;
 const DOC_REASON: Record<string, string> = { ausente: "não enviado", vencido: "vencido", rejeitado: "rejeitado" };
@@ -65,22 +67,22 @@ export default function WorkerPendingContacts() {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Cadastros pendentes</h1>
-          <p className="text-sm text-muted-foreground">Raio-x por pessoa: tudo o que falta em cada cadastro, num só lugar.</p>
-        </div>
-        <Button variant="outline" asChild>
+    <div className="space-y-6">
+      <PageHeader
+        title="Cadastros pendentes"
+        description="Raio-x por pessoa: dados pessoais, contato, endereço e documentos reunidos em uma única leitura."
+        actions={<Button variant="outline" asChild>
           <Link to="/workers"><ArrowLeft className="mr-2 h-4 w-4" />Trabalhadores</Link>
-        </Button>
-      </div>
+        </Button>}
+      />
 
+      <FilterPanel>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input className="pl-9" placeholder="Buscar por nome ou apelido" value={search}
           onChange={(e) => update({ busca: e.target.value })} />
       </div>
+      </FilterPanel>
 
       {all.isLoading ? (
         <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>
@@ -102,8 +104,8 @@ export default function WorkerPendingContacts() {
               ["Documentos", missingDocs.map((d) => `${d.name} (${DOC_REASON[d.reason] ?? d.reason})`)],
             ];
             return (
-              <Card key={w.id} data-testid="pendency-card">
-                <CardContent className="space-y-3 p-4">
+              <Card key={w.id} data-testid="pendency-card" className="overflow-hidden border-l-2 border-l-uva">
+                <CardContent className="space-y-4 p-4 sm:p-5">
                   <div className="flex items-center gap-3">
                     <WorkerAvatar name={w.full_name} photo={photos.data?.[w.id]} />
                     <div className="min-w-0 flex-1">
@@ -119,8 +121,8 @@ export default function WorkerPendingContacts() {
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {groups.map(([title, items]) => (
-                      <div key={title} className="rounded-md border p-3">
-                        <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">{title}</p>
+                      <div key={title} className="rounded-lg border border-hairline bg-background/65 p-3.5">
+                        <p className="mb-2 text-xs font-semibold text-uva">{title}</p>
                         {title === "Documentos" && docsLoading ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : items.length ? (

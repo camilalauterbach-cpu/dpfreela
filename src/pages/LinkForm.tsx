@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Save, X, Info } from "lucide-react";
+import { Loader2, Save, X, Info } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { LinkDocumentConfigForm } from "@/components/links/LinkDocumentConfigForm";
 import { LinkDocumentConfig, EMPTY_CONFIG, parseConfig } from "@/lib/link-document-config";
 
@@ -245,19 +246,17 @@ export default function LinkForm() {
   const isPending = saveMutation.isPending;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-3xl">
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" onClick={() => navigate("/links")}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-xl font-semibold text-foreground">
-          {isEdit ? "Editar grupo" : "Novo grupo"}
-        </h1>
-      </div>
+    <form onSubmit={handleSubmit} className="max-w-4xl space-y-6">
+      <PageHeader
+        title={isEdit ? "Editar grupo" : "Novo grupo"}
+        description="Defina o contexto da contratação, os dias de atuação e as orientações operacionais da equipe."
+        onBack={() => navigate("/links")}
+        backLabel="Voltar aos grupos de vínculos"
+      />
 
       {/* Identificação */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">Identificação</CardTitle></CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Identificação</CardTitle></CardHeader>
         <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Label>Nome do grupo *</Label>
@@ -299,8 +298,8 @@ export default function LinkForm() {
       </Card>
 
       {/* Contrato */}
-      <Card ref={contractSectionRef}>
-        <CardHeader><CardTitle className="text-base">Contrato</CardTitle></CardHeader>
+      <Card ref={contractSectionRef} className="overflow-hidden">
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Contrato</CardTitle></CardHeader>
         <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
           <div>
             <Label>Status</Label>
@@ -358,8 +357,8 @@ export default function LinkForm() {
       </Card>
 
       {/* Dias de atuação */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">Dias de atuação</CardTitle></CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Dias de atuação</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label>Modo</Label>
@@ -424,8 +423,8 @@ export default function LinkForm() {
       </Card>
 
       {/* Operacional */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">Operacional</CardTitle></CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Operacional</CardTitle></CardHeader>
         <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
           <div>
             <Label>Supervisor</Label>
@@ -454,14 +453,14 @@ export default function LinkForm() {
       <LinkDocumentConfigForm config={docConfig} onChange={setDocConfigDirty} />
 
       {/* Observações */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Observações</CardTitle></CardHeader>
         <CardContent>
           <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={3} />
         </CardContent>
       </Card>
 
-      <div className="flex justify-end gap-2 pb-4">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-hairline pb-4 pt-5">
         <Button type="button" variant="outline" onClick={() => navigate("/links")} disabled={isPending}>Cancelar</Button>
         <Button type="submit" disabled={isPending} aria-busy={isPending}>
           {isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}

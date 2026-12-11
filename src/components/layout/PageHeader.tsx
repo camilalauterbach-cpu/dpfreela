@@ -1,0 +1,33 @@
+import type { ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface PageHeaderProps {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  onBack?: () => void;
+  backLabel?: string;
+  className?: string;
+}
+
+/** Cabeçalho editorial da mesa de direção: identidade discreta e ações no mesmo eixo. */
+export function PageHeader({ title, description, actions, onBack, backLabel = "Voltar", className }: PageHeaderProps) {
+  return (
+    <header className={cn("flex flex-col gap-4 border-b border-hairline pb-5 sm:flex-row sm:items-end sm:justify-between", className)}>
+      <div className="flex min-w-0 items-start gap-3">
+        {onBack && (
+          <Button type="button" variant="ghost" size="icon" className="-ml-2 mt-0.5 shrink-0" onClick={onBack} aria-label={backLabel}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+        )}
+        <div className="relative min-w-0 pl-4 before:absolute before:bottom-1 before:left-0 before:top-1 before:w-0.5 before:rounded-full before:bg-uva before:content-['']">
+          <h1 className="break-words font-heading text-2xl font-bold leading-tight text-grafite sm:text-3xl">{title}</h1>
+          {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
+        </div>
+      </div>
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}

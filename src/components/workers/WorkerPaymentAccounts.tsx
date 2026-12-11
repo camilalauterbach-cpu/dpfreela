@@ -50,8 +50,8 @@ export function WorkerPaymentAccounts({ workerId, workerName, workerCpf, workerC
     const items = list(owner);
     const disabledPj = owner === "pj" && noPj;
     return (
-      <Card data-testid={`payment-${owner}`}>
-        <CardContent className="p-4 space-y-3">
+      <Card data-testid={`payment-${owner}`} className={`border-t-2 ${owner === "pf" ? "border-t-lavanda" : "border-t-pessego"}`}>
+        <CardContent className="space-y-3 p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {owner === "pf" ? <CreditCard className="h-4 w-4 text-muted-foreground" /> : <Building2 className="h-4 w-4 text-muted-foreground" />}

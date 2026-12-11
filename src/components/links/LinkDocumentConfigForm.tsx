@@ -29,12 +29,12 @@ function CheckboxGroup({
       <p className="text-sm font-medium text-foreground">{title}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((opt) => (
-          <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
+          <label key={opt.value} className="flex cursor-pointer items-center gap-2 rounded-lg border border-hairline bg-background/60 px-3 py-2.5 transition-colors hover:bg-lavanda/20">
             <input
               type="checkbox"
               checked={selected.includes(opt.value)}
               onChange={() => onToggle(opt.value)}
-              className="h-4 w-4 rounded border-input"
+              className="h-4 w-4 rounded border-input accent-primary"
             />
             <span className="text-sm">{opt.label}</span>
           </label>
@@ -54,8 +54,8 @@ export function LinkDocumentConfigForm({ config, onChange }: Props) {
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="overflow-hidden">
+      <CardHeader className="border-b border-hairline bg-muted/20 py-4">
         <CardTitle className="text-base">Configuração documental do vínculo</CardTitle>
         <p className="text-xs text-muted-foreground">
           Marque os documentos que serão obrigatórios para este vínculo. Apenas os itens selecionados aparecerão na aba Documentos.

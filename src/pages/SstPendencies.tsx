@@ -2,7 +2,7 @@
 // Fonte única: useSstOverview + collectPendencies (mesma lógica do painel resumido).
 // Filtros: categoria de pendência, NR, busca por trabalhador; paginação client-side.
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,12 +27,14 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Search, Loader2, ExternalLink, ArrowLeft, Upload, FileSpreadsheet, AlertTriangle, FlaskConical } from "lucide-react";
+import { Search, Loader2, ExternalLink, Upload, FileSpreadsheet, AlertTriangle, FlaskConical } from "lucide-react";
 import { TablePagination } from "@/components/TablePagination";
 import { SstCertificateDrawer, type SstDrawerMode } from "@/components/workers/sst/SstCertificateDrawer";
 import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
 
 type Category = "" | "expired" | "rejected" | "d7" | "d15" | "d30" | "pending" | "no_document" | "unknown";
 
@@ -48,14 +50,14 @@ const CATEGORY_LABEL: Record<Exclude<Category, "">, string> = {
 };
 
 const RANK_META: Record<number, { label: string; className: string }> = {
-  1: { label: "Vencida", className: "bg-red-100 text-red-800 border-red-200" },
-  2: { label: "Rejeitada", className: "bg-red-100 text-red-800 border-red-200" },
-  3: { label: "Vence em ≤7d", className: "bg-amber-100 text-amber-900 border-amber-300" },
-  4: { label: "Vence em ≤15d", className: "bg-amber-100 text-amber-800 border-amber-200" },
-  5: { label: "Vence em ≤30d", className: "bg-amber-50 text-amber-800 border-amber-200" },
-  6: { label: "Doc. pendente", className: "bg-blue-50 text-blue-800 border-blue-200" },
-  7: { label: "Sem comprovante", className: "bg-slate-100 text-slate-700 border-slate-200" },
-  8: { label: "Validade desconhecida", className: "bg-slate-100 text-slate-700 border-slate-200" },
+  1: { label: "Vencida", className: "border-uva/25 bg-uva/10 text-uva" },
+  2: { label: "Rejeitada", className: "border-grafite/20 bg-grafite/10 text-grafite" },
+  3: { label: "Vence em ≤7d", className: "border-pessego bg-pessego text-tinta-ocre" },
+  4: { label: "Vence em ≤15d", className: "border-pessego bg-pessego/75 text-tinta-ocre" },
+  5: { label: "Vence em ≤30d", className: "border-pessego/70 bg-pessego/45 text-tinta-ocre" },
+  6: { label: "Doc. pendente", className: "border-primary/20 bg-primary/10 text-primary" },
+  7: { label: "Sem comprovante", className: "border-lavanda bg-lavanda text-tinta-lilas" },
+  8: { label: "Validade desconhecida", className: "border-menta bg-menta text-tinta-verde" },
 };
 
 function matchesCategory(cat: Category, rank: number): boolean {
@@ -153,6 +155,7 @@ function useActiveOverridesForWorkers(
 }
 
 export default function SstPendencies() {
+  const navigate = useNavigate();
   const { hasAnyRole } = useAuth();
   const canWrite = hasAnyRole(["admin", "manager", "operator"]);
   const isAdmin = hasAnyRole(["admin", "manager"]);
@@ -281,20 +284,14 @@ export default function SstPendencies() {
 
   return (
     <TooltipProvider delayDuration={200}>
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" className="h-8 w-8">
-            <Link to="/sst"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Pendências SST</h1>
-            <p className="text-sm text-muted-foreground">
-              Uma linha por trabalhador — cada NR aparece como um chip com ação individual.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-6">
+      <PageHeader
+        title="Pendências SST"
+        description="Uma linha por trabalhador, com cada NR e sua ação individual no mesmo contexto."
+        onBack={() => navigate("/sst")}
+        backLabel="Voltar ao Controle SST"
+        actions={<>
+
           <Badge variant="outline">
             {uniqueWorkerIds.length} trabalhador{uniqueWorkerIds.length !== 1 ? "es" : ""}
           </Badge>
@@ -314,19 +311,19 @@ export default function SstPendencies() {
               : <FileSpreadsheet className="h-4 w-4" />}
             Exportar planilha
           </Button>
-        </div>
-      </div>
+        </>}
+      />
 
       {(orphans.length > 0 || partitioned.test.length > 0 || isAdmin) && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {orphans.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-amber-900">
+            <span className="inline-flex items-center gap-1 rounded-full border border-pessego bg-pessego/50 px-2.5 py-1 text-tinta-ocre">
               <AlertTriangle className="h-3 w-3" />
               {orphans.length} órfão{orphans.length === 1 ? "" : "s"} / legado{orphans.length === 1 ? "" : "s"} — auditoria via exportação
             </span>
           )}
           {partitioned.test.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-slate-700">
+            <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-muted px-2.5 py-1 text-grafite">
               <FlaskConical className="h-3 w-3" />
               {partitioned.test.length} dado{partitioned.test.length === 1 ? "" : "s"} de teste detectado{partitioned.test.length === 1 ? "" : "s"}
             </span>
@@ -346,6 +343,7 @@ export default function SstPendencies() {
         </div>
       )}
 
+      <FilterPanel>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(CATEGORY_LABEL) as Array<Exclude<Category, "">>).map((k) => {
           const active = category === k;
@@ -381,6 +379,7 @@ export default function SstPendencies() {
           </SelectContent>
         </Select>
       </div>
+      </FilterPanel>
 
       {overview.isLoading && (
         <div className="flex justify-center py-10 text-muted-foreground">
@@ -449,14 +448,14 @@ export default function SstPendencies() {
                           : false;
                         return (
                           <div key={q.id}
-                            className="rounded-md border bg-card p-2 min-w-[220px] flex flex-col gap-1">
+                            className="flex min-w-[220px] flex-col gap-1.5 rounded-lg border border-hairline bg-background/70 p-3">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <Badge variant="outline" className="text-[10px]">{q.nr_code}</Badge>
                               <span className={`text-[10px] px-1.5 py-0.5 rounded border ${meta.className}`}>
                                 {meta.label}
                               </span>
                               {hasOverride && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded border bg-purple-50 text-purple-800 border-purple-200">
+                                <span className="rounded border border-lavanda bg-lavanda px-1.5 py-0.5 text-[10px] text-tinta-lilas">
                                   Override
                                 </span>
                               )}

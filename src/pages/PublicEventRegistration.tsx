@@ -16,6 +16,7 @@ import { eventFormTitle, tokenFromRef } from "@/lib/event-form-link";
 import { CnpjLookup } from "@/components/workers/CnpjLookup";
 import { registryForCnpj, type CompanyRegistry } from "@/lib/cnpj-lookup";
 import { isFullName, isValidPixKey } from "@/lib/registration-rules";
+import logoAsset from "@/assets/brand/dpfreela-logo.svg.asset.json";
 
 const URL_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-event-registration`;
 const ANON = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -135,8 +136,8 @@ export default function PublicEventRegistration() {
     const prefix = `${owner}_`;
     const title = owner === "pf" ? "Conta ou chave Pix de pessoa física" : "Conta ou chave Pix do CNPJ";
     return (
-      <div className="space-y-4 rounded-lg border border-border p-4">
-        <h3 className="text-sm font-semibold">{title} *</h3>
+      <div className={`space-y-4 rounded-lg border p-4 ${owner === "pf" ? "border-lavanda bg-lavanda/20" : "border-pessego bg-pessego/20"}`}>
+        <h3 className="font-heading text-sm font-semibold text-grafite">{title} *</h3>
         <RadioGroup value={values[methodKey]} onValueChange={(v) => setV(methodKey, v)} className="flex gap-6">
           <div className="flex items-center gap-2"><RadioGroupItem value="pix" id={`${owner}-pix`} /><Label htmlFor={`${owner}-pix`} className="font-normal">Chave Pix</Label></div>
           <div className="flex items-center gap-2"><RadioGroupItem value="bank_account" id={`${owner}-bank`} /><Label htmlFor={`${owner}-bank`} className="font-normal">Conta bancária</Label></div>
@@ -173,11 +174,14 @@ export default function PublicEventRegistration() {
   const period = event?.start_date ? `${fmt(event.start_date)}${event.end_date && event.end_date !== event.start_date ? ` a ${fmt(event.end_date)}` : ""}` : "";
 
   return (
-    <div className="min-h-screen bg-muted/30 flex items-start justify-center p-4 sm:py-10">
-      <Card className="w-full max-w-2xl">
-        <CardHeader className="space-y-2">
-          <p className="text-xs font-semibold tracking-wide text-primary">DPfreela · Ficha de cadastro</p>
-          <CardTitle className="text-xl">{event?.name ?? "Cadastro para o evento"}</CardTitle>
+    <div className="flex min-h-screen items-start justify-center bg-background p-3 sm:p-8">
+      <Card className="w-full max-w-3xl overflow-hidden shadow-raised">
+        <CardHeader className="space-y-3 border-b border-hairline bg-lavanda/20 p-5 sm:p-7">
+          <div className="flex items-center gap-3 border-b border-hairline pb-4">
+            <img src={logoAsset.url} alt="DPfreela" className="h-8 w-auto" />
+            <span className="text-sm font-medium text-uva">Ficha de cadastro</span>
+          </div>
+          <CardTitle className="text-2xl leading-tight sm:text-3xl">{event?.name ?? "Cadastro para o evento"}</CardTitle>
           {(period || place) && <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">{period && <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" />{period}</span>}{place && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{place}</span>}</div>}
           <CardDescription>Preencha todos os dados com atenção. Ao final, anexe uma cópia legível do RG digital ou CNH e sua foto. As informações serão utilizadas para cadastro/admissão no sistema/eSocial. A equipe vai conferir antes de confirmar.</CardDescription>
         </CardHeader>
@@ -193,7 +197,7 @@ export default function PublicEventRegistration() {
                 <legend className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border w-full pb-1"><ShieldCheck className="h-4 w-4" />NRs válidas</legend>
                 <p className="text-sm text-muted-foreground">Marque todas as NRs que você possui válidas no momento. A equipe conferirá os certificados depois.</p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {nrOptions.map((nr) => <div key={nr.code} className="flex items-start gap-2 rounded-md border border-border p-3"><Checkbox id={`nr-${nr.code}`} disabled={nrNone} checked={nrCodes.includes(nr.code)} onCheckedChange={(checked) => setNrCodes((current) => checked ? [...current, nr.code] : current.filter((code) => code !== nr.code))} /><Label htmlFor={`nr-${nr.code}`} className="font-normal leading-5">{nr.name}</Label></div>)}
+                  {nrOptions.map((nr) => <div key={nr.code} className="flex items-start gap-2 rounded-lg border border-hairline bg-background/60 p-3"><Checkbox id={`nr-${nr.code}`} disabled={nrNone} checked={nrCodes.includes(nr.code)} onCheckedChange={(checked) => setNrCodes((current) => checked ? [...current, nr.code] : current.filter((code) => code !== nr.code))} /><Label htmlFor={`nr-${nr.code}`} className="font-normal leading-5">{nr.name}</Label></div>)}
                 </div>
                 <div className="space-y-1.5"><Label htmlFor="nr_other">Outra NR válida, se não estiver na lista</Label><Input id="nr_other" disabled={nrNone} maxLength={120} value={nrOther} onChange={(e) => setNrOther(e.target.value)} /></div>
                 <div className="flex items-center gap-2"><Checkbox id="nr_none" checked={nrNone} onCheckedChange={(checked) => { setNrNone(!!checked); if (checked) { setNrCodes([]); setNrOther(""); } }} /><Label htmlFor="nr_none" className="font-normal">Não possuo NR válida no momento</Label></div>
@@ -203,7 +207,7 @@ export default function PublicEventRegistration() {
                 <legend className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border w-full pb-1"><Landmark className="h-4 w-4" />Dados para pagamento</legend>
                 <Alert><AlertTitle>Como fazemos os pagamentos</AlertTitle><AlertDescription className="space-y-2"><p>Toda contratação CLT será paga em conta de pessoa física de titularidade do empregado.</p><p>Serviços prestados com contrato de prestação de serviço serão remunerados via CNPJ, usando a conta ou chave Pix do CNPJ.</p></AlertDescription></Alert>
                 {renderPaymentMethod("pf")}
-                <div className="space-y-3 rounded-lg border border-border p-4">
+                <div className="space-y-3 rounded-lg border border-hairline bg-muted/20 p-4">
                   <Label>Possui CNPJ? *</Label>
                   <RadioGroup value={values.has_cnpj ?? ""} onValueChange={(v) => setV("has_cnpj", v)} className="flex flex-col gap-2 sm:flex-row sm:gap-6">
                     <div className="flex items-center gap-2"><RadioGroupItem value="Sim" id="has-cnpj-yes" /><Label htmlFor="has-cnpj-yes" className="font-normal">Sim, possuo CNPJ</Label></div>

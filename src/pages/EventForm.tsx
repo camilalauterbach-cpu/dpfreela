@@ -14,7 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 const STATES = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
@@ -178,19 +179,17 @@ export default function EventForm() {
   }
 
   return (
-    <div className="space-y-4 max-w-3xl">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/events")}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-2xl font-semibold text-foreground">
-          {isEdit ? "Editar evento" : "Novo evento"}
-        </h1>
-      </div>
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        title={isEdit ? "Editar evento" : "Novo evento"}
+        description="Informações da produção, período, local e exigências para a equipe alocada."
+        onBack={() => navigate("/events")}
+        backLabel="Voltar aos eventos"
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Card>
-          <CardHeader><CardTitle className="text-base">Dados do evento</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Dados do evento</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="name">Nome do evento *</Label>
@@ -228,8 +227,8 @@ export default function EventForm() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle className="text-base">Período e local</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Período e local</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="start_date">Data início</Label>
@@ -261,8 +260,8 @@ export default function EventForm() {
         </Card>
 
         {/* Exigências para trabalhadores alocados */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Exigências para trabalhadores alocados</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Exigências para trabalhadores alocados</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3">
               <Switch
@@ -310,14 +309,14 @@ export default function EventForm() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Observações</CardTitle></CardHeader>
           <CardContent>
             <Textarea id="notes" value={form.notes} onChange={set("notes")} maxLength={2000} rows={3} />
           </CardContent>
         </Card>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-hairline pt-5">
           <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
             {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {mutation.isPending

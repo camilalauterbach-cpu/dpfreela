@@ -26,8 +26,8 @@
 - [x] Proteger contagens de uso de documentos e validar autorização.
 - [x] Validar previews/downloads e testes automatizados; atualizar os seis achados correspondentes.
 - Verificação: 20 novos testes passaram, incluindo 6 integrações PostgreSQL reais; suíte geral 320 aprovados e 46 ignorados sem flags, seguida das 39 integrações de aprovação e 6 de segurança executadas separadamente (365 aprovados únicos, 1 ignorado preexistente). Comprovante baixado e comparado byte a byte, documento do evento exibido em URL local, nenhum link assinado emitido. Mesma sessão após revogação: contagens 403 e ambos os arquivos recusados. Preview do vínculo usa o mesmo fluxo autenticado testado; fixture de alocação não exibiu arquivo devido à configuração de requisitos, portanto sua conferência específica de tela não foi concluída. Todos os registros/arquivos fictícios e papel temporário removidos. Mudanças de tela ainda não publicadas neste atendimento.
-- [ ] Restringir aprovação de documentos por operadores: aguarda confirmação por alterar permissões operacionais.
-- [ ] Restringir marcação de pagamento por operadores: aguarda confirmação por alterar permissões operacionais.
+- [x] Restringir aprovação de documentos por operadores: autorização recebida e proteção aplicada.
+- [x] Restringir marcação de pagamento por operadores: autorização recebida e proteção aplicada.
 
 ## Publicação autorizada e aprovação PF/PJ no domínio
 - [x] Aplicar a correção incremental autorizada e implantar as duas funções de cadastro.
@@ -122,5 +122,7 @@
 
 ## People Premium Signature (plano aprovado)
 - [x] Fundação (sombras, bordas finas, foco, navegação, cabeçalho) e Dashboard
-- [ ] Pessoas: lista, ficha, Cadastros pendentes — aguarda avaliação da usuária
-- [ ] Operação, Conformidade, demais telas e formulários, auditoria final
+- [x] Pessoas: aplicar o acabamento à lista, ficha e Cadastros pendentes, preservando fotos, apelidos e o raio-x unificado.
+- [x] Operação: aplicar o acabamento a eventos, vínculos e seus detalhes, sem alterar ações ou exportações.
+- [x] Conformidade e formulários: aplicar o acabamento a SST, Qualificações, cadastros internos e formulário público.
+- [x] Auditoria final: 26 capturas em desktop e celular sem erros ou rolagem lateral; formulário público conferido com resposta simulada e 37 campos; CSV e PDF de vínculos baixados; 44 testes aprovados. Alterações somente na prévia, sem publicação.

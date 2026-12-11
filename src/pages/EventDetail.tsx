@@ -22,10 +22,11 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusVariant = (s: string) => {
-  if (s === "confirmed" || s === "in_progress") return "default" as const;
-  if (s === "completed") return "secondary" as const;
+  if (s === "confirmed") return "default" as const;
+  if (s === "in_progress") return "warning" as const;
+  if (s === "completed") return "success" as const;
   if (s === "cancelled") return "destructive" as const;
-  return "outline" as const;
+  return "info" as const;
 };
 
 export default function EventDetail() {
@@ -50,7 +51,7 @@ export default function EventDetail() {
   const info = (label: string, value: string | null | undefined) => (
     <div className="space-y-0.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm">{value || "—"}</p>
+      <p className="break-words text-sm font-medium text-grafite">{value || "—"}</p>
     </div>
   );
 
@@ -58,15 +59,15 @@ export default function EventDetail() {
   const companyTrade = (event.companies as any)?.trade_name;
 
   return (
-    <div className="space-y-4 max-w-3xl">
-      <div className="flex items-start justify-between gap-2">
+    <div className="max-w-5xl space-y-6">
+      <div className="flex flex-col gap-4 rounded-xl border border-hairline border-l-2 border-l-uva bg-card p-4 shadow-card sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div className="flex items-start gap-2 min-w-0">
-          <Button variant="ghost" size="icon" className="shrink-0 mt-0.5" onClick={() => navigate("/events")}>
+          <Button variant="ghost" size="icon" className="mt-0.5 shrink-0" aria-label="Voltar aos eventos" onClick={() => navigate("/events")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-semibold text-foreground break-words">{event.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold leading-tight text-grafite sm:text-3xl">{event.name}</h1>
               <Badge variant={statusVariant(event.status)}>{statusLabels[event.status] || event.status}</Badge>
             </div>
             {companyName && <p className="text-xs sm:text-sm text-muted-foreground truncate">{companyName}</p>}
@@ -77,7 +78,7 @@ export default function EventDetail() {
             <Button size="sm" variant="outline" onClick={() => navigate(`/events/${id}/edit`)}>
               <Pencil className="mr-1 h-3 w-3" /> <span className="hidden sm:inline">Editar</span>
             </Button>
-            <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setShowDeleteDialog(true)}>
+            <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label="Excluir evento" onClick={() => setShowDeleteDialog(true)}>
               <Trash2 className="h-3 w-3" />
             </Button>
           </div>
@@ -102,8 +103,8 @@ export default function EventDetail() {
         </TabsList>
 
         <TabsContent value="dados" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Dados do evento</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Dados do evento</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               {info("Nome", event.name)}
               {info("Empresa", companyName ? `${companyName}${companyTrade ? ` (${companyTrade})` : ""}` : null)}
@@ -112,8 +113,8 @@ export default function EventDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Período e local</CardTitle></CardHeader>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Período e local</CardTitle></CardHeader>
             <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               {info("Data início", event.start_date ? new Date(event.start_date + "T12:00:00").toLocaleDateString("pt-BR") : null)}
               {info("Data fim", event.end_date ? new Date(event.end_date + "T12:00:00").toLocaleDateString("pt-BR") : null)}
@@ -128,8 +129,8 @@ export default function EventDetail() {
             const hasRequirements = ev.requires_epi_form || ev.requires_service_order || (ev.required_nrs && ev.required_nrs.length > 0) || ev.required_nrs_other;
             if (!hasRequirements) return null;
             return (
-              <Card>
-                <CardHeader><CardTitle className="text-base">Exigências para trabalhadores alocados</CardTitle></CardHeader>
+              <Card className="overflow-hidden">
+                <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Exigências para trabalhadores alocados</CardTitle></CardHeader>
                 <CardContent className="space-y-2">
                   {ev.requires_epi_form && <p className="text-sm">✅ Exige ficha de entrega de EPI</p>}
                   {ev.requires_service_order && <p className="text-sm">✅ Exige ordem de serviço</p>}
@@ -155,8 +156,8 @@ export default function EventDetail() {
           })()}
 
           {event.notes && (
-            <Card>
-              <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Observações</CardTitle></CardHeader>
               <CardContent>
                 <p className="text-sm whitespace-pre-wrap">{event.notes}</p>
               </CardContent>

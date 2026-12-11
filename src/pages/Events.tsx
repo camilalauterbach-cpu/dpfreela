@@ -8,22 +8,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { TablePagination } from "@/components/TablePagination";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
 import { Search, Plus, Loader2, Filter, X } from "lucide-react";
 
 const statusLabels: Record<string, string> = {
   planned: "Planejado",
   active: "Ativo",
   confirmed: "Confirmado",
+  in_progress: "Em andamento",
   completed: "Concluído",
   cancelled: "Cancelado",
 };
 
 const statusVariant = (s: string) => {
-  if (s === "active") return "default" as const;
-  if (s === "confirmed") return "default" as const;
-  if (s === "completed") return "secondary" as const;
+  if (s === "active" || s === "confirmed") return "default" as const;
+  if (s === "completed") return "success" as const;
   if (s === "cancelled") return "destructive" as const;
-  return "outline" as const;
+  if (s === "planned") return "info" as const;
+  return "warning" as const;
 };
 
 export default function Events() {
@@ -54,10 +57,11 @@ export default function Events() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-foreground">Eventos</h1>
-        <div className="flex items-center gap-2">
+    <div className="space-y-6">
+      <PageHeader
+        title="Eventos"
+        description="Planejamento, período, local e situação de cada produção em uma leitura operacional."
+        actions={<>
           <Button
             variant={showFilters ? "secondary" : "outline"}
             size="sm"
@@ -66,7 +70,7 @@ export default function Events() {
           >
             <Filter className="mr-1 h-4 w-4" /> Filtros
             {hasActiveFilters && (
-              <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[10px] text-primary-foreground flex items-center justify-center">
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
                 {[dateFrom, dateTo, city].filter(Boolean).length}
               </span>
             )}
@@ -76,10 +80,11 @@ export default function Events() {
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>
           )}
-        </div>
-      </div>
+        </>}
+      />
 
-      <div className="flex flex-col sm:flex-row gap-2">
+      <FilterPanel>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -135,6 +140,7 @@ export default function Events() {
           )}
         </div>
       )}
+      </FilterPanel>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
@@ -146,7 +152,7 @@ export default function Events() {
         </p>
       ) : (
         <>
-          <div className="rounded-md border overflow-x-auto">
+          <div className="overflow-hidden rounded-xl border border-hairline bg-card shadow-card">
             <Table>
               <TableHeader>
                 <TableRow>
