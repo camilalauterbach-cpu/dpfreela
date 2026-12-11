@@ -69,13 +69,13 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarContent>
         {!collapsed && (
-          <div className="px-3 pt-3 pb-1">
+          <div className="px-4 pt-5 pb-3 border-b border-sidebar-border mb-1">
             <img src={logoAsset.url} alt="DPFreela" className="h-9 w-auto" />
           </div>
         )}
         <SidebarGroup>
           {!collapsed && (
-            <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wider">
+            <SidebarGroupLabel className="text-[11px] font-medium text-muted-foreground">
               Menu principal
             </SidebarGroupLabel>
           )}
@@ -84,7 +84,7 @@ export function AppSidebar() {
               {mainItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                    <NavLink to={item.url} end={item.url === "/"} className="hover:bg-sidebar-accent/50" onClick={(e) => handleNavClick(e, item.url)}>
+                    <NavLink to={item.url} end={item.url === "/"} className="relative rounded-md text-[13.5px] transition-colors hover:bg-sidebar-accent/60 data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-uva data-[active=true]:before:absolute data-[active=true]:before:left-0 data-[active=true]:before:top-1.5 data-[active=true]:before:bottom-1.5 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-full data-[active=true]:before:bg-uva" onClick={(e) => handleNavClick(e, item.url)}>
                       <item.icon className="h-4 w-4" />
                       {!collapsed && <span>{item.title}</span>}
                       {item.url === "/sst" && sstBadge > 0 && !collapsed && (
@@ -105,7 +105,7 @@ export function AppSidebar() {
             {!collapsed && (
               <>
                 <Separator className="my-1" />
-                <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wider">
+                <SidebarGroupLabel className="text-[11px] font-medium text-muted-foreground">
                   Administração
                 </SidebarGroupLabel>
               </>
@@ -115,7 +115,7 @@ export function AppSidebar() {
                 {adminItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                      <NavLink to={item.url} className="hover:bg-sidebar-accent/50" onClick={(e) => handleNavClick(e, item.url)}>
+                      <NavLink to={item.url} className="relative rounded-md text-[13.5px] transition-colors hover:bg-sidebar-accent/60 data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-uva data-[active=true]:before:absolute data-[active=true]:before:left-0 data-[active=true]:before:top-1.5 data-[active=true]:before:bottom-1.5 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-full data-[active=true]:before:bg-uva" onClick={(e) => handleNavClick(e, item.url)}>
                         <item.icon className="h-4 w-4" />
                         {!collapsed && <span>{item.title}</span>}
                       </NavLink>

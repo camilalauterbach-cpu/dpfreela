@@ -19,6 +19,7 @@ export default {
       },
       colors: {
         grafite: "hsl(var(--grafite))",
+        hairline: "hsl(var(--hairline))",
         uva: "hsl(var(--uva))",
         lavanda: "hsl(var(--lavanda))",
         menta: "hsl(var(--menta))",
@@ -69,6 +70,10 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        raised: "var(--shadow-raised)",
       },
       borderRadius: {
         lg: "var(--radius)",

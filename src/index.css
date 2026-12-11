@@ -49,9 +49,9 @@ All colors MUST be HSL.
     --sidebar-foreground: 223 26% 21%;
     --sidebar-primary: 281 21% 36%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 256 71% 94%;
-    --sidebar-accent-foreground: 281 21% 36%;
-    --sidebar-border: 233 15% 88%;
+    --sidebar-accent: 256 60% 96%;
+    --sidebar-accent-foreground: 281 21% 30%;
+    --sidebar-border: 233 18% 91%;
     --sidebar-ring: 223 59% 49%;
 
     --grafite: 223 26% 21%;
@@ -62,6 +62,10 @@ All colors MUST be HSL.
     --tinta-lilas: 264 28% 45%;
     --tinta-verde: 163 32% 28%;
     --tinta-ocre: 29 57% 34%;
+
+    --shadow-card: 0 1px 2px hsl(223 26% 21% / 0.04), 0 6px 18px -10px hsl(223 26% 21% / 0.12);
+    --shadow-raised: 0 2px 4px hsl(223 26% 21% / 0.05), 0 18px 36px -18px hsl(281 21% 36% / 0.28);
+    --hairline: 233 18% 91%;
   }
 
   .dark {
@@ -114,5 +118,27 @@ All colors MUST be HSL.
   }
   h1, h2, h3, h4 {
     @apply font-heading tracking-tight;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+  ::selection {
+    background: hsl(var(--lavanda));
+    color: hsl(var(--uva));
+  }
+  h1 {
+    letter-spacing: -0.022em;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

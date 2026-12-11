@@ -25,7 +25,7 @@ export function AppLayout() {
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-12 flex items-center justify-between border-b px-4 bg-card sm:bg-background">
+          <header className="sticky top-0 z-20 h-14 flex items-center justify-between border-b border-hairline px-4 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="sm:hidden h-9 w-auto px-2 gap-1.5 ">
                 <span className="text-sm font-medium">Menu</span>
@@ -35,17 +35,17 @@ export function AppLayout() {
             </div>
             <div className="flex items-center gap-2">
               {primaryRole && (
-                <Badge variant="secondary" className="text-xs">
+                <Badge variant="secondary" className="rounded-full border border-lavanda bg-lavanda/60 px-2.5 text-xs font-medium text-uva">
                   {roleLabels[primaryRole] || primaryRole}
                 </Badge>
               )}
             </div>
           </header>
-          <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-auto">
+          <main className="flex-1 overflow-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
             {/* Keying the boundary on pathname lets the user recover by
                 navigating to another page after a component crash. */}
             <ErrorBoundary resetKey={location.pathname} onNavigateHome={() => navigate("/")}>
-              <Outlet />
+              <div className="mx-auto w-full max-w-[1320px]"><Outlet /></div>
               <SstExpiryAlert />
             </ErrorBoundary>
           </main>

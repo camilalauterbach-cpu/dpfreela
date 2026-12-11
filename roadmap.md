@@ -119,3 +119,8 @@
 ## Apelido em vermelho nas listas — publicação
 - [x] Levar o apelido vermelho das fichas para as listas de trabalhadores e de alocados nos vínculos.
 - [x] Publicar no dpfreela.com e conferir as miniaturas redondas e o apelido em vermelho no site.
+
+## People Premium Signature (plano aprovado)
+- [x] Fundação (sombras, bordas finas, foco, navegação, cabeçalho) e Dashboard
+- [ ] Pessoas: lista, ficha, Cadastros pendentes — aguarda avaliação da usuária
+- [ ] Operação, Conformidade, demais telas e formulários, auditoria final

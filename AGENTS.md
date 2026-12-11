@@ -26,3 +26,4 @@
 - Worker list avatars batch photo metadata for displayed workers and download private images only near the viewport, revoking object URLs on unmount. Why: recognition without per-row metadata requests or public file links.
 - Worker contact validation is shared by the manual form and regression tests; field completeness flags missing contact data without rewriting legacy records. Why: consistent required-field feedback while preserving existing registrations.
 - Visual identity People Premium: colors only via HSL tokens (grafite, uva, lavanda, menta, pessego, primary azul) in index.css; Plus Jakarta Sans headings / Inter body via @fontsource; logo and icons from CDN asset pointers in src/assets. Why: approved direction, restyle without touching logic.
+- People Premium Signature: cards use `shadow-card`/`shadow-raised` and `border-hairline` tokens; status color accents are thin bars/edges, never heavy fills. Why: subtle, consistent luxury finish across screens.
