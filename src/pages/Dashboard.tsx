@@ -1,3 +1,13 @@
+import equipeIcon from "@/assets/icons/equipe.svg.asset.json";
+import empresasIcon from "@/assets/icons/empresas-cadastradas.svg.asset.json";
+import segurancaIcon from "@/assets/icons/seguranca.svg.asset.json";
+import producaoIcon from "@/assets/icons/producao-tecnica.svg.asset.json";
+import vencidasIcon from "@/assets/icons/vencidas.svg.asset.json";
+import proximasIcon from "@/assets/icons/proximas-do-vencimento.svg.asset.json";
+import pendentesIcon from "@/assets/icons/documentos-pendentes.svg.asset.json";
+import rejeitadasIcon from "@/assets/icons/rejeitadas.svg.asset.json";
+import semComprovanteIcon from "@/assets/icons/sem-comprovante.svg.asset.json";
+import validadeIcon from "@/assets/icons/validade-nao-informada.svg.asset.json";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { overlapsPeriod, countByStatus, presetPeriod, type Period } from "@/lib/dashboard-period";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -60,17 +70,17 @@ export default function Dashboard() {
   const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 
   const totals = [
-    { key: "workers", label: "Trabalhadores cadastrados", value: counts?.workers, icon: Users, href: "/workers", color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-950/30" },
-    { key: "companies", label: "Empresas cadastradas", value: counts?.companies, icon: Building2, href: "/companies", color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-950/30" },
+    { key: "workers", label: "Trabalhadores cadastrados", value: counts?.workers, icon: Users, img: equipeIcon.url, href: "/workers", cta: "Consultar trabalhadores", edge: "border-t-lavanda", ink: "text-tinta-lilas" },
+    { key: "companies", label: "Empresas cadastradas", value: counts?.companies, icon: Building2, img: empresasIcon.url, href: "/companies", cta: "Consultar empresas", edge: "border-t-menta", ink: "text-tinta-verde" },
   ];
   const breakdowns = [
-    { key: "links", title: "Vínculos", icon: Link2, href: "/links", total: sum(lkByStatus), rows: [
+    { key: "links", title: "Vínculos", icon: Link2, img: equipeIcon.url, edge: "border-t-lavanda", bar: ["bg-uva","bg-tinta-lilas","bg-primary","bg-muted-foreground/40"], href: "/links", total: sum(lkByStatus), rows: [
       { label: "Ativos", value: lkByStatus.active ?? 0, status: "active" },
       { label: "Concluídos", value: lkByStatus.completed ?? 0, status: "completed" },
       { label: "Encerrados", value: lkByStatus.terminated ?? 0, status: "terminated" },
       { label: "Rascunho / suspensos / cancelados", value: (lkByStatus.draft ?? 0) + (lkByStatus.suspended ?? 0) + (lkByStatus.cancelled ?? 0), status: "" },
     ] },
-    { key: "events", title: "Eventos", icon: Calendar, href: "/events", total: sum(evByStatus), rows: [
+    { key: "events", title: "Eventos", icon: Calendar, img: producaoIcon.url, edge: "border-t-pessego", bar: ["bg-tinta-ocre/50","bg-primary","bg-tinta-ocre","bg-tinta-verde","bg-muted-foreground/40"], href: "/events", total: sum(evByStatus), rows: [
       { label: "Planejados", value: (evByStatus.planned ?? 0) + (evByStatus.active ?? 0), status: "planned" },
       { label: "Confirmados", value: evByStatus.confirmed ?? 0, status: "confirmed" },
       { label: "Em andamento", value: evByStatus.in_progress ?? 0, status: "in_progress" },
@@ -83,13 +93,13 @@ export default function Dashboard() {
     : period.from ? `desde ${period.from.split("-").reverse().join("/")}` : period.to ? `até ${period.to.split("-").reverse().join("/")}` : "todo o período";
 
   const sst = useSstAlertCounts();
-  const sstRows: Array<{ label: string; value: number; href: string; tone: string }> = [
-    { label: "Vencidas", value: (sst.data?.expiredOk ?? 0) + (sst.data?.expiredPending ?? 0), href: "/sst?expiration=expired", tone: "text-red-700" },
-    { label: "Próximas do vencimento (30d)", value: (sst.data?.expiringSoonOk ?? 0) + (sst.data?.expiringSoonPending ?? 0), href: "/sst?expiration=expiring_soon", tone: "text-amber-700" },
-    { label: "Documentos pendentes", value: sst.data?.pending ?? 0, href: "/sst?doc=pending", tone: "text-amber-700" },
-    { label: "Rejeitadas", value: sst.data?.rejected ?? 0, href: "/sst?doc=rejected", tone: "text-red-700" },
-    { label: "Sem comprovante", value: sst.data?.noDocument ?? 0, href: "/sst?doc=no_document", tone: "text-slate-700" },
-    { label: "Validade não informada", value: sst.data?.unknownValidity ?? 0, href: "/sst?validity=unknown", tone: "text-slate-700" },
+  const sstRows: Array<{ label: string; img: string; edge: string; value: number; href: string; tone: string }> = [
+    { label: "Vencidas", img: vencidasIcon.url, edge: "border-l-destructive", value: (sst.data?.expiredOk ?? 0) + (sst.data?.expiredPending ?? 0), href: "/sst?expiration=expired", tone: "text-red-700" },
+    { label: "Próximas do vencimento (30d)", img: proximasIcon.url, edge: "border-l-tinta-ocre", value: (sst.data?.expiringSoonOk ?? 0) + (sst.data?.expiringSoonPending ?? 0), href: "/sst?expiration=expiring_soon", tone: "text-amber-700" },
+    { label: "Documentos pendentes", img: pendentesIcon.url, edge: "border-l-primary", value: sst.data?.pending ?? 0, href: "/sst?doc=pending", tone: "text-amber-700" },
+    { label: "Rejeitadas", img: rejeitadasIcon.url, edge: "border-l-uva", value: sst.data?.rejected ?? 0, href: "/sst?doc=rejected", tone: "text-red-700" },
+    { label: "Sem comprovante", img: semComprovanteIcon.url, edge: "border-l-tinta-verde", value: sst.data?.noDocument ?? 0, href: "/sst?doc=no_document", tone: "text-slate-700" },
+    { label: "Validade não informada", img: validadeIcon.url, edge: "border-l-muted-foreground", value: sst.data?.unknownValidity ?? 0, href: "/sst?validity=unknown", tone: "text-slate-700" },
   ];
 
   return (
@@ -105,7 +115,7 @@ export default function Dashboard() {
         </div>
       )}
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Dashboard</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Dashboard</h1>
         <p className="text-sm text-muted-foreground">Visão geral do sistema</p>
       </div>
       {isError && (
@@ -129,22 +139,19 @@ export default function Dashboard() {
         {totals.map((card) => (
           <Card
             key={card.key}
-            className="cursor-pointer transition-all duration-200 hover:shadow-md hover:border-primary/30"
+            className={`cursor-pointer border-t-4 ${card.edge} transition-all duration-200 hover:shadow-md`}
             onClick={() => navigate(card.href)}
           >
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{card.label}</CardTitle>
-              <div className={`p-1.5 rounded-lg ${card.bg}`}>
-                <card.icon className={`h-4 w-4 ${card.color}`} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? <Skeleton className="h-8 w-16" /> : isError ? (
-                <p className="text-2xl font-bold text-muted-foreground">—</p>
+            <CardContent className="flex h-full flex-col items-center gap-2 p-4 text-center sm:p-6">
+              <img src={card.img} alt="" className="h-10 w-10 sm:h-12 sm:w-12" />
+              {isLoading ? <Skeleton className="h-9 w-16" /> : isError ? (
+                <p className="font-heading text-3xl font-bold text-muted-foreground">—</p>
               ) : (
-                <p className="text-2xl font-bold">{card.value ?? 0}</p>
+                <p className={`font-heading text-3xl sm:text-4xl font-extrabold ${card.ink}`}>{card.value ?? 0}</p>
               )}
+              <p className="text-sm font-medium text-foreground">{card.label}</p>
               <p className="text-xs text-muted-foreground">Total no banco de dados</p>
+              <span className="mt-auto pt-1 text-sm font-semibold text-primary">{card.cta} →</span>
             </CardContent>
           </Card>
         ))}
@@ -155,7 +162,7 @@ export default function Dashboard() {
           <div className="space-y-1">
             <Label htmlFor="dash-period">Período de eventos e vínculos</Label>
             <Select value={preset} onValueChange={(v) => setParam({ periodo: v === "tudo" ? "" : v })}>
-              <SelectTrigger id="dash-period" className="sm:w-52"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="dash-period" className={`sm:w-52 ${preset === "tudo" ? "border-primary bg-primary text-primary-foreground font-semibold" : ""}`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="tudo">Todo o período</SelectItem>
                 <SelectItem value="mes">Este mês</SelectItem>
@@ -183,22 +190,29 @@ export default function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {breakdowns.map((b) => (
-          <Card key={b.key} data-testid={`dash-${b.key}`}>
+          <Card key={b.key} data-testid={`dash-${b.key}`} className={`border-t-4 ${b.edge}`}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <b.icon className="h-4 w-4" /> {b.title} no período
+                <img src={b.img} alt="" className="h-6 w-6" /> {b.title} no período
               </CardTitle>
               <Button size="sm" variant="ghost" onClick={() => navigate(b.href)}>Abrir {b.title}</Button>
             </CardHeader>
             <CardContent>
               {isLoading ? <Skeleton className="h-24 w-full" /> : (
                 <>
-                  <p className="mb-3 text-2xl font-bold">{b.total} <span className="text-sm font-normal text-muted-foreground">no total</span></p>
+                  <p className="mb-3 font-heading text-3xl font-extrabold">{b.total} <span className="font-sans text-sm font-normal text-muted-foreground">no total</span></p>
+                  {b.total > 0 && (
+                    <div className="mb-3 flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                      {b.rows.map((r, i) => r.value > 0 && (
+                        <div key={r.label} className={b.bar[i]} style={{ width: `${(r.value / b.total) * 100}%` }} />
+                      ))}
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {b.rows.filter((r) => r.value > 0 || r.status).map((r) => (
+                    {b.rows.map((r, i) => ({ r, i })).filter(({ r }) => r.value > 0 || r.status).map(({ r, i }) => (
                       <button key={r.label} onClick={() => navigate(b.href)}
-                        className="text-left rounded-md border px-3 py-2 hover:bg-accent transition-colors">
-                        <div className="text-xs text-muted-foreground">{r.label}</div>
+                        className="text-left rounded-lg border px-3 py-2 hover:bg-accent transition-colors">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${b.bar[i]}`} />{r.label}</div>
                         <div className="text-xl font-bold">{r.value}</div>
                       </button>
                     ))}
@@ -210,10 +224,10 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <Card>
+      <Card className="border-t-4 border-t-pessego">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-amber-600" />
+            <img src={segurancaIcon.url} alt="" className="h-6 w-6" />
             SST — atenção necessária
           </CardTitle>
           <Button size="sm" variant="ghost" onClick={() => navigate("/sst")}>Abrir Controle SST</Button>
@@ -227,10 +241,13 @@ export default function Dashboard() {
                 <button
                   key={r.label}
                   onClick={() => navigate(r.href)}
-                  className="text-left rounded-md border px-3 py-2 hover:bg-accent transition-colors"
+                  className={`flex items-center justify-between gap-2 text-left rounded-lg border border-l-4 ${r.edge} px-3 py-2 hover:bg-accent transition-colors`}
                 >
-                  <div className="text-xs text-muted-foreground">{r.label}</div>
-                  <div className={`text-xl font-bold ${r.tone}`}>{r.value}</div>
+                  <div>
+                    <div className={`font-heading text-xl font-bold ${r.tone}`}>{r.value}</div>
+                    <div className="text-xs text-muted-foreground">{r.label}</div>
+                  </div>
+                  <img src={r.img} alt="" className="h-6 w-6 shrink-0" />
                 </button>
               ))}
             </div>

@@ -13,7 +13,19 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Inter", "Arial", "sans-serif"],
+        heading: ['"Plus Jakarta Sans"', "Inter", "sans-serif"],
+      },
       colors: {
+        grafite: "hsl(var(--grafite))",
+        uva: "hsl(var(--uva))",
+        lavanda: "hsl(var(--lavanda))",
+        menta: "hsl(var(--menta))",
+        pessego: "hsl(var(--pessego))",
+        "tinta-lilas": "hsl(var(--tinta-lilas))",
+        "tinta-verde": "hsl(var(--tinta-verde))",
+        "tinta-ocre": "hsl(var(--tinta-ocre))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

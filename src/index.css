@@ -1,3 +1,10 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,44 +15,53 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
+    --background: 240 23% 97%;
+    --foreground: 223 26% 21%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 223 26% 21%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 223 26% 21%;
 
-    --primary: 217 71% 45%;
+    --primary: 223 59% 49%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 214 32% 91%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 256 71% 94%;
+    --secondary-foreground: 281 21% 36%;
 
-    --muted: 214 32% 95%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 240 18% 94%;
+    --muted-foreground: 224 15% 38%;
 
-    --accent: 214 32% 95%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 256 71% 94%;
+    --accent-foreground: 281 21% 36%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 20% 88%;
-    --input: 214 20% 88%;
-    --ring: 217 71% 45%;
+    --border: 233 15% 88%;
+    --input: 233 15% 88%;
+    --ring: 223 59% 49%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
 
-    --sidebar-background: 220 33% 14%;
-    --sidebar-foreground: 214 32% 91%;
-    --sidebar-primary: 217 71% 53%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 223 26% 21%;
+    --sidebar-primary: 281 21% 36%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 26% 20%;
-    --sidebar-accent-foreground: 214 32% 91%;
-    --sidebar-border: 220 20% 22%;
-    --sidebar-ring: 217 71% 53%;
+    --sidebar-accent: 256 71% 94%;
+    --sidebar-accent-foreground: 281 21% 36%;
+    --sidebar-border: 233 15% 88%;
+    --sidebar-ring: 223 59% 49%;
+
+    --grafite: 223 26% 21%;
+    --uva: 281 21% 36%;
+    --lavanda: 256 71% 94%;
+    --menta: 153 47% 91%;
+    --pessego: 29 100% 92%;
+    --tinta-lilas: 264 28% 45%;
+    --tinta-verde: 163 32% 28%;
+    --tinta-ocre: 29 57% 34%;
   }
 
   .dark {
@@ -94,6 +110,9 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-heading tracking-tight;
   }
 }

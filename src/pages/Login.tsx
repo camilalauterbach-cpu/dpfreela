@@ -1,3 +1,4 @@
+import logoAsset from "@/assets/brand/dpfreela-logo.svg.asset.json";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -137,6 +138,7 @@ export default function Login() {
         <InstallAppBanner />
         <Card>
         <CardHeader className="text-center">
+          <img src={logoAsset.url} alt="DPFreela" className="mx-auto mb-2 h-14 w-auto" />
           <CardTitle className="text-xl">Entrar no sistema</CardTitle>
           <CardDescription>Use seu e-mail e senha para acessar</CardDescription>
         </CardHeader>

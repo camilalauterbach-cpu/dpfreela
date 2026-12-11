@@ -1,3 +1,4 @@
+import logoAsset from "@/assets/brand/dpfreela-logo.svg.asset.json";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -24,16 +25,13 @@ export function AppLayout() {
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-12 flex items-center justify-between border-b px-4 bg-[hsl(220,33%,14%)] sm:bg-background">
+          <header className="h-12 flex items-center justify-between border-b px-4 bg-card sm:bg-background">
             <div className="flex items-center gap-2">
-              <SidebarTrigger className="sm:hidden h-9 w-auto px-2 gap-1.5 text-white hover:bg-white/10 hover:text-white">
+              <SidebarTrigger className="sm:hidden h-9 w-auto px-2 gap-1.5 ">
                 <span className="text-sm font-medium">Menu</span>
               </SidebarTrigger>
               <SidebarTrigger className="hidden sm:inline-flex" />
-              <span className="sm:hidden text-sm font-bold tracking-tight">
-                <span className="text-white">DP</span>
-                <span className="text-blue-400">freela</span>
-              </span>
+              <img src={logoAsset.url} alt="DPFreela" className="sm:hidden h-7 w-auto" />
             </div>
             <div className="flex items-center gap-2">
               {primaryRole && (

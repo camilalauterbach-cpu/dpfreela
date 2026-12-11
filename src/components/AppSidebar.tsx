@@ -1,3 +1,4 @@
+import logoAsset from "@/assets/brand/dpfreela-logo.svg.asset.json";
 import { UserX } from "lucide-react";
 import { Users, Calendar, Building2, Link2, DollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, GraduationCap, ClipboardList } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
@@ -69,10 +70,7 @@ export function AppSidebar() {
       <SidebarContent>
         {!collapsed && (
           <div className="px-3 pt-3 pb-1">
-            <h2 className="text-lg font-bold tracking-tight">
-              <span className="text-white">DP</span>
-              <span className="text-blue-400">freela</span>
-            </h2>
+            <img src={logoAsset.url} alt="DPFreela" className="h-9 w-auto" />
           </div>
         )}
         <SidebarGroup>
