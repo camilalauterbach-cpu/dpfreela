@@ -74,13 +74,13 @@ export default function Dashboard() {
     { key: "companies", label: "Empresas cadastradas", value: counts?.companies, icon: Building2, img: empresasIcon.url, href: "/companies", cta: "Consultar empresas", edge: "border-t-menta", ink: "text-tinta-verde" },
   ];
   const breakdowns = [
-    { key: "links", title: "Vínculos", icon: Link2, img: equipeIcon.url, edge: "border-t-lavanda", bar: ["bg-uva","bg-tinta-lilas","bg-primary","bg-muted-foreground/40"], href: "/links", total: sum(lkByStatus), rows: [
+    { key: "links", title: "Vínculos", icon: Link2, img: equipeIcon.url, edge: "border-t-lavanda", bar: ["bg-menta","bg-lavanda","bg-pessego","bg-uva"], href: "/links", total: sum(lkByStatus), rows: [
       { label: "Ativos", value: lkByStatus.active ?? 0, status: "active" },
       { label: "Concluídos", value: lkByStatus.completed ?? 0, status: "completed" },
       { label: "Encerrados", value: lkByStatus.terminated ?? 0, status: "terminated" },
       { label: "Rascunho / suspensos / cancelados", value: (lkByStatus.draft ?? 0) + (lkByStatus.suspended ?? 0) + (lkByStatus.cancelled ?? 0), status: "" },
     ] },
-    { key: "events", title: "Eventos", icon: Calendar, img: producaoIcon.url, edge: "border-t-pessego", bar: ["bg-tinta-ocre/50","bg-primary","bg-tinta-ocre","bg-tinta-verde","bg-muted-foreground/40"], href: "/events", total: sum(evByStatus), rows: [
+    { key: "events", title: "Eventos", icon: Calendar, img: producaoIcon.url, edge: "border-t-pessego", bar: ["bg-lavanda","bg-primary","bg-pessego","bg-menta","bg-grafite"], href: "/events", total: sum(evByStatus), rows: [
       { label: "Planejados", value: (evByStatus.planned ?? 0) + (evByStatus.active ?? 0), status: "planned" },
       { label: "Confirmados", value: evByStatus.confirmed ?? 0, status: "confirmed" },
       { label: "Em andamento", value: evByStatus.in_progress ?? 0, status: "in_progress" },
@@ -94,12 +94,12 @@ export default function Dashboard() {
 
   const sst = useSstAlertCounts();
   const sstRows: Array<{ label: string; img: string; edge: string; value: number; href: string; tone: string }> = [
-    { label: "Vencidas", img: vencidasIcon.url, edge: "border-l-destructive", value: (sst.data?.expiredOk ?? 0) + (sst.data?.expiredPending ?? 0), href: "/sst?expiration=expired", tone: "text-red-700" },
-    { label: "Próximas do vencimento (30d)", img: proximasIcon.url, edge: "border-l-tinta-ocre", value: (sst.data?.expiringSoonOk ?? 0) + (sst.data?.expiringSoonPending ?? 0), href: "/sst?expiration=expiring_soon", tone: "text-amber-700" },
+    { label: "Vencidas", img: vencidasIcon.url, edge: "border-l-uva", value: (sst.data?.expiredOk ?? 0) + (sst.data?.expiredPending ?? 0), href: "/sst?expiration=expired", tone: "text-red-700" },
+    { label: "Próximas do vencimento (30d)", img: proximasIcon.url, edge: "border-l-pessego", value: (sst.data?.expiringSoonOk ?? 0) + (sst.data?.expiringSoonPending ?? 0), href: "/sst?expiration=expiring_soon", tone: "text-amber-700" },
     { label: "Documentos pendentes", img: pendentesIcon.url, edge: "border-l-primary", value: sst.data?.pending ?? 0, href: "/sst?doc=pending", tone: "text-amber-700" },
-    { label: "Rejeitadas", img: rejeitadasIcon.url, edge: "border-l-uva", value: sst.data?.rejected ?? 0, href: "/sst?doc=rejected", tone: "text-red-700" },
-    { label: "Sem comprovante", img: semComprovanteIcon.url, edge: "border-l-tinta-verde", value: sst.data?.noDocument ?? 0, href: "/sst?doc=no_document", tone: "text-slate-700" },
-    { label: "Validade não informada", img: validadeIcon.url, edge: "border-l-muted-foreground", value: sst.data?.unknownValidity ?? 0, href: "/sst?validity=unknown", tone: "text-slate-700" },
+    { label: "Rejeitadas", img: rejeitadasIcon.url, edge: "border-l-grafite", value: sst.data?.rejected ?? 0, href: "/sst?doc=rejected", tone: "text-red-700" },
+    { label: "Sem comprovante", img: semComprovanteIcon.url, edge: "border-l-lavanda", value: sst.data?.noDocument ?? 0, href: "/sst?doc=no_document", tone: "text-slate-700" },
+    { label: "Validade não informada", img: validadeIcon.url, edge: "border-l-menta", value: sst.data?.unknownValidity ?? 0, href: "/sst?validity=unknown", tone: "text-slate-700" },
   ];
 
   return (
@@ -204,7 +204,7 @@ export default function Dashboard() {
                   {b.total > 0 && (
                     <div className="mb-3 flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                       {b.rows.map((r, i) => r.value > 0 && (
-                        <div key={r.label} className={b.bar[i]} style={{ width: `${(r.value / b.total) * 100}%` }} />
+                        <div key={r.label} className={`${b.bar[i]} border-r border-white last:border-r-0`} style={{ width: `${(r.value / b.total) * 100}%` }} />
                       ))}
                     </div>
                   )}
@@ -212,7 +212,7 @@ export default function Dashboard() {
                     {b.rows.map((r, i) => ({ r, i })).filter(({ r }) => r.value > 0 || r.status).map(({ r, i }) => (
                       <button key={r.label} onClick={() => navigate(b.href)}
                         className="text-left rounded-lg border px-3 py-2 hover:bg-accent transition-colors">
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${b.bar[i]}`} />{r.label}</div>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ring-1 ring-black/10 ${b.bar[i]}`} />{r.label}</div>
                         <div className="text-xl font-bold">{r.value}</div>
                       </button>
                     ))}
@@ -241,13 +241,12 @@ export default function Dashboard() {
                 <button
                   key={r.label}
                   onClick={() => navigate(r.href)}
-                  className={`flex items-center justify-between gap-2 text-left rounded-lg border border-l-4 ${r.edge} px-3 py-2 hover:bg-accent transition-colors`}
+                  className={`flex flex-col items-center gap-1 text-center rounded-lg border border-l-4 ${r.edge} px-3 py-3 hover:bg-accent transition-colors`}
                 >
-                  <div>
-                    <div className={`font-heading text-xl font-bold ${r.tone}`}>{r.value}</div>
-                    <div className="text-xs text-muted-foreground">{r.label}</div>
-                  </div>
                   <img src={r.img} alt="" className="h-6 w-6 shrink-0" />
+                  <div className={`font-heading text-xl font-bold ${r.tone}`}>{r.value}</div>
+                  <div className="text-xs text-muted-foreground">{r.label}</div>
+                  <span className="text-xs font-medium text-primary">Ver registros</span>
                 </button>
               ))}
             </div>
