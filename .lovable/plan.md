@@ -18,9 +18,13 @@ Antes:  Controle de SST | Qualificações | NRs (cadastro separado)
 Depois: Painel de NRs  (painel de vencimentos)
 ```
 - Um só item no menu: Painel de NRs. Os endereços antigos levam para ele, então nenhum link salvo quebra.
-- Mostra só documentos de SST com vencimento, conferidos no catálogo atual: NRs (NR 01, 06, 10, 11, 12, 17, 18, 20, 33, 35), Exame Toxicológico e cursos especializados (Empilhadeira, Plataforma Elevatória). O ASO sai do painel e continua na ficha, com a validade. Hoje o toxicológico está cadastrado no mesmo grupo do ASO, então a seleção precisa separar um do outro.
-- Integração do Cliente e Treinamento Interno ficam fora do painel e continuam na ficha, com documentos e histórico. Exame Toxicológico e ASO são separados pelo tipo de documento, porque estão na mesma categoria.
+- **Quem entra no painel:** é o prazo padrão do tipo, no catálogo, que decide. Entram automaticamente os tipos de SST (NRs, grupo ASO/toxicológico e cursos) com validade padrão acima de 6 meses, inclusive tipos novos. Pelo catálogo atual:
+  - entram todas as NRs (1 ou 2 anos), o Exame Toxicológico (2 anos), Empilhadeira e Plataforma Elevatória (1 ano);
+  - o ASO (90 dias) fica fora e continua com o vencimento na ficha.
+- Integração do Cliente e Treinamento Interno também têm 1 ano, mas ficam fora por decisão sua, como exceção explícita. Os dois continuam na ficha.
+- **Em qual faixa aparece:** depende da data de vencimento do certificado da pessoa, nunca da data de envio. Um certificado cadastrado hoje já entra na faixa correspondente, ou em Vencidos. A mesma regra vale para os certificados já cadastrados e para as exportações.
 - Validade: painel, filtro e exportação usam a mesma data de vencimento que a consulta unificada devolve. "Validade desconhecida" (faltou uma data exigida) é diferente de "sem vencimento" (tipo cadastrado assim). Só o primeiro caso gera pendência de validade.
+- **Teste de aceite:** cadastrar hoje uma NR de 2 anos cujo certificado vence daqui a 45 dias. Ela aparece na hora na faixa "31 a 60 dias", no painel e na exportação.
 - O painel e a exportação usam a mesma seleção.
 - Pensado como controle de vencimentos e contratação:
   - resumo em faixas que não se sobrepõem: vencidos · hoje a 30 dias · 31 a 60 · 61 a 90 · 91 dias a 6 meses · mais de 6 meses;
@@ -66,7 +70,7 @@ Nenhuma regra de aprovação, permissão, pagamento ou dado de documento muda. A
 
 ## Detalhes técnicos
 - `Workers.tsx`: remover os selos e o filtro `cnpjStatus`; trocar `font-mono` por `tabular` (números de largura fixa).
-- Seleção do painel definida por código de `document_types`: `sst_nr` + `exame_toxico` (categoria `sst_aso`, excluindo `ASO`) + `training` escolhidos. Uma lista única é compartilhada entre a tela e `qualifications-export` (item 6 de codebase-gotchas).
+- Seleção do painel: `document_types` das categorias `sst_nr`/`sst_aso`/`training`, ativos, com validade padrão (`validity_value`+`validity_unit`, ou `default_validity_days`) acima de 180 dias, excluindo os códigos `integracao` e `treinamento_int`. Uma lista única é compartilhada entre a tela e `qualifications-export` (item 6 de codebase-gotchas).
 - Filtro de fim de período: `expiry_date >= data_fim` da consulta unificada, só para documentos aprovados; tipo `no_expiry` sempre atende; data exigida ausente vai para as pendências.
 - Faixas calculadas a partir de `expires_at - hoje`, mutuamente exclusivas.
 - Redirecionamentos que mantêm a query string: `/qualifications?…` → `/sst?…`, com mapeamento dos parâmetros. `/compliance?…` hoje usa `<Navigate>` para `/qualifications` e perde a query: volta a renderizar `Compliance.tsx` ou mapeia `compliance`/`doc` para o painel. `/nrs` → `/settings/document-types` (aba existente). Os cliques de Conformidade mantêm `compliance`, `doc` e `job_role_id`.
