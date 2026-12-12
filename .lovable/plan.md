@@ -6,6 +6,7 @@ Menos telas se sobrepondo, cada uma com um papel claro, e acabamento de luxo com
 ## 1. Trabalhadores: só a base de dados
 - Tirar da lista os selos e o filtro de pendência (CNPJ pendente, e-mail pendente). As pendências ficam só em Cadastros pendentes.
 - Identificação: foto redonda (mesmo enquadramento), nome e, logo abaixo, o apelido em vermelho, também no computador. É a única mudança de posição. A busca por nome e apelido continua igual.
+- Na ficha, a foto, o apelido e os botões de baixar e trocar a imagem ficam onde estão.
 - CPF e telefone na mesma fonte, Inter, com números de largura fixa. Hoje o CPF usa uma fonte diferente.
 - Coluna Situação com a distinção que o sistema já usa: "Com vínculo atual" ou "Disponível".
 - Contador separado: total da base e resultados do filtro (ex.: "412 na base · 38 encontrados").
@@ -18,7 +19,8 @@ Depois: Painel de NRs  (painel de vencimentos)
 ```
 - Um só item no menu: Painel de NRs. Os endereços antigos levam para ele, então nenhum link salvo quebra.
 - Mostra só documentos de SST com vencimento, conferidos no catálogo atual: NRs (NR 01, 06, 10, 11, 12, 17, 18, 20, 33, 35), Exame Toxicológico e cursos especializados (Empilhadeira, Plataforma Elevatória). O ASO sai do painel e continua na ficha, com a validade. Hoje o toxicológico está cadastrado no mesmo grupo do ASO, então a seleção precisa separar um do outro.
-- A dúvida: Integração do Cliente e Treinamento Interno entram no painel? Por padrão, ficam de fora.
+- Integração do Cliente e Treinamento Interno ficam fora do painel e continuam na ficha, com documentos e histórico. Exame Toxicológico e ASO são separados pelo tipo de documento, porque estão na mesma categoria.
+- Validade: painel, filtro e exportação usam a mesma data de vencimento que a consulta unificada devolve. "Validade desconhecida" (faltou uma data exigida) é diferente de "sem vencimento" (tipo cadastrado assim). Só o primeiro caso gera pendência de validade.
 - O painel e a exportação usam a mesma seleção.
 - Pensado como controle de vencimentos e contratação:
   - resumo em faixas que não se sobrepõem: vencidos · hoje a 30 dias · 31 a 60 · 61 a 90 · 91 dias a 6 meses · mais de 6 meses;
@@ -34,8 +36,8 @@ Depois: Painel de NRs  (painel de vencimentos)
 |---|---|
 | Controle de SST | Painel de NRs, com os mesmos filtros |
 | Qualificações | Painel de NRs, com os filtros equivalentes |
-| NRs (catálogo) | Configurações → Documentos (administrador e gestor) |
-| Conformidade documental (cliques do painel inicial: apto, atenção, bloqueado, por documento) | Continua abrindo a mesma consulta com o filtro clicado. Hoje esse endereço leva para Qualificações e perde o filtro; isso será corrigido |
+| NRs (catálogo) | Abre direto a aba Documentos que já existe em Configurações, com as permissões atuais |
+| Conformidade documental (cliques do painel inicial por situação, documento e cargo) | Continua abrindo a mesma consulta com o filtro clicado. Hoje esse endereço leva para Qualificações e perde o filtro; isso será corrigido |
 | Pendências de SST / Importação | Continuam existindo e abrem pelo Painel de NRs |
 | Cartões SST do painel inicial | Abrem o Painel de NRs com o mesmo filtro |
 
@@ -65,9 +67,9 @@ Nenhuma regra de aprovação, permissão, pagamento ou dado de documento muda. A
 ## Detalhes técnicos
 - `Workers.tsx`: remover os selos e o filtro `cnpjStatus`; trocar `font-mono` por `tabular` (números de largura fixa).
 - Seleção do painel definida por código de `document_types`: `sst_nr` + `exame_toxico` (categoria `sst_aso`, excluindo `ASO`) + `training` escolhidos. Uma lista única é compartilhada entre a tela e `qualifications-export` (item 6 de codebase-gotchas).
-- Filtro de fim de período: `expires_at >= data_fim`, com as regras de aprovação atuais; `expires_at` nulo vai para as pendências.
+- Filtro de fim de período: `expiry_date >= data_fim` da consulta unificada, só para documentos aprovados; tipo `no_expiry` sempre atende; data exigida ausente vai para as pendências.
 - Faixas calculadas a partir de `expires_at - hoje`, mutuamente exclusivas.
-- Redirecionamentos que mantêm a query string: `/qualifications?…` → `/sst?…`, com mapeamento dos parâmetros. `/compliance?…` hoje usa `<Navigate>` para `/qualifications` e perde a query: volta a renderizar `Compliance.tsx` ou mapeia `compliance`/`doc` para o painel. `/nrs` → `/settings/documentos`.
+- Redirecionamentos que mantêm a query string: `/qualifications?…` → `/sst?…`, com mapeamento dos parâmetros. `/compliance?…` hoje usa `<Navigate>` para `/qualifications` e perde a query: volta a renderizar `Compliance.tsx` ou mapeia `compliance`/`doc` para o painel. `/nrs` → `/settings/document-types` (aba existente). Os cliques de Conformidade mantêm `compliance`, `doc` e `job_role_id`.
 - Contador na lista de Trabalhadores: um `count` sem filtros e o `count` filtrado.
 - Para Relatórios: criar `/reports` com um registro de campos por base, que reaproveita as consultas e exportações (exceljs e jsPDF). Os modelos ficam em `saved_filters` (por `user_id`) com `table_name='report:<base>'`, guardando campos ordenados e filtros, sem tabela nova. A exportação pagina todos os resultados, e o CPF vai como texto no Excel.
 - Antes de esconder qualquer envio de documento no painel, confirmar que todo envio de NR já existe na ficha do trabalhador.
