@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Calendar, Building2, Link2, Eye, AlertCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { ChevronRight, Users, Calendar, Building2, Link2, Eye, AlertCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
@@ -163,7 +163,7 @@ export default function Dashboard() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
-        <div className="grid grid-cols-2 gap-4 lg:col-span-4 lg:grid-cols-1 lg:gap-6">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:col-span-4 lg:grid-cols-1 lg:gap-6">
           {totals.map((card) => (
             <Card
               key={card.key}
@@ -171,16 +171,19 @@ export default function Dashboard() {
               onClick={() => navigate(card.href)}
             >
               <span aria-hidden className={`absolute inset-x-0 top-0 h-1 ${card.key === "workers" ? "bg-lavanda" : "bg-menta"}`} />
-              <CardContent className="flex h-full flex-col items-center gap-1 p-5 text-center sm:p-7 lg:items-start lg:text-left">
-                <img src={card.img} alt="" className="mb-2 h-10 w-10 sm:h-11 sm:w-11" />
+              <CardContent className="flex h-full items-center gap-4 p-4 pt-5 sm:flex-col sm:gap-1 sm:p-7 sm:text-center lg:items-start lg:text-left">
+                <img src={card.img} alt="" className="h-10 w-10 shrink-0 sm:mb-2 sm:h-11 sm:w-11" />
                 {isLoading ? <Skeleton className="h-11 w-20" /> : isError ? (
                   <p className="font-heading text-4xl font-bold text-muted-foreground">—</p>
                 ) : (
                   <p className={`tabular font-heading text-4xl sm:text-5xl font-extrabold leading-none ${card.ink}`}>{card.value ?? 0}</p>
                 )}
-                <p className="mt-2 text-sm font-semibold text-grafite">{card.label}</p>
-                <p className="text-xs text-muted-foreground">Total no banco de dados</p>
-                <span className="mt-auto w-full pt-4 text-center text-sm font-semibold text-primary group-hover:underline underline-offset-4">{card.cta}</span>
+                <div className="min-w-0 flex-1 sm:flex-none">
+                  <p className="text-sm font-semibold text-grafite sm:mt-2">{card.label}</p>
+                  <p className="text-xs text-muted-foreground">Total no banco de dados</p>
+                </div>
+                <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-primary sm:hidden" />
+                <span className="mt-auto hidden w-full pt-4 text-center text-sm font-semibold text-primary underline-offset-4 group-hover:underline sm:block">{card.cta}</span>
               </CardContent>
             </Card>
           ))}

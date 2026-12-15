@@ -69,6 +69,7 @@ export default function WorkerPendingContacts() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tone="pessego"
         title="Cadastros pendentes"
         description="Raio-x por pessoa: dados pessoais, contato, endereço e documentos reunidos em uma única leitura."
         actions={<Button variant="outline" asChild>
@@ -109,10 +110,13 @@ export default function WorkerPendingContacts() {
                   <div className="flex items-center gap-3">
                     <WorkerAvatar name={w.full_name} photo={photos.data?.[w.id]} />
                     <div className="min-w-0 flex-1">
-                      <Link to={`/workers/${w.id}`} className="block truncate font-semibold hover:underline">{w.full_name}</Link>
+                      <Link to={`/workers/${w.id}`} className="block text-pretty font-semibold leading-snug hover:underline sm:truncate">{w.full_name}</Link>
                       {w.nickname && <p className="text-sm text-destructive">{w.nickname}</p>}
+                      <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:hidden">
+                        {docsLoading ? "…" : `${total} pendência${total === 1 ? "" : "s"}`}
+                      </p>
                     </div>
-                    <Badge variant="outline" className="border-destructive/40 text-destructive">
+                    <Badge variant="outline" className="hidden border-destructive/40 text-destructive sm:inline-flex">
                       {docsLoading ? "…" : `${total} pendência${total === 1 ? "" : "s"}`}
                     </Badge>
                     <Button size="sm" variant="outline" asChild>

@@ -286,6 +286,7 @@ export default function SstPendencies() {
     <TooltipProvider delayDuration={200}>
     <div className="space-y-6">
       <PageHeader
+        tone="menta"
         title="Pendências SST"
         description="Uma linha por trabalhador, com cada NR e sua ação individual no mesmo contexto."
         onBack={() => navigate("/sst")}

@@ -181,6 +181,7 @@ export default function EventForm() {
   return (
     <div className="max-w-4xl space-y-6">
       <PageHeader
+        tone="pessego"
         title={isEdit ? "Editar evento" : "Novo evento"}
         description="Informações da produção, período, local e exigências para a equipe alocada."
         onBack={() => navigate("/events")}

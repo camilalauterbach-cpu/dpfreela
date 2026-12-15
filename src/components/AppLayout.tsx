@@ -25,17 +25,17 @@ export function AppLayout() {
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="sticky top-0 z-20 h-14 flex items-center justify-between border-b border-hairline px-4 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-hairline bg-gradient-to-r from-lavanda via-card to-pessego px-3 sm:h-14 sm:from-lavanda/45 sm:via-background sm:to-pessego/35 sm:px-4 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-gradient-to-r after:from-uva after:via-primary after:to-uva after:opacity-70 after:content-[''] sm:after:opacity-40">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="sm:hidden h-9 w-auto px-2 gap-1.5 ">
                 <span className="text-sm font-medium">Menu</span>
               </SidebarTrigger>
               <SidebarTrigger className="hidden sm:inline-flex" />
-              <img src={logoAsset.url} alt="DPFreela" className="sm:hidden h-7 w-auto" />
+              <img src={logoAsset.url} alt="DPFreela" className="pointer-events-none absolute left-1/2 top-1/2 h-10 w-auto -translate-x-1/2 -translate-y-1/2 sm:hidden" />
             </div>
             <div className="flex items-center gap-2">
               {primaryRole && (
-                <Badge variant="secondary" className="rounded-full border border-lavanda bg-lavanda/60 px-2.5 text-xs font-medium text-uva">
+                <Badge variant="secondary" className="rounded-full border border-uva/20 bg-card/80 px-2.5 text-xs font-semibold text-uva">
                   {roleLabels[primaryRole] || primaryRole}
                 </Badge>
               )}

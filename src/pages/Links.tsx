@@ -207,7 +207,7 @@ export default function Links() {
                 <TableHead>Grupo</TableHead>
                 <TableHead className="hidden sm:table-cell">Evento</TableHead>
                 <TableHead className="hidden md:table-cell">Empresa</TableHead>
-                <TableHead className="text-center">Trab.</TableHead>
+                <TableHead className="hidden text-center sm:table-cell">Trab.</TableHead>
                 <TableHead className="hidden lg:table-cell">Período</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
@@ -222,18 +222,18 @@ export default function Links() {
                     <TableCell>
                       <div>
                         <p className="font-medium text-sm">{g.group_name}</p>
-                        <p className="text-xs text-muted-foreground sm:hidden">{eventName}</p>
+                        <p className="text-xs text-muted-foreground sm:hidden">{g.worker_count || 0} {g.worker_count === 1 ? "pessoa" : "pessoas"}{eventName !== "—" && eventName.toLowerCase() !== String(g.group_name).toLowerCase() ? ` · ${eventName}` : ""}</p>
                       </div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">{eventName}</TableCell>
                     <TableCell className="hidden md:table-cell">{companyName}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="hidden text-center sm:table-cell">
                       <Badge variant="secondary">{g.worker_count}</Badge>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell text-xs">
                       {formatDateBR(g.hire_date)} – {formatDateBR(g.end_date)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="w-px whitespace-nowrap">
                       <Badge variant={statusVariant(g.status)}>
                         {statusLabels[g.status] || g.status}
                       </Badge>

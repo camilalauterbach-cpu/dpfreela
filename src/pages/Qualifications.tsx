@@ -192,6 +192,7 @@ export default function Qualifications() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tone="menta"
         title="Qualificações exigidas por vínculo"
         description="Parte do Painel de NRs: mostra o que cada cargo e vínculo exige de cada pessoa e o que ainda falta."
         onBack={() => navigate("/sst")}

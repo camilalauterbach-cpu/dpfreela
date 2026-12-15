@@ -135,6 +135,7 @@ export default function NrPanel() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tone="menta"
         title="Painel de NRs"
         description="Vencimentos de NRs, exames e cursos de longa validade. Veja quem está pronto para cada período; o envio de certificados é feito na ficha de cada pessoa."
         actions={<>

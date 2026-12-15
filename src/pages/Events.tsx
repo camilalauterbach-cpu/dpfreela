@@ -59,6 +59,7 @@ export default function Events() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tone="pessego"
         title="Eventos"
         description="Planejamento, período, local e situação de cada produção em uma leitura operacional."
         actions={<>

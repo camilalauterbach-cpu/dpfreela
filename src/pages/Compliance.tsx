@@ -97,6 +97,7 @@ export default function Compliance() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tone="menta"
         title="Conformidade documental"
         description={`${summary.total} vínculos · ${summary.aptos} aptos · ${summary.atencao} atenção · ${summary.bloqueados} bloqueados`}
         onBack={() => navigate("/")}

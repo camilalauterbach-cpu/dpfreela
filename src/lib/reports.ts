@@ -10,7 +10,7 @@ export type ReportBase = "workers" | "links" | "fees" | "days" | "nrs" | "docume
 export const REPORT_BASES: { value: ReportBase; label: string; hint: string }[] = [
   { value: "workers", label: "Trabalhadores", hint: "Uma linha por pessoa cadastrada" },
   { value: "links", label: "Trabalhadores por vínculo", hint: "Uma linha por pessoa alocada em cada vínculo" },
-  { value: "fees", label: "Últimos cachês", hint: "Valor combinado por pessoa em cada vínculo, do mais recente ao mais antigo" },
+  { value: "fees", label: "Últimos cachês", hint: "Último valor de cachê preenchido de cada pessoa e quantos cachês ela fez" },
   { value: "days", label: "Dias alocados", hint: "Total de dias de cada pessoa no período que você escolher" },
   { value: "nrs", label: "Painel de NRs", hint: "Uma linha por certificado vigente" },
   { value: "documents", label: "Documentos", hint: "Uma linha por documento vigente de cada pessoa" },
@@ -55,6 +55,8 @@ export interface LinkReportRow {
   companyId: string | null; companyName: string | null;
   role: string | null; contractType: string | null; remunerationType: string | null;
   effectiveValue: number | null;
+  /** Valor do cachê desta alocação; nunca o valor de CLT (hora ou salário). */
+  cacheValue: number | null;
   start: string | null; end: string | null;
   status: string;
 }
@@ -80,7 +82,7 @@ export const dayInBrazil = (iso: string): string => {
 
 export const REPORT_FIELDS: {
   workers: ReportField<WorkerReportRow>[]; links: ReportField<LinkReportRow>[]; nrs: ReportField<NrPanelRow>[];
-  documents: ReportField<DocumentReportRow>[]; fees: ReportField<LinkReportRow>[]; days: ReportField<AllocatedDaysRow>[];
+  documents: ReportField<DocumentReportRow>[]; fees: ReportField<FeeReportRow>[]; days: ReportField<AllocatedDaysRow>[];
 } = {
   documents: [
     { key: "worker", label: "Nome", value: (r) => text(r.workerName) },
@@ -99,13 +101,15 @@ export const REPORT_FIELDS: {
     { key: "worker", label: "Nome", value: (r) => text(r.workerName) },
     { key: "nickname", label: "Apelido", value: (r) => text(r.nickname) },
     { key: "cpf", label: "CPF", value: (r) => (r.cpf ? formatCpf(r.cpf) : "") },
-    { key: "value", label: "Valor", value: (r) => money(r.effectiveValue) },
-    { key: "remuneration", label: "Tipo", value: (r) => REMUNERATION_LABEL[r.remunerationType ?? ""] ?? text(r.remunerationType) },
+    { key: "phone", label: "Telefone", value: (r) => text(r.phone) },
+    { key: "value", label: "Valor do cachê", value: (r) => money(r.cacheValue) },
+    { key: "count", label: "Qtd. de cachês", value: (r) => String(r.feeCount) },
     { key: "group", label: "Vínculo", value: (r) => text(r.groupName) },
     { key: "event", label: "Evento", value: (r) => text(r.eventName) },
     { key: "role", label: "Função", value: (r) => text(r.role) },
     { key: "start", label: "Início", value: (r) => dateBR(r.start) },
     { key: "end", label: "Fim", value: (r) => dateBR(r.end) },
+    { key: "lastWorked", label: "Último trabalho", value: (r) => dateBR(r.lastWorked) },
   ],
   days: [
     { key: "worker", label: "Nome", value: (r) => text(r.workerName) },
@@ -173,7 +177,7 @@ export const DEFAULT_FIELDS: Record<ReportBase, string[]> = {
   links: ["worker", "group", "cpf"],
   nrs: ["worker", "document", "expires", "band"],
   documents: ["worker", "document", "expires", "status"],
-  fees: ["worker", "nickname", "value", "remuneration", "group", "start"],
+  fees: ["worker", "nickname", "value", "count", "group", "start"],
   days: ["worker", "nickname", "days", "groups"],
 };
 
@@ -246,12 +250,38 @@ export function filterDocumentRows(rows: DocumentReportRow[], f: DocumentReportF
   });
 }
 
-/** Cachês e valores combinados, do mais recente ao mais antigo; opcionalmente só o último de cada pessoa. */
-export function latestFeeRows(rows: LinkReportRow[], onlyLatest: boolean): LinkReportRow[] {
+export interface FeeReportRow extends LinkReportRow {
+  /** Quantos cachês a pessoa já fez (alocações com valor de cachê, sem canceladas). */
+  feeCount: number;
+  /** Fim (ou início) da alocação mais recente da pessoa, de qualquer tipo. */
+  lastWorked: string | null;
+}
+
+const counts = (r: LinkReportRow) => r.status !== "cancelled" && r.status !== "draft";
+const hasFee = (r: LinkReportRow) => r.cacheValue != null && Number(r.cacheValue) > 0 && r.status !== "cancelled";
+
+/**
+ * Cachês por pessoa. Só entra o valor de cachê (o valor de CLT fica de fora), e
+ * alocações sem cachê preenchido são puladas: vale o último que tiver valor.
+ * `all` é a base inteira, usada para contar cachês e ver quem trabalhou recentemente.
+ */
+export function latestFeeRows(
+  rows: LinkReportRow[],
+  opts: { onlyLatest: boolean; workedSince?: string },
+  all: LinkReportRow[] = rows,
+): FeeReportRow[] {
+  const feeCount = new Map<string, number>(), lastWorked = new Map<string, string>();
+  for (const r of all) {
+    if (hasFee(r)) feeCount.set(r.workerId, (feeCount.get(r.workerId) ?? 0) + 1);
+    const day = r.end ?? r.start;
+    if (counts(r) && day && day > (lastWorked.get(r.workerId) ?? "")) lastWorked.set(r.workerId, day);
+  }
   const valued = rows
-    .filter((r) => r.effectiveValue != null && Number(r.effectiveValue) > 0 && r.status !== "cancelled")
+    .filter(hasFee)
+    .filter((r) => !opts.workedSince || (lastWorked.get(r.workerId) ?? "") >= opts.workedSince)
+    .map((r) => ({ ...r, feeCount: feeCount.get(r.workerId) ?? 0, lastWorked: lastWorked.get(r.workerId) ?? null }))
     .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "") || a.workerName.localeCompare(b.workerName, "pt-BR"));
-  if (!onlyLatest) return valued;
+  if (!opts.onlyLatest) return valued;
   const seen = new Set<string>();
   return valued.filter((r) => (seen.has(r.workerId) ? false : (seen.add(r.workerId), true)))
     .sort((a, b) => a.workerName.localeCompare(b.workerName, "pt-BR"));

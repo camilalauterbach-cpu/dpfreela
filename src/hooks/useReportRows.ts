@@ -59,6 +59,9 @@ export function useReportRows(base: ReportBase) {
           role: a.job_roles?.name || a.job_role || null,
           contractType: a.contract_type, remunerationType: a.remuneration_type,
           // Mesmo critério da tela do vínculo: hora, salário fixo ou diária/cachê.
+          // Cachê fica em daily_rate; em contratação combinada ele convive com o valor de CLT.
+          cacheValue: a.remuneration_type === "cache" || ((a.remuneration_type === "hourly" || a.remuneration_type === "fixed") && a.daily_rate != null)
+            ? a.daily_rate : null,
           effectiveValue: a.remuneration_type === "hourly" ? a.hourly_rate : a.remuneration_type === "fixed" ? a.fixed_salary : a.daily_rate,
           start: a.hire_date ?? g.hire_date ?? null, end: a.end_date ?? g.end_date ?? null,
           status: a.status,

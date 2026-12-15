@@ -146,3 +146,9 @@
 - [x] Base Ações (histórico de alterações) retirada: a usuária pediu outros três relatórios no lugar.
 - [x] Trabalhadores por vínculo com filtro de vínculo e busca; Últimos cachês; Dias alocados em período livre.
 - Verificação: 13 testes de relatórios aprovados; na prévia (computador e celular), 163 alocações, 124 cachês (107 pessoas), 116 pessoas com dias em 2026, CSV com os mesmos totais. Nada publicado.
+
+## Refino no celular e relatório de cachês (15/12)
+- [x] Cabeçalho do celular: logomarca centralizada e com mais cor; menos quebras de linha no Painel, Cadastros pendentes, Vínculos, Relatórios e selos.
+- [x] Detalhes sutis de cor nos painéis internos (cabeçalho de cada tela por área, títulos de tabela, bases dos relatórios).
+- [x] Últimos cachês: só valor de cachê, último preenchido por pessoa, quantidade de cachês e filtro "trabalhou nos últimos 12 meses".
+- Verificação: 15 testes de relatórios aprovados; 8 telas conferidas a 384 px sem rolagem lateral; relatório com 25 cachês de 25 pessoas, igual ao banco. Nada publicado.

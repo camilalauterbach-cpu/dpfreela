@@ -8,7 +8,7 @@ import { buildCsv } from "../table-export";
 const link = (over: Partial<LinkReportRow>): LinkReportRow => ({
   id: "1", workerId: "w1", workDates: null, workerName: "Ana Souza", nickname: "Aninha", cpf: "01234567890", phone: null,
   groupId: "g1", groupName: "Montagem", eventId: "e1", eventName: "Réveillon", companyId: "c1", companyName: "Tokyo",
-  role: "Carregador", contractType: "service", remunerationType: "daily", effectiveValue: 140,
+  role: "Carregador", contractType: "service", remunerationType: "cache", effectiveValue: 140, cacheValue: 140,
   start: "2026-12-28", end: "2027-01-02", status: "active", ...over,
 });
 
@@ -63,17 +63,26 @@ describe("relatório de documentos", () => {
 
 describe("últimos cachês", () => {
   const rows = [
-    link({ id: "a", start: "2026-03-01", effectiveValue: 120 }),
-    link({ id: "b", start: "2026-12-28", effectiveValue: 140 }),
-    link({ id: "c", workerId: "w2", workerName: "Bruno Lima", start: "2026-06-01", effectiveValue: 200 }),
-    link({ id: "d", workerId: "w2", workerName: "Bruno Lima", start: "2026-09-01", effectiveValue: null }),
-    link({ id: "e", workerId: "w3", workerName: "Caio", start: "2026-12-30", effectiveValue: 300, status: "cancelled" }),
+    link({ id: "a", start: "2026-03-01", end: "2026-03-02", cacheValue: 120 }),
+    link({ id: "b", start: "2026-09-01", end: "2026-09-02", cacheValue: 140 }),
+    // CLT por hora, sem cachê: não é cachê, mesmo sendo o vínculo mais recente
+    link({ id: "clt", start: "2026-12-01", end: "2026-12-05", remunerationType: "hourly", effectiveValue: 12.73, cacheValue: null }),
+    link({ id: "c", workerId: "w2", workerName: "Bruno Lima", start: "2025-06-01", end: "2025-06-03", cacheValue: 200 }),
+    link({ id: "e", workerId: "w3", workerName: "Caio", start: "2026-12-30", end: "2026-12-31", cacheValue: 300, status: "cancelled" }),
   ];
-  it("lista do mais recente ao mais antigo, só com valor definido e sem cancelados", () => {
-    expect(latestFeeRows(rows, false).map((r) => r.id)).toEqual(["b", "c", "a"]);
+  it("pega o último cachê preenchido, pulando vínculos sem cachê e o valor de CLT", () => {
+    const r = latestFeeRows(rows, { onlyLatest: true });
+    expect(r.map((x) => [x.workerName, x.cacheValue])).toEqual([["Ana Souza", 140], ["Bruno Lima", 200]]);
   });
-  it("só o mais recente de cada pessoa", () => {
-    expect(latestFeeRows(rows, true).map((r) => [r.workerName, r.effectiveValue])).toEqual([["Ana Souza", 140], ["Bruno Lima", 200]]);
+  it("conta quantos cachês a pessoa fez", () => {
+    expect(latestFeeRows(rows, { onlyLatest: true })[0].feeCount).toBe(2);
+  });
+  it("todos os cachês saem do mais recente ao mais antigo, sem cancelados", () => {
+    expect(latestFeeRows(rows, { onlyLatest: false }).map((r) => r.id)).toEqual(["b", "a", "c"]);
+  });
+  it("só quem trabalhou nos últimos 12 meses, contando qualquer tipo de vínculo", () => {
+    const r = latestFeeRows(rows, { onlyLatest: true, workedSince: "2025-12-15" });
+    expect(r.map((x) => [x.workerName, x.lastWorked])).toEqual([["Ana Souza", "2026-12-05"]]);
   });
 });
 

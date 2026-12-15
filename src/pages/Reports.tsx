@@ -26,7 +26,7 @@ import { exportTable, type TableExportKind } from "@/lib/table-export";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
-const FILTER_KEYS = ["q", "cidade", "uf", "situacao", "de", "ate", "evento", "empresa", "status", "doc", "faixa", "valido", "tipo", "vinculo", "ultimo"];
+const FILTER_KEYS = ["q", "cidade", "uf", "situacao", "de", "ate", "evento", "empresa", "status", "doc", "faixa", "valido", "tipo", "vinculo", "ultimo", "recente"];
 const UF_OPTIONS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 const ALL = "__all";
 
@@ -90,6 +90,10 @@ export default function Reports() {
     const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     return { from: `${now.getFullYear()}-${p(now.getMonth() + 1)}-01`, to: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(last)}` };
   }, []);
+  const yearAgo = useMemo(() => {
+    const d = new Date(); d.setFullYear(d.getFullYear() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }, []);
   const daysFrom = f("de") || month.from, daysTo = f("ate") || month.to;
 
   const filterKey = FILTER_KEYS.map((k) => sp.get(k) ?? "").join("|");
@@ -97,7 +101,8 @@ export default function Reports() {
     const rows = source ?? [];
     if (base === "workers") return filterWorkerRows(rows, { search: f("q"), city: f("cidade"), state: f("uf"), situation: f("situacao") as any, from: f("de"), to: f("ate") });
     if (base === "links") return filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento"), companyId: f("empresa"), status: f("status"), from: f("de"), to: f("ate") });
-    if (base === "fees") return latestFeeRows(filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento") }), f("ultimo") === "1");
+    if (base === "fees") return latestFeeRows(filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento") }),
+      { onlyLatest: f("ultimo") !== "todos", workedSince: f("recente") === "12" ? yearAgo : undefined }, rows);
     if (base === "days") return allocatedDays(filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento") }), daysFrom, daysTo);
     if (base === "documents") return filterDocumentRows(rows, { search: f("q"), typeKey: f("tipo"), status: f("status"), from: f("de"), to: f("ate") });
     return filterPanelRows(rows, { search: f("q"), typeId: f("doc"), band: f("faixa") as ExpiryBand | "", validUntil: f("valido") });
@@ -205,13 +210,14 @@ export default function Reports() {
         </>}
       />
 
-      <section aria-label="Base do relatório" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {bases.map((b) => (
+      <section aria-label="Base do relatório" className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+        {bases.map((b, i) => (
           <button key={b.value} type="button" aria-pressed={base === b.value} onClick={() => changeBase(b.value)}
-            className={cn(surface, "relative overflow-hidden px-4 py-3.5 text-left transition-shadow hover:shadow-raised",
-              base === b.value && "ring-2 ring-uva/40 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-uva before:content-['']")}>
-            <span className="block font-heading text-base font-semibold text-grafite">{b.label}</span>
-            <span className="mt-0.5 block text-[13px] leading-5 text-muted-foreground">{b.hint}</span>
+            className={cn(surface, "relative flex min-h-[3.5rem] flex-col justify-center overflow-hidden border-t-2 px-3 py-2.5 text-left transition-shadow hover:shadow-raised sm:px-4 sm:py-3.5",
+              ["border-t-lavanda", "border-t-menta", "border-t-pessego"][i % 3],
+              base === b.value && "border-t-uva bg-lavanda/25 ring-2 ring-uva/40")}>
+            <span className="block font-heading text-sm font-semibold leading-tight text-grafite sm:text-base">{b.label}</span>
+            <span className="mt-0.5 hidden text-[13px] leading-5 text-muted-foreground sm:block">{b.hint}</span>
           </button>
         ))}
       </section>
@@ -279,7 +285,8 @@ export default function Reports() {
                 {input("q", "Nome, apelido ou CPF", "text", "Buscar")}
                 {sel("vinculo", "Vínculo", linkOptions.groups, "Todos")}
                 {sel("evento", "Evento", linkOptions.events, "Todos")}
-                {sel("ultimo", "Mostrar", [["1", "Só o mais recente de cada pessoa"]], "Todos os cachês")}
+                {sel("ultimo", "Mostrar", [["todos", "Todos os cachês de cada pessoa"]], "Último cachê de cada pessoa")}
+                {sel("recente", "Quem entra", [["12", "Trabalhou nos últimos 12 meses"]], "Todas as pessoas")}
               </>}
               {base === "days" && <>
                 <div className="space-y-1.5">
