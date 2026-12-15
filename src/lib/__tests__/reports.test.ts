@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildReportTable, filterLinkRows, filterWorkerRows, sanitizeFields, type LinkReportRow } from "../reports";
+import {
+  actionLabel, buildReportTable, filterActionRows, filterDocumentRows, filterLinkRows, filterWorkerRows, sanitizeFields,
+  type ActionReportRow, type DocumentReportRow, type LinkReportRow,
+} from "../reports";
 import { buildCsv } from "../table-export";
 
 const link = (over: Partial<LinkReportRow>): LinkReportRow => ({
@@ -37,5 +40,42 @@ describe("relatórios customizáveis", () => {
     expect(filterWorkerRows(rows, { situation: "available" }).map((r) => r.full_name)).toEqual(["Maria Lima"]);
     expect(filterWorkerRows(rows, { search: "erico" }).map((r) => r.full_name)).toEqual(["João Érico"]);
     expect(filterWorkerRows(rows, { city: "sao" }).length).toBe(1);
+  });
+});
+
+describe("relatório de documentos", () => {
+  const doc = (over: Partial<DocumentReportRow>): DocumentReportRow => ({
+    id: "d1", workerName: "Ana Souza", nickname: "Aninha", cpf: "01234567890", typeKey: "t-aso", typeName: "ASO", category: "sst_aso",
+    number: null, issueDate: "2026-10-01", expiryDate: "2026-12-30", status: "uploaded", hasFile: true, createdAt: "2026-10-01T12:00:00Z", ...over,
+  });
+  it("mostra documento, vencimento e situação em português", () => {
+    const t = buildReportTable("documents", ["worker", "document", "expires", "status", "file"], [doc({})]);
+    expect(t.rows).toEqual([["Ana Souza", "ASO", "30/12/2026", "Enviado", "Sim"]]);
+  });
+  it("filtra por tipo, situação e período de vencimento; sem data fica fora do período", () => {
+    const rows = [doc({}), doc({ id: "d2", typeKey: "t-rg", typeName: "RG", expiryDate: null, status: "approved" })];
+    expect(filterDocumentRows(rows, { typeKey: "t-rg" }).map((r) => r.id)).toEqual(["d2"]);
+    expect(filterDocumentRows(rows, { status: "uploaded" }).map((r) => r.id)).toEqual(["d1"]);
+    expect(filterDocumentRows(rows, { from: "2026-12-01", to: "2026-12-31" }).map((r) => r.id)).toEqual(["d1"]);
+    expect(filterDocumentRows(rows, { to: "2026-12-29" })).toEqual([]);
+  });
+});
+
+describe("relatório de ações", () => {
+  const act = (over: Partial<ActionReportRow>): ActionReportRow => ({
+    id: "a1", createdAt: "2026-12-15T02:30:00Z", area: "worker_documents", action: "revision.renewal", userName: "Camila", workerName: "Ana Souza", ...over,
+  });
+  it("traduz a ação e a área, e usa o horário de Brasília", () => {
+    const t = buildReportTable("actions", ["when", "user", "action", "area", "worker"], [act({})]);
+    expect(t.rows[0].slice(1)).toEqual(["Camila", "Documento renovado", "Documentos do trabalhador", "Ana Souza"]);
+    expect(t.rows[0][0]).toContain("14/12/2026");
+    expect(actionLabel("UPDATE")).toBe("Alteração");
+    expect(actionLabel("some_new.action")).toBe("Some new action");
+  });
+  it("o período considera o dia em Brasília", () => {
+    const rows = [act({}), act({ id: "a2", createdAt: "2026-12-15T15:00:00Z", area: "workers" })];
+    expect(filterActionRows(rows, { from: "2026-12-15" }).map((r) => r.id)).toEqual(["a2"]);
+    expect(filterActionRows(rows, { to: "2026-12-14" }).map((r) => r.id)).toEqual(["a1"]);
+    expect(filterActionRows(rows, { area: "workers" }).map((r) => r.id)).toEqual(["a2"]);
   });
 });

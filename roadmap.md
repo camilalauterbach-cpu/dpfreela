@@ -140,3 +140,8 @@
 - [x] Menu final e números sem fonte de código nas telas operacionais.
 - Verificação: 355 testes aprovados; na prévia, 134 na base, painel com 263 certificados de 81 pessoas, filtros antigos e "válido até" conferidos, CSV/Excel/PDF baixados com os mesmos registros da prévia, modelo salvo, aplicado e excluído. Nada publicado.
 - Observação: a matriz de exigências por cargo/vínculo continua disponível dentro do Painel de NRs pelo atalho "Ver o que cada vínculo exige".
+
+## Relatórios com Documentos e Ações
+- [x] Base Documentos: documentos vigentes de cada pessoa, com tipo, situação e vencimento.
+- [x] Base Ações: histórico de alterações com data, usuário, ação e trabalhador (administradores e gestores).
+- Verificação: 9 testes de relatórios aprovados; na prévia, 1.179 documentos e 1.524 ações, com o CSV trazendo os mesmos totais. Aguardando resposta sobre o que mais deve contar como "Ações".

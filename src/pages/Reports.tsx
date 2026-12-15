@@ -16,15 +16,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  DEFAULT_FIELDS, LINK_STATUS_LABEL, REPORT_BASES, REPORT_FIELDS, buildReportTable, filterLinkRows, filterWorkerRows,
-  sanitizeFields, type LinkReportRow, type ReportBase, type ReportField,
+  ACTION_AREA_LABEL, DEFAULT_FIELDS, LINK_STATUS_LABEL, REPORT_BASES, REPORT_FIELDS, buildReportTable, filterActionRows,
+  filterDocumentRows, filterLinkRows, filterWorkerRows, sanitizeFields,
+  type ActionReportRow, type DocumentReportRow, type LinkReportRow, type ReportBase, type ReportField,
 } from "@/lib/reports";
+import { DOC_STATUS_LABELS } from "@/lib/worker-completeness";
 import { BAND_LABEL, filterPanelRows, type ExpiryBand, type NrPanelRow } from "@/lib/nr-panel";
 import { exportTable, type TableExportKind } from "@/lib/table-export";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
-const FILTER_KEYS = ["q", "cidade", "uf", "situacao", "de", "ate", "evento", "empresa", "status", "doc", "faixa", "valido"];
+const FILTER_KEYS = ["q", "cidade", "uf", "situacao", "de", "ate", "evento", "empresa", "status", "doc", "faixa", "valido", "tipo", "area"];
 const UF_OPTIONS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 const ALL = "__all";
 
@@ -32,7 +34,9 @@ const surface = "rounded-xl border border-hairline bg-card shadow-card";
 const sectionTitle = "font-heading text-base font-semibold text-grafite";
 
 export default function Reports() {
-  const { user } = useAuth();
+  const { user, hasAnyRole } = useAuth();
+  const isStaff = hasAnyRole(["admin", "manager"]);
+  const bases = REPORT_BASES.filter((b) => !b.staffOnly || isStaff);
   const qc = useQueryClient();
   const [sp, setSp] = useSearchParams();
   const [exporting, setExporting] = useState(false);
@@ -40,7 +44,7 @@ export default function Reports() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [templateName, setTemplateName] = useState("");
 
-  const base = (REPORT_BASES.some((b) => b.value === sp.get("base")) ? sp.get("base") : "workers") as ReportBase;
+  const base = (bases.some((b) => b.value === sp.get("base")) ? sp.get("base") : "workers") as ReportBase;
   const allFields = REPORT_FIELDS[base] as ReportField[];
   const fieldKeys = sp.has("campos") ? sanitizeFields(base, (sp.get("campos") ?? "").split(",").filter(Boolean)) : DEFAULT_FIELDS[base];
   const f = (k: string) => sp.get(k) ?? "";
@@ -75,18 +79,31 @@ export default function Reports() {
     return Array.from(m).sort((a, b) => a[1].localeCompare(b[1], "pt-BR", { numeric: true }));
   }, [base, source]);
 
+  const docTypes = useMemo(() => {
+    const m = new Map<string, string>();
+    if (base === "documents") for (const r of (source ?? []) as DocumentReportRow[]) m.set(r.typeKey, r.typeName);
+    return Array.from(m).sort((a, b) => a[1].localeCompare(b[1], "pt-BR", { numeric: true }));
+  }, [base, source]);
+  const actionAreas = useMemo(() => {
+    const m = new Map<string, string>();
+    if (base === "actions") for (const r of (source ?? []) as ActionReportRow[]) m.set(r.area, ACTION_AREA_LABEL[r.area] ?? r.area);
+    return Array.from(m).sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  }, [base, source]);
+
   const filterKey = FILTER_KEYS.map((k) => sp.get(k) ?? "").join("|");
   const filtered = useMemo(() => {
     const rows = source ?? [];
     if (base === "workers") return filterWorkerRows(rows, { search: f("q"), city: f("cidade"), state: f("uf"), situation: f("situacao") as any, from: f("de"), to: f("ate") });
     if (base === "links") return filterLinkRows(rows, { eventId: f("evento"), companyId: f("empresa"), status: f("status"), from: f("de"), to: f("ate") });
+    if (base === "documents") return filterDocumentRows(rows, { search: f("q"), typeKey: f("tipo"), status: f("status"), from: f("de"), to: f("ate") });
+    if (base === "actions") return filterActionRows(rows, { search: f("q"), area: f("area"), from: f("de"), to: f("ate") });
     return filterPanelRows(rows, { search: f("q"), typeId: f("doc"), band: f("faixa") as ExpiryBand | "", validUntil: f("valido") });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, source, filterKey]);
 
   const table = useMemo(() => buildReportTable(base, fieldKeys, filtered), [base, fieldKeys.join(","), filtered]);
   const pageRows = table.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const baseLabel = REPORT_BASES.find((b) => b.value === base)!.label;
+  const baseLabel = bases.find((b) => b.value === base)!.label;
 
   const templates = useQuery({
     queryKey: ["report-templates", base, user?.id],
@@ -175,7 +192,7 @@ export default function Reports() {
     <div className="space-y-6">
       <PageHeader
         title="Relatórios"
-        description="Escolha a base, marque só os campos que quer ver e baixe em Excel, CSV ou PDF. A prévia mostra exatamente o que vai para o arquivo."
+        description="Escolha a base, marque só os campos que quer ver e baixe em Excel, CSV ou PDF. A prévia mostra os dados reais do sistema, exatamente como vão para o arquivo."
         actions={<>
           <Button variant="outline" size="sm" className="gap-2" disabled={exporting} onClick={() => runExport("csv")}><Download className="h-4 w-4" /> CSV</Button>
           <Button variant="outline" size="sm" className="gap-2" disabled={exporting} onClick={() => runExport("pdf")}><FileText className="h-4 w-4" /> PDF</Button>
@@ -185,8 +202,8 @@ export default function Reports() {
         </>}
       />
 
-      <section aria-label="Base do relatório" className="grid gap-3 sm:grid-cols-3">
-        {REPORT_BASES.map((b) => (
+      <section aria-label="Base do relatório" className={cn("grid gap-3 sm:grid-cols-2 lg:grid-cols-3", bases.length === 5 ? "2xl:grid-cols-5" : "xl:grid-cols-4")}>
+        {bases.map((b) => (
           <button key={b.value} type="button" aria-pressed={base === b.value} onClick={() => changeBase(b.value)}
             className={cn(surface, "relative overflow-hidden px-4 py-3.5 text-left transition-shadow hover:shadow-raised",
               base === b.value && "ring-2 ring-uva/40 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-uva before:content-['']")}>
@@ -259,6 +276,19 @@ export default function Reports() {
                 {sel("evento", "Evento", linkOptions.events, "Todos")}
                 {sel("empresa", "Empresa", linkOptions.companies, "Todas")}
                 {sel("status", "Situação", Object.entries(LINK_STATUS_LABEL), "Todas")}
+                {input("de", "Período: de", "date")}
+                {input("ate", "Período: até", "date")}
+              </>}
+              {base === "documents" && <>
+                {input("q", "Nome, apelido ou CPF", "text", "Buscar")}
+                {sel("tipo", "Documento", docTypes, "Todos")}
+                {sel("status", "Situação", ["uploaded", "approved", "rejected", "pending"].map((k) => [k, DOC_STATUS_LABELS[k]]), "Todas")}
+                {input("de", "Vence a partir de", "date")}
+                {input("ate", "Vence até", "date")}
+              </>}
+              {base === "actions" && <>
+                {input("q", "Pessoa, usuário ou ação", "text", "Buscar")}
+                {sel("area", "Onde", actionAreas, "Todas as áreas")}
                 {input("de", "Período: de", "date")}
                 {input("ate", "Período: até", "date")}
               </>}

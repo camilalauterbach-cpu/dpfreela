@@ -3,13 +3,16 @@
 // registros, campos e ordem.
 import { formatCpf, formatPhone } from "@/lib/validators";
 import { overlapsPeriod } from "@/lib/dashboard-period";
+import { DOC_STATUS_LABELS } from "@/lib/worker-completeness";
 import { BAND_LABEL, DOC_STATE_LABEL, type NrPanelRow } from "@/lib/nr-panel";
 
-export type ReportBase = "workers" | "links" | "nrs";
-export const REPORT_BASES: { value: ReportBase; label: string; hint: string }[] = [
+export type ReportBase = "workers" | "links" | "nrs" | "documents" | "actions";
+export const REPORT_BASES: { value: ReportBase; label: string; hint: string; staffOnly?: boolean }[] = [
   { value: "workers", label: "Trabalhadores", hint: "Uma linha por pessoa cadastrada" },
   { value: "links", label: "Vínculos", hint: "Uma linha por pessoa alocada em cada vínculo" },
   { value: "nrs", label: "Painel de NRs", hint: "Uma linha por certificado vigente" },
+  { value: "documents", label: "Documentos", hint: "Uma linha por documento vigente de cada pessoa" },
+  { value: "actions", label: "Ações", hint: "Quem fez o quê e quando", staffOnly: true },
 ];
 
 export interface ReportField<T = any> {
@@ -52,7 +55,95 @@ export interface LinkReportRow {
   status: string;
 }
 
-export const REPORT_FIELDS: { workers: ReportField<WorkerReportRow>[]; links: ReportField<LinkReportRow>[]; nrs: ReportField<NrPanelRow>[] } = {
+export interface DocumentReportRow {
+  id: string;
+  workerName: string; nickname: string | null; cpf: string | null;
+  typeKey: string; typeName: string; category: string | null;
+  number: string | null; issueDate: string | null; expiryDate: string | null;
+  status: string; hasFile: boolean; createdAt: string;
+}
+
+export const DOC_CATEGORY_LABEL: Record<string, string> = {
+  sst_nr: "NR", sst_aso: "ASO e exames", aso: "ASO e exames", personal: "Pessoal", professional: "Profissional",
+  training: "Treinamento", license: "Licença", cnh: "CNH", photo: "Foto", other: "Outro",
+};
+
+export interface ActionReportRow {
+  id: string;
+  createdAt: string;
+  area: string;
+  action: string;
+  userName: string;
+  workerName: string | null;
+}
+
+export const ACTION_AREA_LABEL: Record<string, string> = {
+  workers: "Trabalhadores", worker_documents: "Documentos do trabalhador", worker_sst_qualifications: "NRs e certificados",
+  worker_payment_methods: "Dados de pagamento", worker_dependents: "Dependentes",
+  employment_links: "Vínculos", link_groups: "Grupos de vínculos", link_group_workers: "Alocações em vínculos",
+  employment_link_documents: "Documentos do vínculo", events: "Eventos", companies: "Empresas",
+  payroll_batches: "Lotes de pagamento", payroll_batch_items: "Itens de pagamento", payment_receipts: "Comprovantes de pagamento",
+  document_types: "Tipos de documento", job_roles: "Cargos", job_role_document_requirements: "Exigências por cargo",
+  global_document_requirements: "Exigências gerais", system_settings: "Configurações", user_roles: "Acessos de usuários",
+  "auth.users": "Usuários",
+};
+
+const ACTION_LABEL: Record<string, string> = {
+  insert: "Criação", update: "Alteração", delete: "Exclusão", deactivate: "Inativação", create: "Criação",
+  "revision.initial": "Documento enviado", "revision.renewal": "Documento renovado", "revision.replacement": "Documento substituído",
+  "bank_document.insert_current": "Documento bancário registrado", aso_validity_correction: "Validade do ASO corrigida",
+  register_sst_revision: "Certificado registrado", "register_sst_revision.correction": "Certificado corrigido",
+  delete_sst_revision: "Certificado excluído", hard_delete_sst_chain: "Histórico de certificado excluído",
+  compliance_evaluated: "Conformidade avaliada", worker_restored: "Cadastro restaurado",
+  document_type_created: "Tipo de documento criado", document_type_updated: "Tipo de documento alterado", document_type_deleted: "Tipo de documento excluído",
+  job_role_created: "Cargo criado", job_role_updated: "Cargo alterado",
+  job_role_requirement_created: "Exigência de cargo criada", job_role_requirement_updated: "Exigência de cargo alterada",
+  job_role_requirement_deleted: "Exigência de cargo excluída", requirements_updated: "Exigências atualizadas",
+  hard_delete_sst_ghost_migration: "Certificado duplicado removido", reconcile_duplicate_qualification_chain: "Certificados duplicados unificados",
+  correct_invalid_validity_override: "Validade de exigência corrigida", canonicalize_existing_employment_link: "Vínculo regularizado",
+  associate_allocation_formal_link: "Alocação ligada ao vínculo",
+};
+/** Nome legível da ação; ações sem tradução saem com o próprio nome, sem sublinhados. */
+export function actionLabel(action: string): string {
+  const known = ACTION_LABEL[action] ?? ACTION_LABEL[action.toLowerCase()];
+  if (known) return known;
+  const t = action.replace(/[._]+/g, " ").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+}
+const dateTimeBR = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+};
+/** Dia (AAAA-MM-DD) no horário de Brasília, para os filtros de período. */
+export const dayInBrazil = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+};
+
+export const REPORT_FIELDS: {
+  workers: ReportField<WorkerReportRow>[]; links: ReportField<LinkReportRow>[]; nrs: ReportField<NrPanelRow>[];
+  documents: ReportField<DocumentReportRow>[]; actions: ReportField<ActionReportRow>[];
+} = {
+  documents: [
+    { key: "worker", label: "Nome", value: (r) => text(r.workerName) },
+    { key: "nickname", label: "Apelido", value: (r) => text(r.nickname) },
+    { key: "cpf", label: "CPF", value: (r) => (r.cpf ? formatCpf(r.cpf) : "") },
+    { key: "document", label: "Documento", value: (r) => text(r.typeName) },
+    { key: "category", label: "Grupo", value: (r) => DOC_CATEGORY_LABEL[r.category ?? ""] ?? text(r.category) },
+    { key: "number", label: "Número", value: (r) => text(r.number) },
+    { key: "issued", label: "Emissão", value: (r) => dateBR(r.issueDate) },
+    { key: "expires", label: "Vencimento", value: (r) => dateBR(r.expiryDate) },
+    { key: "status", label: "Situação", value: (r) => DOC_STATUS_LABELS[r.status] ?? text(r.status) },
+    { key: "file", label: "Arquivo anexado", value: (r) => (r.hasFile ? "Sim" : "Não") },
+    { key: "created", label: "Enviado em", value: (r) => dateBR(dayInBrazil(r.createdAt)) },
+  ],
+  actions: [
+    { key: "when", label: "Data e hora", value: (r) => dateTimeBR(r.createdAt) },
+    { key: "user", label: "Quem fez", value: (r) => text(r.userName) },
+    { key: "action", label: "Ação", value: (r) => actionLabel(r.action) },
+    { key: "area", label: "Onde", value: (r) => ACTION_AREA_LABEL[r.area] ?? text(r.area) },
+    { key: "worker", label: "Trabalhador", value: (r) => text(r.workerName) },
+  ],
   workers: [
     { key: "full_name", label: "Nome", value: (r) => text(r.full_name) },
     { key: "nickname", label: "Apelido", value: (r) => text(r.nickname) },
@@ -108,6 +199,8 @@ export const DEFAULT_FIELDS: Record<ReportBase, string[]> = {
   workers: ["full_name", "nickname", "cpf", "phone_main", "city", "state"],
   links: ["worker", "group", "cpf"],
   nrs: ["worker", "document", "expires", "band"],
+  documents: ["worker", "document", "expires", "status"],
+  actions: ["when", "user", "action", "area", "worker"],
 };
 
 /** Mantém só chaves que existem na base, na ordem escolhida e sem repetição. */
@@ -150,6 +243,39 @@ export function filterLinkRows(rows: LinkReportRow[], f: LinkReportFilters): Lin
     if (f.companyId && r.companyId !== f.companyId) return false;
     if (f.status && r.status !== f.status) return false;
     if ((f.from || f.to) && !overlapsPeriod(r.start, r.end, { from: f.from || null, to: f.to || null })) return false;
+    return true;
+  });
+}
+
+export interface DocumentReportFilters { search?: string; typeKey?: string; status?: string; from?: string; to?: string }
+/** Período filtra pela data de vencimento do documento. */
+export function filterDocumentRows(rows: DocumentReportRow[], f: DocumentReportFilters): DocumentReportRow[] {
+  const term = plain((f.search ?? "").trim());
+  const digits = term.replace(/\D/g, "");
+  return rows.filter((r) => {
+    if (term && !(plain(r.workerName).includes(term) || plain(text(r.nickname)).includes(term) ||
+      (digits.length >= 3 && text(r.cpf).replace(/\D/g, "").includes(digits)))) return false;
+    if (f.typeKey && r.typeKey !== f.typeKey) return false;
+    if (f.status && r.status !== f.status) return false;
+    if (f.from || f.to) {
+      const exp = text(r.expiryDate).slice(0, 10);
+      if (!exp) return false;
+      if (f.from && exp < f.from) return false;
+      if (f.to && exp > f.to) return false;
+    }
+    return true;
+  });
+}
+
+export interface ActionReportFilters { search?: string; area?: string; from?: string; to?: string }
+export function filterActionRows(rows: ActionReportRow[], f: ActionReportFilters): ActionReportRow[] {
+  const term = plain((f.search ?? "").trim());
+  return rows.filter((r) => {
+    if (term && !(plain(r.userName).includes(term) || plain(text(r.workerName)).includes(term) || plain(actionLabel(r.action)).includes(term))) return false;
+    if (f.area && r.area !== f.area) return false;
+    const day = dayInBrazil(r.createdAt);
+    if (f.from && day < f.from) return false;
+    if (f.to && day > f.to) return false;
     return true;
   });
 }
