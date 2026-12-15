@@ -6,7 +6,7 @@
 
 - Worker CNPJ declarations use an explicit confirmation flag distinct from `has_cnpj`; approved public submissions and manual forms populate it. Why: legacy missing data must not be mistaken for an explicit no.
 
-- Manual worker payments use shared modality validation and canonical key comparison, then a single batch insert into existing payment methods without replacing saved methods; retain a newly created worker ID for retries. Why: keep PF/PJ ownership separate and avoid duplicating a worker after a payment-save failure.
+- Manual worker payments use shared modality validation and canonical key comparison; changed current methods are soft-deleted with active duplicates before a single batch insert, inherit the replaced preference, and are restored if insertion fails. Retain a newly created worker ID for retries. Why: PF/PJ edits take effect without duplicate active methods or duplicate workers after a failure.
 
 - Version enforcement runs only for production bundle IDs and uses same-origin credentials; development previews bypass polling and version broadcasts. Why: previews update live and do not serve the generated production version asset.
 

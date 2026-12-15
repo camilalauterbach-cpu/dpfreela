@@ -42,6 +42,7 @@ export function manualPixErrors(pix: ManualPix, hasCnpj: boolean): Record<string
 }
 
 export interface SavedPixMethod {
+  id?: string;
   owner_type: string;
   method_type: string;
   pix_key_type: string | null;
@@ -53,7 +54,12 @@ export interface SavedPixMethod {
   account_type?: string | null;
 }
 
-export function manualPixRows(
+/**
+ * The manual form edits the current method of each owner. A changed method is
+ * inserted as a new version, while the replaced version and any active duplicate
+ * of the desired value are archived by the caller before insertion.
+ */
+export function manualPixSavePlan(
   worker: { id: string; name: string; cpf: string; cnpj: string; companyName: string; hasCnpj: boolean },
   pix: ManualPix,
   saved: SavedPixMethod[],
@@ -61,7 +67,8 @@ export function manualPixRows(
   const errors = manualPixErrors(pix, worker.hasCnpj);
   if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
   const owners: ("pf" | "pj")[] = worker.hasCnpj ? ["pf", "pj"] : ["pf"];
-  return owners.flatMap((owner) => {
+  const archiveIds = new Set<string>();
+  const rows = owners.flatMap((owner) => {
     const type = owner === "pf" ? pix.pfType : pix.pjType;
     const key = normalizePixKey(type, owner === "pf" ? pix.pfKey : pix.pjKey);
     const modality = pix[`${owner}Modality`];
@@ -69,9 +76,15 @@ export function manualPixRows(
     const agency = pix[`${owner}Agency`].trim();
     const account = pix[`${owner}Account`].trim();
     const accountType = pix[`${owner}AccountType`];
-    if (saved.some((method) => method.owner_type === owner && method.method_type === modality
+    const matches = (method: SavedPixMethod) => method.owner_type === owner && method.method_type === modality
       && (modality === "pix" ? method.pix_key_type === type && normalizePixKey(type, method.pix_key ?? "") === key
-        : method.bank_name === bank && method.agency === agency && method.account_number === account && method.account_type === accountType))) return [];
+        : method.bank_name === bank && method.agency === agency && method.account_number === account && method.account_type === accountType);
+    const current = saved.find((method) => method.owner_type === owner && method.is_preferred)
+      ?? saved.find((method) => method.owner_type === owner);
+    if (current && matches(current)) return [];
+    for (const method of saved) {
+      if (method.id && (method === current || matches(method))) archiveIds.add(method.id);
+    }
     return [{
       worker_id: worker.id, method_type: modality, owner_type: owner,
       pix_key_type: modality === "pix" ? type : null, pix_key: modality === "pix" ? key : null,
@@ -82,7 +95,16 @@ export function manualPixRows(
       holder_name: owner === "pf" ? worker.name : worker.companyName || worker.name,
       holder_cpf: owner === "pf" ? worker.cpf.replace(/\D/g, "") : null,
       holder_document: (owner === "pf" ? worker.cpf : worker.cnpj).replace(/\D/g, ""),
-      is_preferred: owner === "pf" && !saved.some((method) => method.is_preferred),
+      is_preferred: current?.is_preferred ?? (owner === "pf" && !saved.some((method) => method.is_preferred)),
     }];
   });
+  return { rows, archiveIds: Array.from(archiveIds) };
+}
+
+export function manualPixRows(
+  worker: { id: string; name: string; cpf: string; cnpj: string; companyName: string; hasCnpj: boolean },
+  pix: ManualPix,
+  saved: SavedPixMethod[],
+) {
+  return manualPixSavePlan(worker, pix, saved).rows;
 }

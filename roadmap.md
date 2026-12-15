@@ -126,3 +126,9 @@
 - [x] Operação: aplicar o acabamento a eventos, vínculos e seus detalhes, sem alterar ações ou exportações.
 - [x] Conformidade e formulários: aplicar o acabamento a SST, Qualificações, cadastros internos e formulário público.
 - [x] Auditoria final: 26 capturas em desktop e celular sem erros ou rolagem lateral; formulário público conferido com resposta simulada e 37 campos; CSV e PDF de vínculos baixados; 44 testes aprovados. Alterações somente na prévia, sem publicação.
+
+## Troca de Pix ou conta no cadastro
+- [x] Fazer a nova forma de pagamento assumir a preferência da versão substituída, sem misturar PF e PJ.
+- [x] Arquivar a versão anterior e eventuais duplicidades ativas antes da inserção, restaurando-as se a gravação falhar.
+- [x] Manter a leitura da edição e das exportações na nova forma principal.
+- Verificação: a falha foi reproduzida em teste antes da correção; 13 testes do cadastro manual e a suíte completa com 341 testes passaram. Compilação íntegra; nenhum dado real foi alterado e nada foi publicado.

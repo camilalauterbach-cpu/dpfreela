@@ -6,7 +6,7 @@ import { useUnsavedFormGuard } from "@/hooks/useUnsavedFormGuard";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorker, useWorkerPaymentMethods } from "@/hooks/useWorkers";
 import { ManualWorkerPixFields } from "@/components/workers/ManualWorkerPixFields";
-import { emptyManualPix, manualPixErrors, manualPixRows, type ManualPix, type ManualPixType } from "@/lib/manual-worker-pix";
+import { emptyManualPix, manualPixErrors, manualPixSavePlan, type ManualPix, type ManualPixType } from "@/lib/manual-worker-pix";
 import { validateCpf, normalizeCpf } from "@/lib/validators";
 import { useToast } from "@/hooks/use-toast";
 import { DuplicateWorkerDialog, DuplicateDialogState } from "@/components/workers/DuplicateWorkerDialog";
@@ -363,15 +363,30 @@ export default function WorkerForm() {
   const persistPayments = async (workerId: string) => {
     try {
       const { data: saved, error: readError } = await supabase.from("worker_payment_methods")
-        .select("*").eq("worker_id", workerId).is("deleted_at", null);
+        .select("*").eq("worker_id", workerId).is("deleted_at", null)
+        .order("is_preferred", { ascending: false }).order("created_at", { ascending: false });
       if (readError) throw readError;
-      const rows = manualPixRows({
+      const { rows, archiveIds } = manualPixSavePlan({
         id: workerId, name: form.full_name.trim(), cpf: form.cpf, cnpj: form.cnpj,
         companyName: form.company_name.trim(), hasCnpj: form.cnpj_choice === "yes" && !form.no_pj_account,
       }, pix, saved ?? []);
       if (rows.length) {
+        // Archive first because the database allows only one active preferred method.
+        // If insertion fails, restore the previous versions so no payment data is lost.
+        if (archiveIds.length) {
+          const { error } = await supabase.from("worker_payment_methods")
+            .update({ deleted_at: new Date().toISOString() } as any)
+            .in("id", archiveIds).is("deleted_at", null);
+          if (error) throw error;
+        }
         const { error } = await supabase.from("worker_payment_methods").insert(rows);
-        if (error) throw error;
+        if (error) {
+          if (archiveIds.length) {
+            await supabase.from("worker_payment_methods")
+              .update({ deleted_at: null } as any).in("id", archiveIds);
+          }
+          throw error;
+        }
       }
       queryClient.invalidateQueries({ queryKey: ["worker-payment-methods", workerId] });
     } catch {

@@ -131,7 +131,8 @@ export function useWorkerPaymentMethods(workerId: string | undefined) {
         .select("*")
         .eq("worker_id", workerId!)
         .is("deleted_at", null)
-        .order("is_preferred", { ascending: false });
+        .order("is_preferred", { ascending: false })
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
