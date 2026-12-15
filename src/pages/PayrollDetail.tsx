@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { exportPayrollBatchXlsx } from "@/lib/export-payroll";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { WorkerName } from "@/components/workers/WorkerName";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -230,9 +231,9 @@ export default function PayrollDetail() {
                       <TableRow key={item.id}>
                         <TableCell>
                           <div>
-                            <span className="font-medium">{(item.workers as any)?.full_name || "—"}</span>
+                            <WorkerName workerId={item.worker_id} name={(item.workers as any)?.full_name || "—"} className="max-w-[14rem] font-medium" />
                             {(item.workers as any)?.nickname && (
-                              <span className="text-muted-foreground text-xs ml-1">({(item.workers as any).nickname})</span>
+                              <span className="block max-w-[14rem] truncate text-xs text-muted-foreground">({(item.workers as any).nickname})</span>
                             )}
                             <p className="md:hidden text-xs text-muted-foreground">{(item.employment_links as any)?.job_roles?.name || (item.employment_links as any)?.job_role || ""}</p>
                           </div>

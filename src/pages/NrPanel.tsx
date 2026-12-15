@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNrPanel } from "@/hooks/useNrPanel";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { WorkerName } from "@/components/workers/WorkerName";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FilterPanel } from "@/components/layout/FilterPanel";
 import { TablePagination } from "@/components/TablePagination";
@@ -288,9 +289,9 @@ export default function NrPanel() {
               >
                 <div className="flex min-w-0 items-center gap-3 md:w-72 md:shrink-0">
                   <WorkerAvatar photo={photos?.[p.id]} name={p.name} />
-                  <div className="min-w-0">
-                    <Link to={`/workers/${p.id}`} onClick={(e) => e.stopPropagation()} className="block break-words text-sm font-semibold leading-5 text-grafite hover:underline">{p.name}</Link>
-                    {p.nickname && <span className="block text-sm font-semibold leading-5 text-destructive">{p.nickname}</span>}
+                  <div className="min-w-0 flex-1">
+                    <WorkerName workerId={p.id} name={p.name} className="w-full text-sm font-semibold leading-5 text-grafite" />
+                    {p.nickname && <span className="block truncate text-sm font-semibold leading-5 text-destructive">{p.nickname}</span>}
                   </div>
                 </div>
                 <div className="flex flex-1 flex-wrap gap-2">

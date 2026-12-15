@@ -8,6 +8,7 @@ import { OVERALL_LABEL } from "@/hooks/useLinkCompliance";
 import { ComplianceBadge } from "@/components/compliance/ComplianceBadge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { WorkerName } from "@/components/workers/WorkerName";
 import { Input } from "@/components/ui/input";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -189,9 +190,9 @@ export default function Compliance() {
                   className="cursor-pointer hover:bg-muted/50"
                   onClick={() => navigate(`/workers/${it.worker_id}`)}
                 >
-                  <TableCell className="font-medium">
+                  <TableCell className="w-full max-w-0 font-medium">
                     <div>
-                      <p className="text-sm">{it.worker_name}</p>
+                      <WorkerName workerId={it.worker_id} name={it.worker_name} className="w-full text-sm font-medium" />
                       <p className="text-xs text-muted-foreground sm:hidden">
                         {it.job_role_name ?? "—"}
                       </p>

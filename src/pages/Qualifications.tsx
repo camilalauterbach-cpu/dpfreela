@@ -28,6 +28,7 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FilterPanel } from "@/components/layout/FilterPanel";
+import { WorkerName } from "@/components/workers/WorkerName";
 
 const STATUS_META: Record<QualStatus, { label: string; tone: string; icon: any }> = {
   ok: { label: "Válido", tone: "bg-menta text-tinta-verde ring-1 ring-menta", icon: CheckCircle2 },
@@ -388,13 +389,8 @@ export default function Qualifications() {
                     data-testid={`qualification-worker-${row.worker_id}`}
                     data-context-status={contextStatus}
                   >
-                    <td className="sticky left-0 z-10 bg-card group-hover:bg-muted/30 px-3 py-2 border-b">
-                      <Link
-                        to={`/workers/${row.worker_id}`}
-                        className="font-medium hover:underline flex items-center gap-1.5"
-                      >
-                        {row.worker_name}
-                      </Link>
+                    <td className="sticky left-0 z-10 w-56 min-w-56 max-w-56 bg-card group-hover:bg-muted/30 px-3 py-2 border-b">
+                      <WorkerName workerId={row.worker_id} name={row.worker_name} className="w-52 font-medium" />
                       <div className="flex gap-1 mt-0.5 text-[10px] text-muted-foreground">
                         {row.counters.expired > 0 && <span className="text-uva">{row.counters.expired} vencidos</span>}
                         {row.counters.warning > 0 && <span className="text-tinta-ocre">{row.counters.warning} vencendo</span>}

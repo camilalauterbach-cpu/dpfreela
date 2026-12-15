@@ -147,6 +147,11 @@
 - [x] Trabalhadores por vínculo com filtro de vínculo e busca; Últimos cachês; Dias alocados em período livre.
 - Verificação: 13 testes de relatórios aprovados; na prévia (computador e celular), 163 alocações, 124 cachês (107 pessoas), 116 pessoas com dias em 2026, CSV com os mesmos totais. Nada publicado.
 
+## Corte de nomes longos
+- [x] Manter nomes longos em uma linha com reticências nas listas e relatórios, revelando o nome completo pelo clique.
+- [x] Conferir o comportamento e o alinhamento em computador e celular, sem alterar exportações ou dados.
+- Verificação: 365 testes aprovados e compilação íntegra. Clique e nome completo conferidos em Trabalhadores, Cadastros pendentes, Painel de NRs, Relatórios e trabalhadores de um vínculo real, em 1280 e 384 px. No celular houve 9 nomes cortados em pendências, 12 no vínculo e 4 no relatório; nenhuma rolagem lateral ou erro de execução. Apenas na prévia, sem publicação.
+
 ## Refino no celular e relatório de cachês (15/12)
 - [x] Cabeçalho do celular: logomarca centralizada e com mais cor; menos quebras de linha no Painel, Cadastros pendentes, Vínculos, Relatórios e selos.
 - [x] Detalhes sutis de cor nos painéis internos (cabeçalho de cada tela por área, títulos de tabela, bases dos relatórios).

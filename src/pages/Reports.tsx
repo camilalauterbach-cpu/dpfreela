@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useReportRows } from "@/hooks/useReportRows";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { WorkerName } from "@/components/workers/WorkerName";
 import { TablePagination } from "@/components/TablePagination";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -367,7 +368,13 @@ export default function Reports() {
                   <TableBody>
                     {pageRows.map((r, i) => (
                       <TableRow key={page * PAGE_SIZE + i}>
-                        {r.map((c, j) => <TableCell key={j} className="tabular whitespace-nowrap text-sm">{c || "—"}</TableCell>)}
+                        {r.map((c, j) => (
+                          <TableCell key={j} className="tabular max-w-[16rem] whitespace-nowrap text-sm">
+                            {["full_name", "worker"].includes(fieldKeys[j])
+                              ? <WorkerName name={c || "—"} className="max-w-[14rem] font-sans text-sm font-medium" />
+                              : c || "—"}
+                          </TableCell>
+                        ))}
                       </TableRow>
                     ))}
                   </TableBody>

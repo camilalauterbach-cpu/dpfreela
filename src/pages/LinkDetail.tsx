@@ -24,6 +24,7 @@ import { useDeleteRecord } from "@/hooks/useDeleteRecord";
 import { toast } from "sonner";
 import { JobRoleCombobox } from "@/components/links/JobRoleCombobox";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { WorkerName } from "@/components/workers/WorkerName";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 
 const statusLabels: Record<string, string> = {
@@ -425,13 +426,13 @@ export default function LinkDetail() {
                     const effectiveVal = getWorkerEffectiveValue(w);
                     return (
                       <TableRow key={w.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/links/${id}/workers/${w.worker_id}`)}>
-                        <TableCell>
+                        <TableCell className="w-full max-w-0">
                           <div className="flex items-center gap-3">
                             <WorkerAvatar photo={photos?.[w.worker_id]} name={wName} />
-                            <div className="min-w-0">
-                              {wNick && <p className="text-base font-semibold text-destructive break-words">{wNick}</p>}
-                              <p className="text-sm font-medium break-words">{wName}</p>
-                              <p className="text-xs text-muted-foreground sm:hidden">{w.job_roles?.name || w.job_role || ""}</p>
+                            <div className="min-w-0 flex-1">
+                              {wNick && <p className="truncate text-base font-semibold text-destructive">{wNick}</p>}
+                              <WorkerName workerId={w.worker_id} name={wName} className="w-full text-sm font-medium" />
+                              <p className="truncate text-xs text-muted-foreground sm:hidden">{w.job_roles?.name || w.job_role || ""}</p>
                             </div>
                           </div>
                         </TableCell>

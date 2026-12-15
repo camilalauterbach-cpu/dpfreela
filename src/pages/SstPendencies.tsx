@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/tooltip";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FilterPanel } from "@/components/layout/FilterPanel";
+import { WorkerName } from "@/components/workers/WorkerName";
 
 type Category = "" | "expired" | "rejected" | "d7" | "d15" | "d30" | "pending" | "no_document" | "unknown";
 
@@ -411,10 +412,8 @@ export default function SstPendencies() {
                 return (
                   <div key={worker.worker_id} className="p-3 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link to={`/workers/${worker.worker_id}`}
-                        className="font-medium hover:underline truncate">
-                        {worker.full_name}
-                      </Link>
+                      <WorkerName workerId={worker.worker_id} name={worker.full_name}
+                        className="max-w-[12rem] font-medium sm:max-w-[18rem]" />
                       <span className="text-[11px] text-muted-foreground">
                         {worker.cpf || "sem CPF"}
                       </span>

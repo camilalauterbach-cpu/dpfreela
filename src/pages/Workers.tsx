@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useWorkers, useWorkersBaseCount, useWorkersWithActiveLink } from "@/hooks/useWorkers";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { WorkerName } from "@/components/workers/WorkerName";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FilterPanel } from "@/components/layout/FilterPanel";
 import { formatCpf, formatPhone } from "@/lib/validators";
@@ -156,12 +157,12 @@ export default function Workers() {
               <TableBody>
                 {workers.map((w) => (
                   <TableRow key={w.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/workers/${w.id}`)}>
-                    <TableCell className="py-3">
+                    <TableCell className="w-full max-w-0 py-3">
                       <div className="flex items-center gap-3">
                         <WorkerAvatar photo={photos?.[w.id]} name={w.full_name} />
-                        <div className="min-w-0">
-                          <span className="block break-words text-sm font-semibold leading-5 text-grafite">{w.full_name}</span>
-                          {w.nickname && <span className="block text-sm font-semibold leading-5 text-destructive">{w.nickname}</span>}
+                        <div className="min-w-0 flex-1">
+                          <WorkerName workerId={w.id} name={w.full_name} className="w-full text-sm font-semibold leading-5 text-grafite" />
+                          {w.nickname && <span className="block truncate text-sm font-semibold leading-5 text-destructive">{w.nickname}</span>}
                         </div>
                       </div>
                     </TableCell>

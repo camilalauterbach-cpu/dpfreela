@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/TablePagination";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { WorkerName } from "@/components/workers/WorkerName";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { Loader2, Search, ArrowLeft, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -110,7 +111,7 @@ export default function WorkerPendingContacts() {
                   <div className="flex items-center gap-3">
                     <WorkerAvatar name={w.full_name} photo={photos.data?.[w.id]} />
                     <div className="min-w-0 flex-1">
-                      <Link to={`/workers/${w.id}`} className="block text-pretty font-semibold leading-snug hover:underline sm:truncate">{w.full_name}</Link>
+                      <WorkerName workerId={w.id} name={w.full_name} className="w-full font-semibold leading-snug" />
                       {w.nickname && <p className="text-sm text-destructive">{w.nickname}</p>}
                       <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:hidden">
                         {docsLoading ? "…" : `${total} pendência${total === 1 ? "" : "s"}`}

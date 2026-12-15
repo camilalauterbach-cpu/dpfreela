@@ -30,3 +30,4 @@
 - Painel de NRs (`/sst`): type membership and expiry bands come only from `src/lib/nr-panel.ts`, read through `useNrPanel`; screen, export and the NR report base share `filterPanelRows`. Certificates are uploaded only on the worker page. Why: one selection everywhere, no double upload.
 - Reports (`/reports`): fields per base are declared in `src/lib/reports.ts` and files are written by `src/lib/table-export.ts` from the same table as the preview; templates are per-user rows in `saved_filters` with `table_name` `report:<base>`. Why: preview and files never diverge.
 - Numbers in operational screens use the `tabular` class, never `font-mono`. Why: uniform typography.
+- Long worker names in lists and report previews use `WorkerName`: one truncated line, with the full name in a click popover and the complete name retained on detail pages. Why: compact alignment without losing access to the registered name.
