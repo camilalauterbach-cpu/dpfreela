@@ -16,9 +16,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  ACTION_AREA_LABEL, DEFAULT_FIELDS, LINK_STATUS_LABEL, REPORT_BASES, REPORT_FIELDS, buildReportTable, filterActionRows,
-  filterDocumentRows, filterLinkRows, filterWorkerRows, sanitizeFields,
-  type ActionReportRow, type DocumentReportRow, type LinkReportRow, type ReportBase, type ReportField,
+  DEFAULT_FIELDS, LINK_STATUS_LABEL, REPORT_BASES, REPORT_FIELDS, allocatedDays, buildReportTable,
+  filterDocumentRows, filterLinkRows, filterWorkerRows, latestFeeRows, sanitizeFields,
+  type DocumentReportRow, type LinkReportRow, type ReportBase, type ReportField,
 } from "@/lib/reports";
 import { DOC_STATUS_LABELS } from "@/lib/worker-completeness";
 import { BAND_LABEL, filterPanelRows, type ExpiryBand, type NrPanelRow } from "@/lib/nr-panel";
@@ -26,7 +26,7 @@ import { exportTable, type TableExportKind } from "@/lib/table-export";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
-const FILTER_KEYS = ["q", "cidade", "uf", "situacao", "de", "ate", "evento", "empresa", "status", "doc", "faixa", "valido", "tipo", "area"];
+const FILTER_KEYS = ["q", "cidade", "uf", "situacao", "de", "ate", "evento", "empresa", "status", "doc", "faixa", "valido", "tipo", "vinculo", "ultimo"];
 const UF_OPTIONS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 const ALL = "__all";
 
@@ -34,9 +34,8 @@ const surface = "rounded-xl border border-hairline bg-card shadow-card";
 const sectionTitle = "font-heading text-base font-semibold text-grafite";
 
 export default function Reports() {
-  const { user, hasAnyRole } = useAuth();
-  const isStaff = hasAnyRole(["admin", "manager"]);
-  const bases = REPORT_BASES.filter((b) => !b.staffOnly || isStaff);
+  const { user } = useAuth();
+  const bases = REPORT_BASES;
   const qc = useQueryClient();
   const [sp, setSp] = useSearchParams();
   const [exporting, setExporting] = useState(false);
@@ -65,13 +64,14 @@ export default function Reports() {
   const { rows: source, isLoading, error } = useReportRows(base);
 
   const linkOptions = useMemo(() => {
-    const events = new Map<string, string>(), companies = new Map<string, string>();
-    if (base === "links") for (const r of (source ?? []) as LinkReportRow[]) {
+    const events = new Map<string, string>(), companies = new Map<string, string>(), groups = new Map<string, string>();
+    if (base === "links" || base === "fees" || base === "days") for (const r of (source ?? []) as LinkReportRow[]) {
       if (r.eventId && r.eventName) events.set(r.eventId, r.eventName);
       if (r.companyId && r.companyName) companies.set(r.companyId, r.companyName);
+      groups.set(r.groupId, r.eventName && r.eventName !== r.groupName ? `${r.groupName} · ${r.eventName}` : r.groupName);
     }
     const sorted = (m: Map<string, string>) => Array.from(m).sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
-    return { events: sorted(events), companies: sorted(companies) };
+    return { events: sorted(events), companies: sorted(companies), groups: sorted(groups) };
   }, [base, source]);
   const nrTypes = useMemo(() => {
     const m = new Map<string, string>();
@@ -84,22 +84,25 @@ export default function Reports() {
     if (base === "documents") for (const r of (source ?? []) as DocumentReportRow[]) m.set(r.typeKey, r.typeName);
     return Array.from(m).sort((a, b) => a[1].localeCompare(b[1], "pt-BR", { numeric: true }));
   }, [base, source]);
-  const actionAreas = useMemo(() => {
-    const m = new Map<string, string>();
-    if (base === "actions") for (const r of (source ?? []) as ActionReportRow[]) m.set(r.area, ACTION_AREA_LABEL[r.area] ?? r.area);
-    return Array.from(m).sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
-  }, [base, source]);
+  // "Dias alocados" sempre tem um período: sem escolha, vale o mês atual.
+  const month = useMemo(() => {
+    const now = new Date(), p = (n: number) => String(n).padStart(2, "0");
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return { from: `${now.getFullYear()}-${p(now.getMonth() + 1)}-01`, to: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(last)}` };
+  }, []);
+  const daysFrom = f("de") || month.from, daysTo = f("ate") || month.to;
 
   const filterKey = FILTER_KEYS.map((k) => sp.get(k) ?? "").join("|");
   const filtered = useMemo(() => {
     const rows = source ?? [];
     if (base === "workers") return filterWorkerRows(rows, { search: f("q"), city: f("cidade"), state: f("uf"), situation: f("situacao") as any, from: f("de"), to: f("ate") });
-    if (base === "links") return filterLinkRows(rows, { eventId: f("evento"), companyId: f("empresa"), status: f("status"), from: f("de"), to: f("ate") });
+    if (base === "links") return filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento"), companyId: f("empresa"), status: f("status"), from: f("de"), to: f("ate") });
+    if (base === "fees") return latestFeeRows(filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento") }), f("ultimo") === "1");
+    if (base === "days") return allocatedDays(filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento") }), daysFrom, daysTo);
     if (base === "documents") return filterDocumentRows(rows, { search: f("q"), typeKey: f("tipo"), status: f("status"), from: f("de"), to: f("ate") });
-    if (base === "actions") return filterActionRows(rows, { search: f("q"), area: f("area"), from: f("de"), to: f("ate") });
     return filterPanelRows(rows, { search: f("q"), typeId: f("doc"), band: f("faixa") as ExpiryBand | "", validUntil: f("valido") });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, source, filterKey]);
+  }, [base, source, filterKey, daysFrom, daysTo]);
 
   const table = useMemo(() => buildReportTable(base, fieldKeys, filtered), [base, fieldKeys.join(","), filtered]);
   const pageRows = table.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -202,7 +205,7 @@ export default function Reports() {
         </>}
       />
 
-      <section aria-label="Base do relatório" className={cn("grid gap-3 sm:grid-cols-2 lg:grid-cols-3", bases.length === 5 ? "2xl:grid-cols-5" : "xl:grid-cols-4")}>
+      <section aria-label="Base do relatório" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {bases.map((b) => (
           <button key={b.value} type="button" aria-pressed={base === b.value} onClick={() => changeBase(b.value)}
             className={cn(surface, "relative overflow-hidden px-4 py-3.5 text-left transition-shadow hover:shadow-raised",
@@ -272,7 +275,28 @@ export default function Reports() {
                 {input("de", "Cadastrado a partir de", "date")}
                 {input("ate", "Cadastrado até", "date")}
               </>}
+              {base === "fees" && <>
+                {input("q", "Nome, apelido ou CPF", "text", "Buscar")}
+                {sel("vinculo", "Vínculo", linkOptions.groups, "Todos")}
+                {sel("evento", "Evento", linkOptions.events, "Todos")}
+                {sel("ultimo", "Mostrar", [["1", "Só o mais recente de cada pessoa"]], "Todos os cachês")}
+              </>}
+              {base === "days" && <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rep-days-de" className="text-xs text-muted-foreground">Período: de</Label>
+                  <Input id="rep-days-de" type="date" value={daysFrom} onChange={(e) => set({ de: e.target.value || null })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rep-days-ate" className="text-xs text-muted-foreground">Período: até</Label>
+                  <Input id="rep-days-ate" type="date" value={daysTo} onChange={(e) => set({ ate: e.target.value || null })} />
+                </div>
+                {input("q", "Nome, apelido ou CPF", "text", "Buscar")}
+                {sel("vinculo", "Vínculo", linkOptions.groups, "Todos")}
+                {sel("evento", "Evento", linkOptions.events, "Todos")}
+              </>}
               {base === "links" && <>
+                {input("q", "Nome, apelido ou CPF", "text", "Buscar")}
+                {sel("vinculo", "Vínculo", linkOptions.groups, "Todos")}
                 {sel("evento", "Evento", linkOptions.events, "Todos")}
                 {sel("empresa", "Empresa", linkOptions.companies, "Todas")}
                 {sel("status", "Situação", Object.entries(LINK_STATUS_LABEL), "Todas")}
@@ -285,12 +309,6 @@ export default function Reports() {
                 {sel("status", "Situação", ["uploaded", "approved", "rejected", "pending"].map((k) => [k, DOC_STATUS_LABELS[k]]), "Todas")}
                 {input("de", "Vence a partir de", "date")}
                 {input("ate", "Vence até", "date")}
-              </>}
-              {base === "actions" && <>
-                {input("q", "Pessoa, usuário ou ação", "text", "Buscar")}
-                {sel("area", "Onde", actionAreas, "Todas as áreas")}
-                {input("de", "Período: de", "date")}
-                {input("ate", "Período: até", "date")}
               </>}
               {base === "nrs" && <>
                 {input("q", "Nome, apelido ou CPF", "text", "Buscar")}

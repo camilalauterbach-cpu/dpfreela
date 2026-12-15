@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAll } from "@/lib/fetch-all";
 import { useNrPanel } from "@/hooks/useNrPanel";
-import type { ActionReportRow, DocumentReportRow, LinkReportRow, ReportBase, WorkerReportRow } from "@/lib/reports";
+import type { DocumentReportRow, LinkReportRow, ReportBase, WorkerReportRow } from "@/lib/reports";
 
 const WORKER_COLUMNS =
   "id, full_name, nickname, cpf, rg, birth_date, phone_main, email, zip_code, address, neighborhood, city, state, birth_city, birth_state, education_level, has_cnpj, cnpj_declared, cnpj, company_name, created_at";
@@ -33,15 +33,15 @@ export function useReportRows(base: ReportBase) {
 
   const linksQ = useQuery({
     queryKey: ["report-rows", "links"],
-    enabled: base === "links",
+    enabled: base === "links" || base === "fees" || base === "days",
     staleTime: 60_000,
     queryFn: async (): Promise<LinkReportRow[]> => {
       const [allocs, groups] = await Promise.all([
         fetchAll<any>((from, to) => supabase.from("link_group_workers")
-          .select("id, link_group_id, status, hire_date, end_date, contract_type, remuneration_type, daily_rate, hourly_rate, fixed_salary, job_role, workers(full_name, nickname, cpf, phone_main), job_roles:job_role_id(name)")
+          .select("id, worker_id, link_group_id, status, hire_date, end_date, contract_type, remuneration_type, daily_rate, hourly_rate, fixed_salary, job_role, workers(full_name, nickname, cpf, phone_main), job_roles:job_role_id(name)")
           .is("deleted_at", null).order("id").range(from, to)),
         fetchAll<any>((from, to) => supabase.from("link_groups")
-          .select("id, group_name, event_id, company_id, hire_date, end_date, events(name), companies(legal_name, trade_name)")
+          .select("id, group_name, event_id, company_id, hire_date, end_date, work_days_mode, specific_work_dates, events(name), companies(legal_name, trade_name)")
           .is("deleted_at", null).order("id").range(from, to)),
       ]);
       const byGroup = new Map(groups.map((g) => [g.id, g]));
@@ -50,7 +50,8 @@ export function useReportRows(base: ReportBase) {
         const g = byGroup.get(a.link_group_id);
         if (!g || !a.workers) continue;
         rows.push({
-          id: a.id,
+          id: a.id, workerId: a.worker_id,
+          workDates: g.work_days_mode === "specific_dates" && g.specific_work_dates?.length ? g.specific_work_dates : null,
           workerName: a.workers.full_name, nickname: a.workers.nickname, cpf: a.workers.cpf, phone: a.workers.phone_main,
           groupId: g.id, groupName: g.group_name,
           eventId: g.event_id, eventName: g.events?.name ?? null,
@@ -104,50 +105,10 @@ export function useReportRows(base: ReportBase) {
     },
   });
 
-  const actionsQ = useQuery({
-    queryKey: ["report-rows", "actions"],
-    enabled: base === "actions",
-    staleTime: 60_000,
-    queryFn: async (): Promise<ActionReportRow[]> => {
-      // Só as colunas do resumo: o conteúdo antigo/novo de cada alteração fica na Auditoria.
-      const logs = await fetchAll<any>((from, to) => supabase.from("change_logs")
-        .select("id, created_at, table_name, action, changed_by, record_id")
-        .order("created_at", { ascending: false }).order("id").range(from, to));
-      const idsOf = (table: string) => Array.from(new Set(logs.filter((l) => l.table_name === table).map((l) => l.record_id as string)));
-      const inChunks = async (table: string, column: string, select: string, ids: string[]) => {
-        const out: any[] = [];
-        for (let i = 0; i < ids.length; i += 100) {
-          const { data, error } = await (supabase as any).from(table).select(select).in(column, ids.slice(i, i + 100));
-          if (error) throw error;
-          out.push(...(data ?? []));
-        }
-        return out;
-      };
-      // Registro -> trabalhador, para as áreas em que cada registro pertence a uma pessoa.
-      const workerOfRecord = new Map<string, string>();
-      for (const id of idsOf("workers")) workerOfRecord.set(`workers:${id}`, id);
-      for (const table of ["worker_documents", "worker_sst_qualifications", "employment_links", "link_group_workers", "worker_payment_methods"]) {
-        for (const r of await inChunks(table, "id", "id, worker_id", idsOf(table))) workerOfRecord.set(`${table}:${r.id}`, r.worker_id);
-      }
-      const workerIds = Array.from(new Set(workerOfRecord.values()));
-      const workerName = new Map<string, string>(
-        (await inChunks("workers", "id", "id, full_name", workerIds)).map((w) => [w.id, w.full_name]));
-      const userIds = Array.from(new Set(logs.map((l) => l.changed_by).filter(Boolean))) as string[];
-      const userName = new Map<string, string>(
-        (await inChunks("profiles", "user_id", "user_id, full_name", userIds)).map((p) => [p.user_id, p.full_name]));
-      return logs.map((l) => ({
-        id: l.id, createdAt: l.created_at, area: l.table_name, action: l.action,
-        userName: l.changed_by ? userName.get(l.changed_by) || "Usuário sem nome" : "Sistema",
-        workerName: workerName.get(workerOfRecord.get(`${l.table_name}:${l.record_id}`) ?? "") ?? null,
-      }));
-    },
-  });
-
   const nrs = useNrPanel();
 
   if (base === "workers") return { rows: workersQ.data as any[] | undefined, isLoading: workersQ.isLoading, error: workersQ.error };
-  if (base === "links") return { rows: linksQ.data as any[] | undefined, isLoading: linksQ.isLoading, error: linksQ.error };
+  if (base === "links" || base === "fees" || base === "days") return { rows: linksQ.data as any[] | undefined, isLoading: linksQ.isLoading, error: linksQ.error };
   if (base === "documents") return { rows: documentsQ.data as any[] | undefined, isLoading: documentsQ.isLoading, error: documentsQ.error };
-  if (base === "actions") return { rows: actionsQ.data as any[] | undefined, isLoading: actionsQ.isLoading, error: actionsQ.error };
   return { rows: nrs.data?.rows as any[] | undefined, isLoading: nrs.isLoading, error: nrs.error };
 }

@@ -6,13 +6,14 @@ import { overlapsPeriod } from "@/lib/dashboard-period";
 import { DOC_STATUS_LABELS } from "@/lib/worker-completeness";
 import { BAND_LABEL, DOC_STATE_LABEL, type NrPanelRow } from "@/lib/nr-panel";
 
-export type ReportBase = "workers" | "links" | "nrs" | "documents" | "actions";
-export const REPORT_BASES: { value: ReportBase; label: string; hint: string; staffOnly?: boolean }[] = [
+export type ReportBase = "workers" | "links" | "fees" | "days" | "nrs" | "documents";
+export const REPORT_BASES: { value: ReportBase; label: string; hint: string }[] = [
   { value: "workers", label: "Trabalhadores", hint: "Uma linha por pessoa cadastrada" },
-  { value: "links", label: "Vínculos", hint: "Uma linha por pessoa alocada em cada vínculo" },
+  { value: "links", label: "Trabalhadores por vínculo", hint: "Uma linha por pessoa alocada em cada vínculo" },
+  { value: "fees", label: "Últimos cachês", hint: "Valor combinado por pessoa em cada vínculo, do mais recente ao mais antigo" },
+  { value: "days", label: "Dias alocados", hint: "Total de dias de cada pessoa no período que você escolher" },
   { value: "nrs", label: "Painel de NRs", hint: "Uma linha por certificado vigente" },
   { value: "documents", label: "Documentos", hint: "Uma linha por documento vigente de cada pessoa" },
-  { value: "actions", label: "Ações", hint: "Quem fez o quê e quando", staffOnly: true },
 ];
 
 export interface ReportField<T = any> {
@@ -45,7 +46,10 @@ const CONTRACT_LABEL: Record<string, string> = { clt: "CLT", service: "Prestaç�
 
 export interface LinkReportRow {
   id: string;
+  workerId: string;
   workerName: string; nickname: string | null; cpf: string | null; phone: string | null;
+  /** Datas específicas do vínculo; null quando o trabalho é contínuo entre início e fim. */
+  workDates: string[] | null;
   groupId: string; groupName: string;
   eventId: string | null; eventName: string | null;
   companyId: string | null; companyName: string | null;
@@ -68,52 +72,6 @@ export const DOC_CATEGORY_LABEL: Record<string, string> = {
   training: "Treinamento", license: "Licença", cnh: "CNH", photo: "Foto", other: "Outro",
 };
 
-export interface ActionReportRow {
-  id: string;
-  createdAt: string;
-  area: string;
-  action: string;
-  userName: string;
-  workerName: string | null;
-}
-
-export const ACTION_AREA_LABEL: Record<string, string> = {
-  workers: "Trabalhadores", worker_documents: "Documentos do trabalhador", worker_sst_qualifications: "NRs e certificados",
-  worker_payment_methods: "Dados de pagamento", worker_dependents: "Dependentes",
-  employment_links: "Vínculos", link_groups: "Grupos de vínculos", link_group_workers: "Alocações em vínculos",
-  employment_link_documents: "Documentos do vínculo", events: "Eventos", companies: "Empresas",
-  payroll_batches: "Lotes de pagamento", payroll_batch_items: "Itens de pagamento", payment_receipts: "Comprovantes de pagamento",
-  document_types: "Tipos de documento", job_roles: "Cargos", job_role_document_requirements: "Exigências por cargo",
-  global_document_requirements: "Exigências gerais", system_settings: "Configurações", user_roles: "Acessos de usuários",
-  "auth.users": "Usuários",
-};
-
-const ACTION_LABEL: Record<string, string> = {
-  insert: "Criação", update: "Alteração", delete: "Exclusão", deactivate: "Inativação", create: "Criação",
-  "revision.initial": "Documento enviado", "revision.renewal": "Documento renovado", "revision.replacement": "Documento substituído",
-  "bank_document.insert_current": "Documento bancário registrado", aso_validity_correction: "Validade do ASO corrigida",
-  register_sst_revision: "Certificado registrado", "register_sst_revision.correction": "Certificado corrigido",
-  delete_sst_revision: "Certificado excluído", hard_delete_sst_chain: "Histórico de certificado excluído",
-  compliance_evaluated: "Conformidade avaliada", worker_restored: "Cadastro restaurado",
-  document_type_created: "Tipo de documento criado", document_type_updated: "Tipo de documento alterado", document_type_deleted: "Tipo de documento excluído",
-  job_role_created: "Cargo criado", job_role_updated: "Cargo alterado",
-  job_role_requirement_created: "Exigência de cargo criada", job_role_requirement_updated: "Exigência de cargo alterada",
-  job_role_requirement_deleted: "Exigência de cargo excluída", requirements_updated: "Exigências atualizadas",
-  hard_delete_sst_ghost_migration: "Certificado duplicado removido", reconcile_duplicate_qualification_chain: "Certificados duplicados unificados",
-  correct_invalid_validity_override: "Validade de exigência corrigida", canonicalize_existing_employment_link: "Vínculo regularizado",
-  associate_allocation_formal_link: "Alocação ligada ao vínculo",
-};
-/** Nome legível da ação; ações sem tradução saem com o próprio nome, sem sublinhados. */
-export function actionLabel(action: string): string {
-  const known = ACTION_LABEL[action] ?? ACTION_LABEL[action.toLowerCase()];
-  if (known) return known;
-  const t = action.replace(/[._]+/g, " ").trim();
-  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
-}
-const dateTimeBR = (iso: string): string => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
-};
 /** Dia (AAAA-MM-DD) no horário de Brasília, para os filtros de período. */
 export const dayInBrazil = (iso: string): string => {
   const d = new Date(iso);
@@ -122,7 +80,7 @@ export const dayInBrazil = (iso: string): string => {
 
 export const REPORT_FIELDS: {
   workers: ReportField<WorkerReportRow>[]; links: ReportField<LinkReportRow>[]; nrs: ReportField<NrPanelRow>[];
-  documents: ReportField<DocumentReportRow>[]; actions: ReportField<ActionReportRow>[];
+  documents: ReportField<DocumentReportRow>[]; fees: ReportField<LinkReportRow>[]; days: ReportField<AllocatedDaysRow>[];
 } = {
   documents: [
     { key: "worker", label: "Nome", value: (r) => text(r.workerName) },
@@ -137,12 +95,27 @@ export const REPORT_FIELDS: {
     { key: "file", label: "Arquivo anexado", value: (r) => (r.hasFile ? "Sim" : "Não") },
     { key: "created", label: "Enviado em", value: (r) => dateBR(dayInBrazil(r.createdAt)) },
   ],
-  actions: [
-    { key: "when", label: "Data e hora", value: (r) => dateTimeBR(r.createdAt) },
-    { key: "user", label: "Quem fez", value: (r) => text(r.userName) },
-    { key: "action", label: "Ação", value: (r) => actionLabel(r.action) },
-    { key: "area", label: "Onde", value: (r) => ACTION_AREA_LABEL[r.area] ?? text(r.area) },
-    { key: "worker", label: "Trabalhador", value: (r) => text(r.workerName) },
+  fees: [
+    { key: "worker", label: "Nome", value: (r) => text(r.workerName) },
+    { key: "nickname", label: "Apelido", value: (r) => text(r.nickname) },
+    { key: "cpf", label: "CPF", value: (r) => (r.cpf ? formatCpf(r.cpf) : "") },
+    { key: "value", label: "Valor", value: (r) => money(r.effectiveValue) },
+    { key: "remuneration", label: "Tipo", value: (r) => REMUNERATION_LABEL[r.remunerationType ?? ""] ?? text(r.remunerationType) },
+    { key: "group", label: "Vínculo", value: (r) => text(r.groupName) },
+    { key: "event", label: "Evento", value: (r) => text(r.eventName) },
+    { key: "role", label: "Função", value: (r) => text(r.role) },
+    { key: "start", label: "Início", value: (r) => dateBR(r.start) },
+    { key: "end", label: "Fim", value: (r) => dateBR(r.end) },
+  ],
+  days: [
+    { key: "worker", label: "Nome", value: (r) => text(r.workerName) },
+    { key: "nickname", label: "Apelido", value: (r) => text(r.nickname) },
+    { key: "cpf", label: "CPF", value: (r) => (r.cpf ? formatCpf(r.cpf) : "") },
+    { key: "days", label: "Dias alocados", value: (r) => String(r.days) },
+    { key: "links", label: "Qtd. de vínculos", value: (r) => String(r.groups.length) },
+    { key: "groups", label: "Vínculos", value: (r) => r.groups.join(", ") },
+    { key: "first", label: "Primeiro dia", value: (r) => dateBR(r.firstDay) },
+    { key: "last", label: "Último dia", value: (r) => dateBR(r.lastDay) },
   ],
   workers: [
     { key: "full_name", label: "Nome", value: (r) => text(r.full_name) },
@@ -200,7 +173,8 @@ export const DEFAULT_FIELDS: Record<ReportBase, string[]> = {
   links: ["worker", "group", "cpf"],
   nrs: ["worker", "document", "expires", "band"],
   documents: ["worker", "document", "expires", "status"],
-  actions: ["when", "user", "action", "area", "worker"],
+  fees: ["worker", "nickname", "value", "remuneration", "group", "start"],
+  days: ["worker", "nickname", "days", "groups"],
 };
 
 /** Mantém só chaves que existem na base, na ordem escolhida e sem repetição. */
@@ -236,9 +210,14 @@ export function filterWorkerRows(rows: WorkerReportRow[], f: WorkerReportFilters
   });
 }
 
-export interface LinkReportFilters { eventId?: string; companyId?: string; status?: string; from?: string; to?: string }
+export interface LinkReportFilters { search?: string; eventId?: string; companyId?: string; groupId?: string; status?: string; from?: string; to?: string }
 export function filterLinkRows(rows: LinkReportRow[], f: LinkReportFilters): LinkReportRow[] {
+  const term = plain((f.search ?? "").trim());
+  const digits = term.replace(/\D/g, "");
   return rows.filter((r) => {
+    if (term && !(plain(r.workerName).includes(term) || plain(text(r.nickname)).includes(term) ||
+      (digits.length >= 3 && text(r.cpf).replace(/\D/g, "").includes(digits)))) return false;
+    if (f.groupId && r.groupId !== f.groupId) return false;
     if (f.eventId && r.eventId !== f.eventId) return false;
     if (f.companyId && r.companyId !== f.companyId) return false;
     if (f.status && r.status !== f.status) return false;
@@ -267,15 +246,56 @@ export function filterDocumentRows(rows: DocumentReportRow[], f: DocumentReportF
   });
 }
 
-export interface ActionReportFilters { search?: string; area?: string; from?: string; to?: string }
-export function filterActionRows(rows: ActionReportRow[], f: ActionReportFilters): ActionReportRow[] {
-  const term = plain((f.search ?? "").trim());
-  return rows.filter((r) => {
-    if (term && !(plain(r.userName).includes(term) || plain(text(r.workerName)).includes(term) || plain(actionLabel(r.action)).includes(term))) return false;
-    if (f.area && r.area !== f.area) return false;
-    const day = dayInBrazil(r.createdAt);
-    if (f.from && day < f.from) return false;
-    if (f.to && day > f.to) return false;
-    return true;
-  });
+/** Cachês e valores combinados, do mais recente ao mais antigo; opcionalmente só o último de cada pessoa. */
+export function latestFeeRows(rows: LinkReportRow[], onlyLatest: boolean): LinkReportRow[] {
+  const valued = rows
+    .filter((r) => r.effectiveValue != null && Number(r.effectiveValue) > 0 && r.status !== "cancelled")
+    .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "") || a.workerName.localeCompare(b.workerName, "pt-BR"));
+  if (!onlyLatest) return valued;
+  const seen = new Set<string>();
+  return valued.filter((r) => (seen.has(r.workerId) ? false : (seen.add(r.workerId), true)))
+    .sort((a, b) => a.workerName.localeCompare(b.workerName, "pt-BR"));
+}
+
+export interface AllocatedDaysRow {
+  workerId: string; workerName: string; nickname: string | null; cpf: string | null;
+  days: number; groups: string[]; firstDay: string | null; lastDay: string | null;
+}
+
+const addDay = (iso: string): string => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * Dias de cada pessoa dentro do período. Vínculo com datas específicas conta só
+ * essas datas; vínculo contínuo conta todos os dias entre início e fim. O mesmo
+ * dia em dois vínculos conta uma vez. Cancelados e rascunhos não contam.
+ */
+export function allocatedDays(rows: LinkReportRow[], from: string, to: string): AllocatedDaysRow[] {
+  if (!from || !to || from > to) return [];
+  const byWorker = new Map<string, { row: LinkReportRow; days: Set<string>; groups: Set<string> }>();
+  for (const r of rows) {
+    if (r.status === "cancelled" || r.status === "draft") continue;
+    const start = r.start && r.start > from ? r.start : from;
+    const end = r.end && r.end < to ? r.end : to;
+    if (!r.start || start > end) continue;
+    const days: string[] = [];
+    if (r.workDates?.length) days.push(...r.workDates.filter((d) => d >= start && d <= end));
+    else for (let d = start; d <= end && days.length < 3700; d = addDay(d)) days.push(d);
+    if (days.length === 0) continue;
+    const acc = byWorker.get(r.workerId) ?? { row: r, days: new Set<string>(), groups: new Set<string>() };
+    days.forEach((d) => acc.days.add(d));
+    acc.groups.add(r.groupName);
+    byWorker.set(r.workerId, acc);
+  }
+  return Array.from(byWorker.values()).map(({ row, days, groups }) => {
+    const sorted = Array.from(days).sort();
+    return {
+      workerId: row.workerId, workerName: row.workerName, nickname: row.nickname, cpf: row.cpf,
+      days: sorted.length, groups: Array.from(groups).sort((a, b) => a.localeCompare(b, "pt-BR")),
+      firstDay: sorted[0] ?? null, lastDay: sorted[sorted.length - 1] ?? null,
+    };
+  }).sort((a, b) => a.workerName.localeCompare(b.workerName, "pt-BR"));
 }

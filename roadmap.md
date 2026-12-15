@@ -143,5 +143,6 @@
 
 ## Relatórios com Documentos e Ações
 - [x] Base Documentos: documentos vigentes de cada pessoa, com tipo, situação e vencimento.
-- [x] Base Ações: histórico de alterações com data, usuário, ação e trabalhador (administradores e gestores).
-- Verificação: 9 testes de relatórios aprovados; na prévia, 1.179 documentos e 1.524 ações, com o CSV trazendo os mesmos totais. Aguardando resposta sobre o que mais deve contar como "Ações".
+- [x] Base Ações (histórico de alterações) retirada: a usuária pediu outros três relatórios no lugar.
+- [x] Trabalhadores por vínculo com filtro de vínculo e busca; Últimos cachês; Dias alocados em período livre.
+- Verificação: 13 testes de relatórios aprovados; na prévia (computador e celular), 163 alocações, 124 cachês (107 pessoas), 116 pessoas com dias em 2026, CSV com os mesmos totais. Nada publicado.

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  actionLabel, buildReportTable, filterActionRows, filterDocumentRows, filterLinkRows, filterWorkerRows, sanitizeFields,
-  type ActionReportRow, type DocumentReportRow, type LinkReportRow,
+  allocatedDays, buildReportTable, filterDocumentRows, latestFeeRows, filterLinkRows, filterWorkerRows, sanitizeFields,
+  type DocumentReportRow, type LinkReportRow,
 } from "../reports";
 import { buildCsv } from "../table-export";
 
 const link = (over: Partial<LinkReportRow>): LinkReportRow => ({
-  id: "1", workerName: "Ana Souza", nickname: "Aninha", cpf: "01234567890", phone: null,
+  id: "1", workerId: "w1", workDates: null, workerName: "Ana Souza", nickname: "Aninha", cpf: "01234567890", phone: null,
   groupId: "g1", groupName: "Montagem", eventId: "e1", eventName: "Réveillon", companyId: "c1", companyName: "Tokyo",
   role: "Carregador", contractType: "service", remunerationType: "daily", effectiveValue: 140,
   start: "2026-12-28", end: "2027-01-02", status: "active", ...over,
@@ -61,21 +61,44 @@ describe("relatório de documentos", () => {
   });
 });
 
-describe("relatório de ações", () => {
-  const act = (over: Partial<ActionReportRow>): ActionReportRow => ({
-    id: "a1", createdAt: "2026-12-15T02:30:00Z", area: "worker_documents", action: "revision.renewal", userName: "Camila", workerName: "Ana Souza", ...over,
+describe("últimos cachês", () => {
+  const rows = [
+    link({ id: "a", start: "2026-03-01", effectiveValue: 120 }),
+    link({ id: "b", start: "2026-12-28", effectiveValue: 140 }),
+    link({ id: "c", workerId: "w2", workerName: "Bruno Lima", start: "2026-06-01", effectiveValue: 200 }),
+    link({ id: "d", workerId: "w2", workerName: "Bruno Lima", start: "2026-09-01", effectiveValue: null }),
+    link({ id: "e", workerId: "w3", workerName: "Caio", start: "2026-12-30", effectiveValue: 300, status: "cancelled" }),
+  ];
+  it("lista do mais recente ao mais antigo, só com valor definido e sem cancelados", () => {
+    expect(latestFeeRows(rows, false).map((r) => r.id)).toEqual(["b", "c", "a"]);
   });
-  it("traduz a ação e a área, e usa o horário de Brasília", () => {
-    const t = buildReportTable("actions", ["when", "user", "action", "area", "worker"], [act({})]);
-    expect(t.rows[0].slice(1)).toEqual(["Camila", "Documento renovado", "Documentos do trabalhador", "Ana Souza"]);
-    expect(t.rows[0][0]).toContain("14/12/2026");
-    expect(actionLabel("UPDATE")).toBe("Alteração");
-    expect(actionLabel("some_new.action")).toBe("Some new action");
+  it("só o mais recente de cada pessoa", () => {
+    expect(latestFeeRows(rows, true).map((r) => [r.workerName, r.effectiveValue])).toEqual([["Ana Souza", 140], ["Bruno Lima", 200]]);
   });
-  it("o período considera o dia em Brasília", () => {
-    const rows = [act({}), act({ id: "a2", createdAt: "2026-12-15T15:00:00Z", area: "workers" })];
-    expect(filterActionRows(rows, { from: "2026-12-15" }).map((r) => r.id)).toEqual(["a2"]);
-    expect(filterActionRows(rows, { to: "2026-12-14" }).map((r) => r.id)).toEqual(["a1"]);
-    expect(filterActionRows(rows, { area: "workers" }).map((r) => r.id)).toEqual(["a2"]);
+});
+
+describe("dias alocados no período", () => {
+  it("vínculo contínuo conta os dias dentro do período escolhido", () => {
+    const r = allocatedDays([link({ start: "2026-12-28", end: "2027-01-02" })], "2026-12-01", "2026-12-31");
+    expect(r).toHaveLength(1);
+    expect([r[0].days, r[0].firstDay, r[0].lastDay]).toEqual([4, "2026-12-28", "2026-12-31"]);
+  });
+  it("datas específicas contam só as datas marcadas", () => {
+    const r = allocatedDays([link({ start: "2026-12-01", end: "2026-12-31", workDates: ["2026-12-05", "2026-12-06", "2026-12-20"] })], "2026-12-06", "2026-12-31");
+    expect(r[0].days).toBe(2);
+  });
+  it("o mesmo dia em dois vínculos conta uma vez e os dois vínculos aparecem", () => {
+    const r = allocatedDays([
+      link({ id: "a", groupName: "Montagem", start: "2026-12-10", end: "2026-12-12" }),
+      link({ id: "b", groupName: "Desmontagem", start: "2026-12-12", end: "2026-12-13" }),
+    ], "2026-12-01", "2026-12-31");
+    expect([r[0].days, r[0].groups]).toEqual([4, ["Desmontagem", "Montagem"]]);
+  });
+  it("cancelados, rascunhos e vínculos fora do período não contam", () => {
+    expect(allocatedDays([
+      link({ status: "cancelled", start: "2026-12-10", end: "2026-12-12" }),
+      link({ id: "2", status: "draft", start: "2026-12-10", end: "2026-12-12" }),
+      link({ id: "3", start: "2026-03-01", end: "2026-03-05" }),
+    ], "2026-12-01", "2026-12-31")).toEqual([]);
   });
 });
