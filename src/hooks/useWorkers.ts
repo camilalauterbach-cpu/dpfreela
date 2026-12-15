@@ -19,7 +19,6 @@ interface WorkerFilters {
   search: string;
   city?: string;
   state?: string;
-  cnpjStatus?: "" | "pending" | "yes" | "no";
   /**
    * Filtro informativo para o banco mestre de pessoas. NUNCA usar como
    * critério de qualidade — pessoa sem vínculo é válida e permanece na
@@ -54,7 +53,7 @@ export function useWorkers(filters: WorkerFilters | string, page: number = 0) {
 
       let query = supabase
         .from("workers")
-        .select("id, full_name, nickname, cpf, phone_main, email, city, state, created_at, has_cnpj, cnpj, cnpj_declared", { count: "exact" })
+        .select("id, full_name, nickname, cpf, phone_main, city, state, created_at", { count: "exact" })
         .is("deleted_at", null)
         .order("full_name");
 
@@ -78,10 +77,6 @@ export function useWorkers(filters: WorkerFilters | string, page: number = 0) {
         query = query.eq("state", state.trim());
       }
 
-      if (normalizedFilters.cnpjStatus === "pending") query = query.eq("cnpj_declared", false);
-      if (normalizedFilters.cnpjStatus === "yes") query = query.eq("cnpj_declared", true).eq("has_cnpj", true);
-      if (normalizedFilters.cnpjStatus === "no") query = query.eq("cnpj_declared", true).eq("has_cnpj", false);
-
       if (linkedIds !== null) {
         if (normalizedFilters.linkStatus === "linked") {
           if (linkedIds.length === 0) {
@@ -100,6 +95,35 @@ export function useWorkers(filters: WorkerFilters | string, page: number = 0) {
       const { data, error, count } = await query.range(from, to);
       if (error) throw error;
       return { data: data ?? [], count: count ?? 0, pageSize: PAGE_SIZE };
+    },
+  });
+}
+
+/** Total de pessoas na base, sem nenhum filtro. */
+export function useWorkersBaseCount() {
+  return useQuery({
+    queryKey: ["workers-base-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("workers").select("id", { count: "exact", head: true }).is("deleted_at", null);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
+/** Quais das pessoas exibidas têm vínculo ativo (mesmo critério do filtro "Vínculo atual"). */
+export function useWorkersWithActiveLink(workerIds: string[]) {
+  const ids = [...workerIds].sort();
+  return useQuery({
+    queryKey: ["workers-active-link", ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("employment_links").select("worker_id")
+        .in("worker_id", ids).eq("status", "active").is("deleted_at", null);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => r.worker_id));
     },
   });
 }

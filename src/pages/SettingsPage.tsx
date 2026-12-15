@@ -1,3 +1,4 @@
+import { SettingsNrCatalog } from "@/components/settings/SettingsNrCatalog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, UserCircle, Building2, Palette, FileText, ShieldCheck, Users2, Mail, Briefcase, FileCog, HardHat } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -144,7 +145,10 @@ export default function SettingsPage() {
         )}
         {isManager && (
           <TabsContent value="document-types">
-            <SettingsDocumentTypes readOnly={!isAdmin} />
+            <div className="space-y-10">
+              <SettingsNrCatalog />
+              <SettingsDocumentTypes readOnly={!isAdmin} />
+            </div>
           </TabsContent>
         )}
         {isManager && (

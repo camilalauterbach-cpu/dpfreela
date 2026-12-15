@@ -1,0 +1,314 @@
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, CalendarCheck, Download, FileText, FlaskConical, Loader2, Search, Upload, X } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNrPanel } from "@/hooks/useNrPanel";
+import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
+import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FilterPanel } from "@/components/layout/FilterPanel";
+import { TablePagination } from "@/components/TablePagination";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  BAND_LABEL, BAND_ORDER, DOC_STATE_LABEL, countBands, filterPanelRows,
+  type ExpiryBand, type NrPanelRow, type PanelDocState,
+} from "@/lib/nr-panel";
+import { buildReportTable, dateBR, REPORT_FIELDS } from "@/lib/reports";
+import { exportTable, type TableExportKind } from "@/lib/table-export";
+import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 20;
+
+const BAND_EDGE: Record<ExpiryBand, string> = {
+  expired: "before:bg-uva", d30: "before:bg-pessego", d60: "before:bg-pessego", d90: "before:bg-lavanda",
+  d180: "before:bg-primary", over180: "before:bg-menta", no_expiry: "before:bg-grafite", unknown: "before:bg-grafite",
+};
+const BAND_NUMBER: Record<ExpiryBand, string> = {
+  expired: "text-uva", d30: "text-tinta-ocre", d60: "text-tinta-ocre", d90: "text-tinta-lilas",
+  d180: "text-primary", over180: "text-tinta-verde", no_expiry: "text-grafite", unknown: "text-grafite",
+};
+const BAND_CHIP: Record<ExpiryBand, string> = {
+  expired: "border-uva/25 bg-uva/10 text-uva",
+  d30: "border-pessego bg-pessego text-tinta-ocre",
+  d60: "border-pessego bg-pessego/45 text-tinta-ocre",
+  d90: "border-lavanda bg-lavanda text-tinta-lilas",
+  d180: "border-primary/20 bg-primary/10 text-primary",
+  over180: "border-menta bg-menta text-tinta-verde",
+  no_expiry: "border-hairline bg-muted text-grafite",
+  unknown: "border-dashed border-grafite/30 bg-card text-muted-foreground",
+};
+
+// Endereços antigos do Controle de SST continuam abrindo o mesmo recorte.
+const LEGACY_EXPIRATION: Record<string, ExpiryBand> = { expired: "expired", expiring_soon: "d30", no_expiry: "no_expiry", unknown: "unknown" };
+const DOC_FROM_URL: Record<string, PanelDocState> = { ok: "approved", approved: "approved", pending: "pending", rejected: "rejected", no_document: "no_document" };
+const DOC_TO_URL: Record<PanelDocState, string> = { approved: "ok", pending: "pending", rejected: "rejected", no_document: "no_document" };
+
+function daysText(r: NrPanelRow): string {
+  if (r.noExpiry) return "sem vencimento";
+  if (r.daysLeft == null) return "";
+  if (r.daysLeft < 0) return `venceu há ${-r.daysLeft} d`;
+  if (r.daysLeft === 0) return "vence hoje";
+  return `${r.daysLeft} d`;
+}
+
+export default function NrPanel() {
+  const { hasAnyRole } = useAuth();
+  const isManager = hasAnyRole(["admin", "manager"]);
+  const navigate = useNavigate();
+  const [sp, setSp] = useSearchParams();
+  const [exporting, setExporting] = useState(false);
+
+  const search = sp.get("q") ?? "";
+  const typeCode = sp.get("nr") ?? "";
+  const band = ((sp.get("faixa") as ExpiryBand) || LEGACY_EXPIRATION[sp.get("expiration") ?? ""] ||
+    (sp.get("validity") === "unknown" ? "unknown" : "")) as ExpiryBand | "";
+  const docState = (DOC_FROM_URL[sp.get("doc") ?? ""] ?? "") as PanelDocState | "";
+  const validUntil = sp.get("ate") ?? "";
+  const withinDays = sp.get("days") ? Number(sp.get("days")) || null : null;
+  const includeTest = sp.get("teste") === "1";
+  const page = Math.max(0, Number(sp.get("p") ?? 0) || 0);
+
+  const set = (changes: Record<string, string | null>) =>
+    setSp((prev) => {
+      const next = new URLSearchParams(prev);
+      if (!("p" in changes)) next.delete("p");
+      for (const [k, v] of Object.entries(changes)) (v ? next.set(k, v) : next.delete(k));
+      return next;
+    }, { replace: true });
+  const setBand = (b: ExpiryBand | "") => set({ faixa: b || null, expiration: null, validity: null, days: null });
+  const hasFilters = !!(search || typeCode || band || docState || validUntil || withinDays);
+  const clear = () => setSp((prev) => (prev.get("teste") ? new URLSearchParams({ teste: "1" }) : new URLSearchParams()), { replace: true });
+
+  const { data, isLoading, error } = useNrPanel();
+  const { data: events } = useQuery({
+    queryKey: ["nr-panel-events"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("events").select("id, name, end_date")
+        .is("deleted_at", null).not("end_date", "is", null).order("end_date", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const allRows = useMemo(() => (includeTest ? [...(data?.rows ?? []), ...(data?.testRows ?? [])] : data?.rows ?? []), [data, includeTest]);
+  const types = data?.types ?? [];
+  const typeId = types.find((t) => t.code === typeCode)?.documentTypeId ?? (typeCode ? "__none" : "");
+  const filters = { search, typeId, band, docState, validUntil, withinDays };
+
+  const beforeBand = useMemo(() => filterPanelRows(allRows, filters, { ignoreBand: true }), [allRows, search, typeId, docState, validUntil, withinDays]);
+  const counts = useMemo(() => countBands(beforeBand), [beforeBand]);
+  const rows = useMemo(() => filterPanelRows(allRows, filters), [allRows, search, typeId, band, docState, validUntil, withinDays]);
+
+  const people = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; nickname: string | null; items: NrPanelRow[] }>();
+    for (const r of rows) {
+      const p = map.get(r.workerId) ?? { id: r.workerId, name: r.workerName, nickname: r.nickname, items: [] };
+      p.items.push(r);
+      map.set(r.workerId, p);
+    }
+    return Array.from(map.values());
+  }, [rows]);
+  const pagePeople = people.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const { data: photos } = useWorkerPhotos(pagePeople.map((p) => p.id));
+
+  async function runExport(kind: TableExportKind) {
+    if (rows.length === 0) { toast.info("Nada para exportar com os filtros atuais."); return; }
+    setExporting(true);
+    try {
+      const table = buildReportTable("nrs", REPORT_FIELDS.nrs.map((f) => f.key), rows);
+      await exportTable(kind, { title: "Painel de NRs", fileBase: "painel_nrs", ...table });
+      toast.success(`Exportação concluída — ${rows.length} certificado${rows.length === 1 ? "" : "s"}.`);
+    } catch (e: any) {
+      toast.error(String(e?.message || "Falha ao exportar."));
+    } finally { setExporting(false); }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Painel de NRs"
+        description="Vencimentos de NRs, exames e cursos de longa validade. Veja quem está pronto para cada período; o envio de certificados é feito na ficha de cada pessoa."
+        actions={<>
+          <Button asChild variant="outline" size="sm" className="gap-2">
+            <Link to="/sst/pendencias"><AlertTriangle className="h-4 w-4" /> Pendências de SST</Link>
+          </Button>
+          {isManager && (
+            <Button asChild variant="outline" size="sm" className="gap-2">
+              <Link to="/sst/import"><Upload className="h-4 w-4" /> Importar planilha</Link>
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" className="gap-2" disabled={exporting}>
+                {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Exportar
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => runExport("xlsx")}><Download className="mr-2 h-4 w-4" /> Planilha (.xlsx)</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => runExport("csv")}><Download className="mr-2 h-4 w-4" /> CSV (.csv)</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => runExport("pdf")}><FileText className="mr-2 h-4 w-4" /> PDF</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>}
+      />
+
+      <section aria-label="Faixas de vencimento" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {BAND_ORDER.map((b) => (
+          <button
+            key={b}
+            type="button"
+            data-testid={`band-${b}`}
+            aria-pressed={band === b}
+            onClick={() => setBand(band === b ? "" : b)}
+            className={cn(
+              "relative overflow-hidden rounded-xl border border-hairline bg-card px-4 pb-3.5 pt-4 text-left shadow-card transition-shadow hover:shadow-raised",
+              "before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:content-['']", BAND_EDGE[b],
+              band === b && "ring-2 ring-uva/40",
+            )}
+          >
+            <span className={cn("tabular block font-heading text-3xl font-bold leading-none", BAND_NUMBER[b])}>{isLoading ? "–" : counts[b]}</span>
+            <span className="mt-2 block text-[13px] font-medium leading-4 text-grafite">{BAND_LABEL[b]}</span>
+          </button>
+        ))}
+      </section>
+
+      {!isLoading && (counts.unknown > 0 || counts.no_expiry > 0) && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          {counts.unknown > 0 && (
+            <span>
+              <button type="button" className="font-medium text-grafite underline-offset-4 hover:underline" onClick={() => setBand("unknown")}>
+                {counts.unknown} sem data de vencimento informada
+              </button>{" "}
+              · <Link to="/sst/pendencias" className="text-primary underline-offset-4 hover:underline">resolver em Pendências de SST</Link>
+            </span>
+          )}
+          {counts.no_expiry > 0 && (
+            <button type="button" className="font-medium text-grafite underline-offset-4 hover:underline" onClick={() => setBand("no_expiry")}>
+              {counts.no_expiry} sem vencimento
+            </button>
+          )}
+        </div>
+      )}
+
+      <FilterPanel>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input aria-label="Buscar pessoa" placeholder="Buscar por nome, apelido ou CPF" value={search}
+              onChange={(e) => set({ q: e.target.value || null })} className="pl-9" />
+          </div>
+          <Select value={typeCode || "__all"} onValueChange={(v) => set({ nr: v === "__all" ? null : v })}>
+            <SelectTrigger aria-label="Documento"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all">Todos os documentos</SelectItem>
+              {types.map((t) => <SelectItem key={t.documentTypeId} value={t.code}>{t.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={docState || "__all"} onValueChange={(v) => set({ doc: v === "__all" ? null : DOC_TO_URL[v as PanelDocState] })}>
+            <SelectTrigger aria-label="Comprovante"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all">Todos os comprovantes</SelectItem>
+              {(Object.keys(DOC_STATE_LABEL) as PanelDocState[]).map((d) => <SelectItem key={d} value={d}>{DOC_STATE_LABEL[d]}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-lg bg-lavanda/30 p-3 md:flex-row md:items-end">
+          <div className="flex items-center gap-2 md:pb-2">
+            <CalendarCheck className="h-4 w-4 shrink-0 text-uva" />
+            <span className="text-sm font-semibold text-grafite">Válido até o fim do período</span>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="nr-ate" className="text-xs text-muted-foreground">Último dia</Label>
+            <Input id="nr-ate" type="date" value={validUntil} onChange={(e) => set({ ate: e.target.value || null })} className="md:w-44" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <Label className="text-xs text-muted-foreground">Ou use o último dia de um evento</Label>
+            <Select value="" onValueChange={(v) => set({ ate: v })}>
+              <SelectTrigger aria-label="Evento"><SelectValue placeholder="Escolher evento" /></SelectTrigger>
+              <SelectContent>
+                {(events ?? []).map((e) => <SelectItem key={e.id} value={e.end_date!}>{e.name} · termina em {dateBR(e.end_date)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <p className="text-xs leading-5 text-muted-foreground md:max-w-[15rem] md:pb-1">
+            Mostra só certificados aprovados que ainda valem nesse dia.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-sm text-muted-foreground" data-testid="nr-panel-count">
+            <span className="tabular font-semibold text-grafite">{people.length}</span> {people.length === 1 ? "pessoa" : "pessoas"} ·{" "}
+            <span className="tabular font-semibold text-grafite">{rows.length}</span> {rows.length === 1 ? "certificado" : "certificados"}
+            {withinDays ? ` · vencendo em até ${withinDays} dias` : ""}
+          </p>
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={clear}><X className="mr-1 h-3 w-3" /> Limpar filtros</Button>
+          )}
+          <Link to="/sst/exigencias" className="text-sm text-primary underline-offset-4 hover:underline">Ver o que cada vínculo exige</Link>
+          {isManager && (data?.testRows.length ?? 0) > 0 && (
+            <div className="ml-auto inline-flex items-center gap-2">
+              <FlaskConical className="h-3.5 w-3.5 text-muted-foreground" />
+              <Switch id="nr-teste" checked={includeTest} onCheckedChange={(v) => set({ teste: v ? "1" : null })} />
+              <Label htmlFor="nr-teste" className="text-xs text-muted-foreground">Incluir cadastros de teste</Label>
+            </div>
+          )}
+        </div>
+      </FilterPanel>
+
+      {isLoading ? (
+        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+      ) : error ? (
+        <p className="rounded-xl border border-hairline bg-card p-8 text-center text-sm text-destructive shadow-card">
+          Não foi possível carregar o painel agora. Tente novamente em instantes.
+        </p>
+      ) : people.length === 0 ? (
+        <p className="rounded-xl border border-hairline bg-card p-8 text-center text-sm text-muted-foreground shadow-card">
+          {hasFilters ? "Nenhum certificado encontrado com esses filtros." : "Nenhum certificado de longa validade cadastrado ainda. Eles entram aqui assim que são lançados na ficha do trabalhador."}
+        </p>
+      ) : (
+        <>
+          <ul className="overflow-hidden rounded-xl border border-hairline bg-card shadow-card">
+            {pagePeople.map((p) => (
+              <li
+                key={p.id}
+                data-testid="nr-panel-person"
+                className="flex cursor-pointer flex-col gap-3 border-b border-hairline px-4 py-3.5 transition-colors last:border-b-0 hover:bg-lavanda/25 md:flex-row md:items-center md:gap-6"
+                onClick={() => navigate(`/workers/${p.id}`)}
+              >
+                <div className="flex min-w-0 items-center gap-3 md:w-72 md:shrink-0">
+                  <WorkerAvatar photo={photos?.[p.id]} name={p.name} />
+                  <div className="min-w-0">
+                    <Link to={`/workers/${p.id}`} onClick={(e) => e.stopPropagation()} className="block break-words text-sm font-semibold leading-5 text-grafite hover:underline">{p.name}</Link>
+                    {p.nickname && <span className="block text-sm font-semibold leading-5 text-destructive">{p.nickname}</span>}
+                  </div>
+                </div>
+                <div className="flex flex-1 flex-wrap gap-2">
+                  {p.items.map((r) => (
+                    <span key={r.key} data-band={r.band} title={`${r.typeName} · ${DOC_STATE_LABEL[r.docState]}`}
+                      className={cn("inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[13px] leading-5", BAND_CHIP[r.band])}>
+                      <span className="font-semibold">{r.typeCode || r.typeName}</span>
+                      <span className="tabular opacity-90">{r.noExpiry ? "—" : r.expiresAt ? dateBR(r.expiresAt) : "sem data"}</span>
+                      {(r.noExpiry || r.expiresAt) && <span className="tabular text-xs opacity-75">{daysText(r)}</span>}
+                      {r.docState !== "approved" && <span className="rounded bg-card/70 px-1 text-[11px] font-medium text-grafite">{DOC_STATE_LABEL[r.docState]}</span>}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <TablePagination page={page} totalCount={people.length} pageSize={PAGE_SIZE} onPageChange={(p) => set({ p: p ? String(p) : null })} />
+        </>
+      )}
+    </div>
+  );
+}

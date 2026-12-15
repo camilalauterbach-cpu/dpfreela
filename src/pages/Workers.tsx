@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useWorkers } from "@/hooks/useWorkers";
+import { useWorkers, useWorkersBaseCount, useWorkersWithActiveLink } from "@/hooks/useWorkers";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -9,8 +9,6 @@ import { formatCpf, formatPhone } from "@/lib/validators";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { hasCompleteCnpjDeclaration } from "@/lib/worker-cnpj";
-import { hasWorkerEmail } from "@/lib/worker-contact";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,24 +24,26 @@ export default function Workers() {
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
-  const [cnpjStatus, setCnpjStatus] = useState<"" | "pending" | "yes" | "no">("");
   const [linkStatus, setLinkStatus] = useState<"" | "available" | "linked">("");
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
-  const { data: result, isLoading } = useWorkers({ search, city, state, linkStatus, cnpjStatus }, page);
+  const { data: result, isLoading } = useWorkers({ search, city, state, linkStatus }, page);
   const { hasAnyRole } = useAuth();
   const navigate = useNavigate();
   const canCreate = hasAnyRole(["admin", "manager", "operator"]);
 
   const workers = result?.data;
-  const { data: photos } = useWorkerPhotos((workers ?? []).map((w) => w.id));
-  const hasActiveFilters = !!city || !!state || !!linkStatus || !!cnpjStatus;
+  const pageIds = (workers ?? []).map((w) => w.id);
+  const { data: photos } = useWorkerPhotos(pageIds);
+  const { data: linkedIds } = useWorkersWithActiveLink(pageIds);
+  const { data: baseCount } = useWorkersBaseCount();
+  const hasActiveFilters = !!city || !!state || !!linkStatus;
+  const isFiltered = !!search.trim() || hasActiveFilters;
 
   const clearFilters = () => {
     setCity("");
     setState("");
     setLinkStatus("");
-    setCnpjStatus("");
     setPage(0);
   };
 
@@ -51,7 +51,7 @@ export default function Workers() {
     <div className="space-y-6">
       <PageHeader
         title="Trabalhadores"
-        description="Reconheça cada pessoa, consulte seus dados e acompanhe pendências do cadastro."
+        description="A base de dados de todas as pessoas cadastradas. Abra uma ficha para ver ou completar os dados."
         actions={<>
           <Button
             variant={showFilters ? "secondary" : "outline"}
@@ -62,7 +62,7 @@ export default function Workers() {
             <Filter className="mr-1 h-4 w-4" /> Filtros
             {hasActiveFilters && (
               <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
-                {[city, state, linkStatus, cnpjStatus].filter(Boolean).length}
+                {[city, state, linkStatus].filter(Boolean).length}
               </span>
             )}
           </Button>
@@ -122,17 +122,14 @@ export default function Workers() {
               <X className="mr-1 h-3 w-3" /> Limpar
             </Button>
           )}
-          <Select value={cnpjStatus || "all"} onValueChange={(v) => { setCnpjStatus(v === "all" ? "" : v as "pending" | "yes" | "no"); setPage(0); }}>
-            <SelectTrigger className="w-full sm:w-[220px]" aria-label="Declaração de CNPJ"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">CNPJ: todos</SelectItem>
-              <SelectItem value="pending">CNPJ: informação pendente</SelectItem>
-              <SelectItem value="yes">Possui CNPJ</SelectItem>
-              <SelectItem value="no">Não possui CNPJ</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
       )}
+      <p className="text-sm text-muted-foreground" data-testid="workers-count">
+        <span className="tabular font-semibold text-grafite">{baseCount ?? "–"}</span> na base
+        {isFiltered && result && (
+          <> · <span className="tabular font-semibold text-grafite">{result.count}</span> {result.count === 1 ? "encontrado" : "encontrados"}</>
+        )}
+      </p>
       </FilterPanel>
 
       {isLoading ? (
@@ -149,36 +146,34 @@ export default function Workers() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead className="hidden sm:table-cell">Apelido</TableHead>
+                  <TableHead>Trabalhador</TableHead>
                   <TableHead className="hidden md:table-cell">CPF</TableHead>
                   <TableHead className="hidden sm:table-cell">Telefone</TableHead>
                   <TableHead className="hidden lg:table-cell">Cidade/UF</TableHead>
+                  <TableHead className="hidden sm:table-cell">Situação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {workers.map((w) => (
                   <TableRow key={w.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/workers/${w.id}`)}>
-                    <TableCell className="font-medium">
+                    <TableCell className="py-3">
                       <div className="flex items-center gap-3">
                         <WorkerAvatar photo={photos?.[w.id]} name={w.full_name} />
                         <div className="min-w-0">
-                        <span className="block font-medium leading-5 text-grafite">{w.full_name}</span>
-                        <span className="block text-sm font-semibold text-destructive sm:hidden">
-                          {w.nickname ? `(${w.nickname})` : ""}
-                        </span>
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {!hasCompleteCnpjDeclaration(w) && <Badge variant="outline" className="border-pessego bg-pessego/35 text-[10px] font-medium text-tinta-ocre">CNPJ: informação pendente</Badge>}
-                          {!hasWorkerEmail(w) && <Badge variant="outline" className="border-pessego bg-pessego/35 text-[10px] font-medium text-tinta-ocre">E-mail: informação pendente</Badge>}
-                        </div>
+                          <span className="block break-words text-sm font-semibold leading-5 text-grafite">{w.full_name}</span>
+                          {w.nickname && <span className="block text-sm font-semibold leading-5 text-destructive">{w.nickname}</span>}
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell font-semibold text-destructive">{w.nickname || "—"}</TableCell>
-                    <TableCell className="hidden whitespace-nowrap font-mono text-xs md:table-cell">{formatCpf(w.cpf)}</TableCell>
-                    <TableCell className="hidden whitespace-nowrap sm:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-muted-foreground">
+                    <TableCell className="tabular hidden whitespace-nowrap text-sm text-grafite md:table-cell">{formatCpf(w.cpf)}</TableCell>
+                    <TableCell className="tabular hidden whitespace-nowrap text-sm text-grafite sm:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
+                    <TableCell className="hidden text-sm text-grafite lg:table-cell">
                       {[w.city, w.state].filter(Boolean).join("/") || "—"}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      {linkedIds && (linkedIds.has(w.id)
+                        ? <Badge variant="success">Com vínculo atual</Badge>
+                        : <Badge variant="neutral">Disponível</Badge>)}
                     </TableCell>
                   </TableRow>
                 ))}

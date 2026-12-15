@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CheckCircle2, AlertTriangle, XCircle, Circle, MinusCircle, Loader2, Search, Filter, ExternalLink, Download, HelpCircle, AlertOctagon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,7 @@ function StatusIcon({ status, size = 18 }: { status: QualStatus; size?: number }
 }
 
 export default function Qualifications() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [state, setState] = useState<QualStatus | null>(null);
   // Padrão: mostrar todos os trabalhadores. Pessoas sem vínculo atual
@@ -191,8 +192,10 @@ export default function Qualifications() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Painel de Qualificações"
-        description="Matriz de NRs, ASOs e treinamentos por trabalhador. O certificado pertence à pessoa; o cargo e o vínculo definem quando ele é exigido."
+        title="Qualificações exigidas por vínculo"
+        description="Parte do Painel de NRs: mostra o que cada cargo e vínculo exige de cada pessoa e o que ainda falta."
+        onBack={() => navigate("/sst")}
+        backLabel="Voltar ao Painel de NRs"
         actions={<DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2" disabled={exporting || selectedColumnIds.length === 0}>
@@ -472,7 +475,7 @@ export default function Qualifications() {
                     <span className="text-muted-foreground">Origem da exigência:</span>
                     <ul className="mt-1 space-y-0.5 text-xs">
                       {detail.cell.required_by_sources.map((s) => (
-                        <li key={s} className="font-mono text-muted-foreground">
+                        <li key={s} className="text-muted-foreground">
                           {s.startsWith("global") ? "Global (obrigatório para todo vínculo ativo)"
                            : s.startsWith("job_role:") ? "Cargo"
                            : s.startsWith("event:") ? "Evento"

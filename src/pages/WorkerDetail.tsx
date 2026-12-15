@@ -84,7 +84,7 @@ export default function WorkerDetail() {
   const info = (label: string, value: string | null | undefined, mono = false) => (
     <div className="space-y-0.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`break-words text-sm font-medium text-grafite ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
+      <p className={`break-words text-sm font-medium text-grafite ${mono ? "tabular" : ""}`}>{value || "—"}</p>
     </div>
   );
 

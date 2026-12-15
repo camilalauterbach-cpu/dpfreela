@@ -27,7 +27,7 @@ const validityLabel = (n: Nr) =>
 type FormState = { id?: string; code: string; name: string; hasExpiry: boolean; value: string; unit: string; requiresFile: boolean; active: boolean; notes: string };
 const empty: FormState = { code: "", name: "", hasExpiry: true, value: "2", unit: "year", requiresFile: true, active: true, notes: "" };
 
-export default function Nrs() {
+export function SettingsNrCatalog() {
   const { hasAnyRole } = useAuth();
   const canEdit = hasAnyRole(["admin", "manager"]);
   const { toast } = useToast();
@@ -89,10 +89,11 @@ export default function Nrs() {
         p_value: form.hasExpiry ? value : null, p_unit: form.hasExpiry ? form.unit : null,
       });
       if (vErr) throw vErr;
-      toast({ title: "NR salva", description: "O painel de Qualificações já usa esta configuração." });
+      toast({ title: "NR salva", description: "O Painel de NRs já usa esta configuração." });
       setForm(null);
       qc.invalidateQueries({ queryKey: ["nr-catalog"] });
       qc.invalidateQueries({ queryKey: ["qualification-column-catalog"] });
+      qc.invalidateQueries({ queryKey: ["worker-qualification-types"] });
     } catch (e: any) {
       toast({ title: "Não foi possível salvar", description: e?.message, variant: "destructive" });
     } finally { setSaving(false); }
@@ -102,12 +103,12 @@ export default function Nrs() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">NRs</h1>
-          <p className="text-sm text-muted-foreground">Cadastre cada NR com prazo de validade e exigência de certificado. O painel de Qualificações e o Controle SST leem daqui.</p>
+          <h2 className="font-heading text-lg font-semibold text-grafite">Catálogo de NRs</h2>
+          <p className="text-sm text-muted-foreground">Cadastre cada NR com prazo de validade e exigência de certificado. Tipos com validade acima de seis meses entram no Painel de NRs.</p>
         </div>
         {canEdit && <Button onClick={() => setForm({ ...empty })}><Plus className="h-4 w-4 mr-1" />Nova NR</Button>}
       </div>
-      <div className="rounded-lg border bg-card overflow-x-auto">
+      <div className="overflow-x-auto rounded-xl border border-hairline bg-card shadow-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
@@ -120,7 +121,7 @@ export default function Nrs() {
             {isLoading ? <tr><td className="p-4 text-muted-foreground" colSpan={7}>Carregando…</td></tr> :
               nrs.map((n) => (
                 <tr key={n.id} className="border-t">
-                  <td className="p-3 font-mono font-medium">{n.code}</td>
+                  <td className="p-3 font-semibold">{n.code}</td>
                   <td className="p-3">{n.name}</td>
                   <td className="p-3">{validityLabel(n)}</td>
                   <td className="p-3 hidden sm:table-cell">{n.requires_file ? "Obrigatório" : "Opcional"}</td>

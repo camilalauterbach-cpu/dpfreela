@@ -2,7 +2,7 @@
 
 - Automatic review of event pre-registrations runs in the legacy-named `registration-ai-review` edge function (staff JWT + has_any_role), using deterministic duplicate/divergence rules with no AI calls, no credit spend and no run limit; it stores only the advisory result and never changes worker data. Why: repeatable comparisons without usage cost while validation remains human.
 
-- NR catalog: NRs live in `document_types` (category `sst_nr`) managed on `/nrs`; trigger `trg_a_canonical_sst_nr_code` forces `worker_sst_qualifications.nr_code` to the catalog code. Why: one spelling per NR so chains and panels never split.
+- NR catalog: NRs live in `document_types` (category `sst_nr`), managed by `SettingsNrCatalog` in Settings → Documents (`/nrs` redirects there); trigger `trg_a_canonical_sst_nr_code` forces `worker_sst_qualifications.nr_code` to the catalog code. Why: one spelling per NR so chains and panels never split.
 
 - Worker CNPJ declarations use an explicit confirmation flag distinct from `has_cnpj`; approved public submissions and manual forms populate it. Why: legacy missing data must not be mistaken for an explicit no.
 
@@ -27,3 +27,6 @@
 - Worker contact validation is shared by the manual form and regression tests; field completeness flags missing contact data without rewriting legacy records. Why: consistent required-field feedback while preserving existing registrations.
 - Visual identity People Premium: colors only via HSL tokens (grafite, uva, lavanda, menta, pessego, primary azul) in index.css; Plus Jakarta Sans headings / Inter body via @fontsource; logo and icons from CDN asset pointers in src/assets. Why: approved direction, restyle without touching logic.
 - People Premium Signature: cards use `shadow-card`/`shadow-raised` and `border-hairline` tokens; status color accents are thin bars/edges, never heavy fills. Why: subtle, consistent luxury finish across screens.
+- Painel de NRs (`/sst`): type membership and expiry bands come only from `src/lib/nr-panel.ts`, read through `useNrPanel`; screen, export and the NR report base share `filterPanelRows`. Certificates are uploaded only on the worker page. Why: one selection everywhere, no double upload.
+- Reports (`/reports`): fields per base are declared in `src/lib/reports.ts` and files are written by `src/lib/table-export.ts` from the same table as the preview; templates are per-user rows in `saved_filters` with `table_name` `report:<base>`. Why: preview and files never diverge.
+- Numbers in operational screens use the `tabular` class, never `font-mono`. Why: uniform typography.

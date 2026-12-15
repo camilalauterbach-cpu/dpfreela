@@ -132,3 +132,11 @@
 - [x] Arquivar a versão anterior e eventuais duplicidades ativas antes da inserção, restaurando-as se a gravação falhar.
 - [x] Manter a leitura da edição e das exportações na nova forma principal.
 - Verificação: a falha foi reproduzida em teste antes da correção; 13 testes do cadastro manual e a suíte completa com 341 testes passaram. Compilação íntegra; nenhum dado real foi alterado e nada foi publicado.
+
+## Reorganização das telas (plano aprovado)
+- [x] Trabalhadores: só a base, sem selos de pendência, com situação e contador "na base · encontrados".
+- [x] Painel de NRs no lugar de Controle de SST, Qualificações e NRs; endereços antigos redirecionam; catálogo em Configurações → Documentos.
+- [x] Relatórios com campos marcáveis, filtros, prévia, Excel/CSV/PDF e modelos salvos.
+- [x] Menu final e números sem fonte de código nas telas operacionais.
+- Verificação: 355 testes aprovados; na prévia, 134 na base, painel com 263 certificados de 81 pessoas, filtros antigos e "válido até" conferidos, CSV/Excel/PDF baixados com os mesmos registros da prévia, modelo salvo, aplicado e excluído. Nada publicado.
+- Observação: a matriz de exigências por cargo/vínculo continua disponível dentro do Painel de NRs pelo atalho "Ver o que cada vínculo exige".

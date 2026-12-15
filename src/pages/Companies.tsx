@@ -136,7 +136,7 @@ export default function Companies() {
                       </div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell text-muted-foreground">{c.trade_name || "—"}</TableCell>
-                    <TableCell className="hidden md:table-cell font-mono text-sm">{formatCnpj(c.cnpj)}</TableCell>
+                    <TableCell className="tabular hidden whitespace-nowrap text-sm md:table-cell">{formatCnpj(c.cnpj)}</TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground">
                       {[c.city, c.state].filter(Boolean).join("/") || "—"}
                     </TableCell>

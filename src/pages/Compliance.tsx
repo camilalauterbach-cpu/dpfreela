@@ -7,6 +7,7 @@ import type { ComplianceOverall } from "@/hooks/useLinkCompliance";
 import { OVERALL_LABEL } from "@/hooks/useLinkCompliance";
 import { ComplianceBadge } from "@/components/compliance/ComplianceBadge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Input } from "@/components/ui/input";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -94,33 +95,21 @@ export default function Compliance() {
   useEffect(() => { window.scrollTo(0, 0); }, [compliance, doc, jobRoleId]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-foreground">Conformidade</h1>
-          <p className="text-xs text-muted-foreground">
-            {summary.total} vínculos · {summary.aptos} aptos · {summary.atencao} atenção · {summary.bloqueados} bloqueados
-          </p>
-        </div>
-        <div className="flex gap-1">
-          <Button
-            size="sm" variant="outline"
-            onClick={() => exportComplianceCSV(items)}
-            disabled={!items.length}
-          >
-            <Download className="mr-1 h-4 w-4" />
-            <span className="hidden sm:inline">CSV</span>
+    <div className="space-y-6">
+      <PageHeader
+        title="Conformidade documental"
+        description={`${summary.total} vínculos · ${summary.aptos} aptos · ${summary.atencao} atenção · ${summary.bloqueados} bloqueados`}
+        onBack={() => navigate("/")}
+        backLabel="Voltar ao painel"
+        actions={<>
+          <Button size="sm" variant="outline" onClick={() => exportComplianceCSV(items)} disabled={!items.length}>
+            <Download className="mr-1 h-4 w-4" /> CSV
           </Button>
-          <Button
-            size="sm" variant="outline"
-            onClick={() => exportComplianceXLSX(items)}
-            disabled={!items.length}
-          >
-            <FileSpreadsheet className="mr-1 h-4 w-4" />
-            <span className="hidden sm:inline">Excel</span>
+          <Button size="sm" variant="outline" onClick={() => exportComplianceXLSX(items)} disabled={!items.length}>
+            <FileSpreadsheet className="mr-1 h-4 w-4" /> Excel
           </Button>
-        </div>
-      </div>
+        </>}
+      />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">

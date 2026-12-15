@@ -57,7 +57,7 @@ export default function CompanyDetail() {
   const info = (label: string, value: string | null | undefined, mono = false) => (
     <div className="space-y-0.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`text-sm ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
+      <p className={`text-sm ${mono ? "tabular" : ""}`}>{value || "—"}</p>
     </div>
   );
 

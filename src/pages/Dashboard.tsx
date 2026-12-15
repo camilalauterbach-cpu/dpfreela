@@ -230,7 +230,7 @@ export default function Dashboard() {
             <img src={segurancaIcon.url} alt="" className="h-6 w-6" />
             SST · Atenção necessária
           </CardTitle>
-          <Button size="sm" variant="ghost" className="text-primary" onClick={() => navigate("/sst")}>Abrir Controle SST</Button>
+          <Button size="sm" variant="ghost" className="text-primary" onClick={() => navigate("/sst")}>Abrir Painel de NRs</Button>
         </CardHeader>
         <CardContent className="p-5 sm:p-7">
           {sst.isLoading ? (

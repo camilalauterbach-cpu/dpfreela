@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -30,7 +30,8 @@ const CompanyForm = lazy(() => import("./pages/CompanyForm"));
 const CompanyDetail = lazy(() => import("./pages/CompanyDetail"));
 const Links = lazy(() => import("./pages/Links"));
 const Qualifications = lazy(() => import("./pages/Qualifications"));
-const Nrs = lazy(() => import("./pages/Nrs"));
+const Compliance = lazy(() => import("./pages/Compliance"));
+const Reports = lazy(() => import("./pages/Reports"));
 const LinkDetail = lazy(() => import("./pages/LinkDetail"));
 const LinkForm = lazy(() => import("./pages/LinkForm"));
 const LinkWorkerDetail = lazy(() => import("./pages/LinkWorkerDetail"));
@@ -38,7 +39,7 @@ const Payroll = lazy(() => import("./pages/Payroll"));
 const PayrollForm = lazy(() => import("./pages/PayrollForm"));
 const PayrollDetail = lazy(() => import("./pages/PayrollDetail"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
-const Sst = lazy(() => import("./pages/Sst"));
+const NrPanel = lazy(() => import("./pages/NrPanel"));
 const SstImport = lazy(() => import("./pages/SstImport"));
 const SstPendencies = lazy(() => import("./pages/SstPendencies"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -57,6 +58,12 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+/** Endereço antigo que leva ao novo sem perder os filtros da URL. */
+function RedirectKeepingQuery({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
+}
 
 function PageLoader() {
   return (
@@ -104,9 +111,11 @@ const App = () => (
                 <Route path="/companies/:id" element={<CompanyDetail />} />
                 <Route path="/companies/:id/edit" element={<CompanyForm />} />
                 <Route path="/links" element={<Links />} />
-                <Route path="/qualifications" element={<Qualifications />} />
-                <Route path="/nrs" element={<Nrs />} />
-                <Route path="/compliance" element={<Navigate to="/qualifications" replace />} />
+                <Route path="/sst/exigencias" element={<Qualifications />} />
+                <Route path="/qualifications" element={<RedirectKeepingQuery to="/sst/exigencias" />} />
+                <Route path="/nrs" element={<Navigate to="/settings/document-types" replace />} />
+                <Route path="/compliance" element={<Compliance />} />
+                <Route path="/reports" element={<Reports />} />
                 <Route path="/links/new" element={<LinkForm key="new" />} />
                 <Route path="/links/:id" element={<LinkDetail />} />
                 <Route path="/links/:groupId/workers/:workerId" element={<LinkWorkerDetail />} />
@@ -115,7 +124,7 @@ const App = () => (
                 <Route path="/payroll/new" element={<PayrollForm />} />
                 <Route path="/payroll/:id" element={<PayrollDetail />} />
                 <Route path="/payroll/:id/edit" element={<PayrollForm />} />
-                <Route path="/sst" element={<Sst />} />
+                <Route path="/sst" element={<NrPanel />} />
                 <Route path="/sst/pendencias" element={<SstPendencies />} />
                 <Route path="/sst/import" element={<ProtectedRoute requiredRoles={["admin", "manager"]}><SstImport /></ProtectedRoute>} />
                 <Route path="/settings" element={<ProtectedRoute requiredRoles={["admin", "manager"]}><SettingsPage /></ProtectedRoute>} />

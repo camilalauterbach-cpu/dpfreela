@@ -1,6 +1,6 @@
 import logoAsset from "@/assets/brand/dpfreela-logo.svg.asset.json";
 import { UserX } from "lucide-react";
-import { Users, Calendar, Building2, Link2, DollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, GraduationCap, ClipboardList } from "lucide-react";
+import { Users, Calendar, Building2, Link2, DollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, FileBarChart } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,16 +22,15 @@ import { Badge } from "@/components/ui/badge";
 import { useSstAlertCounts } from "@/hooks/useSstQualifications";
 
 const mainItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Painel", url: "/", icon: LayoutDashboard },
   { title: "Trabalhadores", url: "/workers", icon: Users },
   { title: "Cadastros pendentes", url: "/workers/pendentes", icon: UserX },
-  { title: "Eventos", url: "/events", icon: Calendar },
   { title: "Empresas", url: "/companies", icon: Building2 },
+  { title: "Eventos", url: "/events", icon: Calendar },
   { title: "Vínculos", url: "/links", icon: Link2 },
-  { title: "Qualificações", url: "/qualifications", icon: GraduationCap },
+  { title: "Painel de NRs", url: "/sst", icon: ShieldCheck },
+  { title: "Relatórios", url: "/reports", icon: FileBarChart },
   { title: "Pagamentos", url: "/payroll", icon: DollarSign },
-  { title: "Controle SST", url: "/sst", icon: ShieldCheck },
-  { title: "NRs", url: "/nrs", icon: ClipboardList },
 ];
 
 const adminItems = [
@@ -53,6 +52,7 @@ export function AppSidebar() {
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
+    if (path === "/workers") return location.pathname.startsWith("/workers") && !location.pathname.startsWith("/workers/pendentes");
     return location.pathname.startsWith(path);
   };
 
