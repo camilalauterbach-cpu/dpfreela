@@ -9,6 +9,8 @@ interface AuthContextType {
   user: User | null;
   roles: AppRole[];
   loading: boolean;
+  /** True when roles could not be verified (network/server), not "no role". */
+  accessError: boolean;
   hasRole: (role: AppRole) => boolean;
   hasAnyRole: (roles: AppRole[]) => boolean;
   signOut: () => Promise<void>;
@@ -24,7 +26,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // never flashes back to a loading state.
 const ACCESS_CACHE_TTL_MS = 5 * 60 * 1000;
 // Hard timeout for the RPC so a slow backend cannot freeze the app.
-const ACCESS_RPC_TIMEOUT_MS = 3_000;
+const ACCESS_RPC_TIMEOUT_MS = 8_000;
+// Marker for "could not verify" (network/timeout/server error), as opposed to
+// a confirmed empty role list. Never shown as "no role assigned".
+export class AccessCheckError extends Error {}
 
 interface AccessCacheEntry {
   userId: string;
@@ -46,13 +51,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState(false);
   // Access validation cache is keyed by user.id (not access_token) so a token
   // refresh does not invalidate it. We track validatedAt for TTL, and expose
   // an explicit invalidation path via signOut / refreshAccess.
   const accessCacheRef = useRef<AccessCacheEntry | null>(null);
   const currentUserIdRef = useRef<string | null>(null);
 
-  const fetchRolesFresh = async (userId: string): Promise<AppRole[]> => {
+  const fetchRolesOnce = async (userId: string): Promise<AppRole[]> => {
+    let rpcFailed = false;
     try {
       const res = await withTimeout(
         Promise.resolve(supabase.rpc("ensure_current_user_access")),
@@ -63,12 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         data: Array<{ roles: AppRole[] }> | null;
         error: unknown;
       };
-      if (!ensureError && ensuredAccess?.[0]?.roles?.length) {
-        return ensuredAccess[0].roles as AppRole[];
-      }
+      if (ensureError) rpcFailed = true;
+      else if (ensuredAccess?.[0]?.roles?.length) return ensuredAccess[0].roles as AppRole[];
     } catch (err) {
-      // Timeout or network error — fall through to the direct read below,
-      // which usually succeeds even when the RPC is slow.
+      rpcFailed = true;
       console.warn("[auth] ensure_current_user_access failed:", err);
     }
 
@@ -82,14 +87,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
       const { data, error } = res as {
         data: Array<{ role: AppRole }> | null;
-        error: unknown;
+        error: { message?: string } | null;
       };
-      if (error) return [];
-      return (data || []).map((r) => r.role);
+      if (error) throw new AccessCheckError(error.message ?? "user_roles error");
+      const roles = (data || []).map((r) => r.role);
+      // Empty only counts as "no role" when the server actually answered.
+      if (!roles.length && rpcFailed) throw new AccessCheckError("access rpc failed");
+      return roles;
     } catch (err) {
       console.warn("[auth] user_roles read failed:", err);
-      return [];
+      throw err instanceof AccessCheckError ? err : new AccessCheckError(String(err));
     }
+  };
+
+  // Retries transient failures; throws AccessCheckError if access could not be verified.
+  const fetchRolesFresh = async (userId: string): Promise<AppRole[]> => {
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        if (attempt > 0) {
+          await supabase.auth.refreshSession().catch(() => undefined);
+          await new Promise((r) => setTimeout(r, 800 * attempt));
+        }
+        return await fetchRolesOnce(userId);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr instanceof AccessCheckError ? lastErr : new AccessCheckError(String(lastErr));
   };
 
   /**
@@ -106,7 +131,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ) {
       return entry.roles;
     }
-    const fresh = await fetchRolesFresh(userId);
+    let fresh: AppRole[];
+    try {
+      fresh = await fetchRolesFresh(userId);
+      setAccessError(false);
+    } catch (err) {
+      // Keep last known roles for the same user instead of locking them out.
+      if (entry && entry.userId === userId) return entry.roles;
+      setAccessError(true);
+      return [];
+    }
     // Guard against a late response from a previous user landing in the cache
     // after a fast user switch.
     if (currentUserIdRef.current !== userId) return fresh;
@@ -208,7 +242,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return [];
     // Explicit refresh path — always invalidates the cache first, per spec.
     invalidateAccessCache();
-    const fresh = await fetchRolesFresh(user.id);
+    let fresh: AppRole[];
+    try {
+      fresh = await fetchRolesFresh(user.id);
+      setAccessError(false);
+    } catch (err) {
+      setAccessError(true);
+      throw err;
+    }
     if (currentUserIdRef.current === user.id) {
       accessCacheRef.current = { userId: user.id, roles: fresh, validatedAt: Date.now() };
       setRoles(fresh);
@@ -217,7 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, roles, loading, hasRole, hasAnyRole, signOut, refreshAccess }}>
+    <AuthContext.Provider value={{ session, user, roles, loading, accessError, hasRole, hasAnyRole, signOut, refreshAccess }}>
       {children}
     </AuthContext.Provider>
   );

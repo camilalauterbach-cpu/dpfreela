@@ -13,7 +13,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRoles }: ProtectedRouteProps) {
-  const { user, loading, hasAnyRole, roles, signOut, refreshAccess } = useAuth();
+  const { user, loading, accessError, hasAnyRole, roles, signOut, refreshAccess } = useAuth();
   const [repairing, setRepairing] = useState(false);
   const queryClient = useQueryClient();
 
@@ -65,13 +65,13 @@ export function ProtectedRoute({ children, requiredRoles }: ProtectedRouteProps)
             <div className="mb-2 rounded-full bg-amber-100 p-3 dark:bg-amber-950/40">
               <ShieldAlert className="h-6 w-6 text-amber-600 dark:text-amber-400" />
             </div>
-            <CardTitle>Acesso ainda não liberado</CardTitle>
+            <CardTitle>{accessError ? "Não foi possível verificar seu acesso" : "Acesso ainda não liberado"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Sua conta foi criada, mas nenhum papel de acesso foi atribuído.
-              Sem isso o sistema ficaria em branco — por isso bloqueamos a tela
-              e trouxemos você até aqui.
+              {accessError
+                ? "A conexão com o servidor falhou ou demorou demais. Seu acesso não foi alterado — tente novamente em instantes."
+                : "Sua conta foi criada, mas nenhum papel de acesso foi atribuído. Sem isso o sistema ficaria em branco — por isso bloqueamos a tela e trouxemos você até aqui."}
             </p>
             <div className="rounded-md border bg-muted/40 p-3 text-sm">
               <p className="mb-2 font-medium">O que fazer agora:</p>
@@ -91,7 +91,7 @@ export function ProtectedRoute({ children, requiredRoles }: ProtectedRouteProps)
                 ) : (
                   <RefreshCw className="mr-2 h-4 w-4" />
                 )}
-                Reparar acesso
+                {accessError ? "Tentar novamente" : "Reparar acesso"}
               </Button>
               <Button variant="outline" onClick={signOut} disabled={repairing} className="flex-1">
                 <LogOut className="mr-2 h-4 w-4" />
