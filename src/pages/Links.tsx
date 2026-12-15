@@ -1,6 +1,6 @@
 import { csvSafeCell } from "@/lib/csv-safe";
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useLinkGroups } from "@/hooks/useLinkGroups";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -39,10 +39,12 @@ const formatDateBR = (d: string | null) => {
 
 export default function Links() {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [periodStart, setPeriodStart] = useState("");
-  const [periodEnd, setPeriodEnd] = useState("");
+  // Atalhos do Painel chegam com situação e período na URL.
+  const [sp] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(sp.get("status") || "all");
+  const [showAdvanced, setShowAdvanced] = useState(!!(sp.get("de") || sp.get("ate")));
+  const [periodStart, setPeriodStart] = useState(sp.get("de") || "");
+  const [periodEnd, setPeriodEnd] = useState(sp.get("ate") || "");
 
   const { data: groups, isLoading } = useLinkGroups(search, statusFilter);
   const { hasAnyRole } = useAuth();

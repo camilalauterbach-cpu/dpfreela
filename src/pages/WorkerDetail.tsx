@@ -247,7 +247,7 @@ export default function WorkerDetail() {
                 <p className="text-sm text-destructive">Informação obrigatória pendente: CNPJ ou declaração Não possui.</p>
                 {canEdit && <Button variant="outline" size="sm" onClick={() => navigate(`/workers/${worker.id}/edit`)}>Complementar CNPJ</Button>}
               </div>}
-              {info("CNPJ", w.cnpj)}
+              {info("CNPJ", w.cnpj ? String(w.cnpj).replace(/\D/g, "").replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : null)}
               {info("Nome / razão social", w.company_name)}
               {companyRegistry && <div className="col-span-2 sm:col-span-3"><CompanyRegistryDetails value={companyRegistry} /></div>}
               <div className="col-span-2 sm:col-span-3">{info("NRs válidas declaradas", Array.isArray(w.declared_nrs) && w.declared_nrs.length ? w.declared_nrs.join(", ") + (w.declared_nr_other ? ` · Outra: ${w.declared_nr_other}` : "") : w.declared_nr_other || "Nenhuma declarada")}</div>
@@ -270,7 +270,7 @@ export default function WorkerDetail() {
               {info("Bairro", worker.neighborhood)}
               {info("Cidade", worker.city)}
               {info("UF", worker.state)}
-              {info("CEP", worker.zip_code)}
+              {info("CEP", worker.zip_code ? String(worker.zip_code).replace(/^(\d{5})(\d{3})$/, "$1-$2") : null)}
             </CardContent>
           </Card>
 

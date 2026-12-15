@@ -31,3 +31,7 @@
 - Reports (`/reports`): fields per base are declared in `src/lib/reports.ts` and files are written by `src/lib/table-export.ts` from the same table as the preview; templates are per-user rows in `saved_filters` with `table_name` `report:<base>`. Why: preview and files never diverge.
 - Numbers in operational screens use the `tabular` class, never `font-mono`. Why: uniform typography.
 - Long worker names in lists and report previews use `WorkerName`: one truncated line, with the full name in a click popover and the complete name retained on detail pages. Why: compact alignment without losing access to the registered name.
+- Payroll batch status values are `draft`, `approved`, `completed` and `cancelled`; a paid batch is stored as `completed` with `paid_at`, never `paid`. Why: the table check constraint and the role guard trigger only know these values.
+- Payroll import amounts come from `linkAmount` in `ImportLinksDialog`, which reads the group allocation (`link_group_workers`) before the employment link. Why: agreed values are saved on the allocation, so the link alone imports zero.
+- SST evidence state is read the same way in dashboard counts, pendencies ranking and the NR panel: a pending record without a file counts as no document. Why: a number on one screen must open the same number on the next.
+- Dashboard status shortcuts pass `status` (and `de`/`ate` for link groups) in the URL, and Links/Events read them as initial filters. Why: a clicked count opens the matching list.

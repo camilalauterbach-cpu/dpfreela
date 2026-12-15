@@ -61,7 +61,8 @@ const STATUS_STYLES: Record<
 
 function formatDateTimeBR(iso: string) {
   try {
-    const d = new Date(iso);
+    const d = iso ? new Date(iso) : new Date();
+    if (Number.isNaN(d.getTime())) return "agora";
     return d.toLocaleString("pt-BR", {
       day: "2-digit",
       month: "2-digit",

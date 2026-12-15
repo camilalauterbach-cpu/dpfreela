@@ -251,10 +251,10 @@ export function useSstAlertCounts() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("worker_sst_qualifications_current")
-        .select("worker_id, expiration_status, document_status, validity_status");
+        .select("worker_id, expiration_status, document_status, validity_status, document_url");
       if (error) throw error;
       const rows = (data || []) as Array<
-        Pick<SstCurrentRow, "worker_id" | "expiration_status" | "document_status" | "validity_status">
+        Pick<SstCurrentRow, "worker_id" | "expiration_status" | "document_status" | "validity_status" | "document_url">
       >;
 
       const c: SstAlertCounts = {
@@ -275,9 +275,11 @@ export function useSstAlertCounts() {
           else c.expiringSoonPending++;
           c.totalAttention++;
         }
-        if (r.document_status === "pending") c.pending++;
-        else if (r.document_status === "rejected") c.rejected++;
-        else if (r.document_status === "no_document") c.noDocument++;
+        // Mesma leitura do Painel de NRs: aguardando conferência só conta
+        // quando há arquivo; sem arquivo é "sem comprovante".
+        if (r.document_status === "rejected") c.rejected++;
+        else if (r.document_status === "no_document" || (r.document_status === "pending" && !r.document_url)) c.noDocument++;
+        else if (r.document_status === "pending") c.pending++;
         // Fonte canônica: validity_status. Inclui também has_expiry sem data
         // (que a view classifica como expiration_status='unknown').
         if (

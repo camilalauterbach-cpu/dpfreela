@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useLinkGroup, useLinkGroupWorkers, useAllocateWorker, useRemoveGroupWorker } from "@/hooks/useLinkGroups";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -140,8 +140,11 @@ export default function LinkDetail() {
   const canDelete = hasAnyRole(["admin", "manager"]);
   const { deleteRecord, isDeleting } = useDeleteRecord("link_groups", ["link-groups", "link-group", "dashboard-counts"]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showAllocate, setShowAllocate] = useState(false);
-  const [alloc, setAlloc] = useState({ ...INITIAL_ALLOC });
+  // "Novo vínculo" na ficha da pessoa chega aqui com ela já escolhida.
+  const [searchParams] = useSearchParams();
+  const presetWorkerId = searchParams.get("alocar") || "";
+  const [showAllocate, setShowAllocate] = useState(!!presetWorkerId);
+  const [alloc, setAlloc] = useState({ ...INITIAL_ALLOC, worker_id: presetWorkerId });
   const allocateMutation = useAllocateWorker();
   const removeMutation = useRemoveGroupWorker();
   // Only fetch workers list when the allocate dialog is open
@@ -223,7 +226,10 @@ export default function LinkDetail() {
         setShowAllocate(false);
         setAlloc({ ...INITIAL_ALLOC });
       },
-      onError: (err: any) => toast.error(err.message || "Erro ao alocar"),
+      onError: (err: any) => toast.error(
+        err?.message === "worker_registration_incomplete"
+          ? "Cadastro incompleto: envie os documentos obrigatórios na ficha da pessoa antes de alocar."
+          : err.message || "Erro ao alocar"),
     });
   };
 
@@ -283,7 +289,7 @@ export default function LinkDetail() {
         isDeleting={isDeleting}
       />
 
-      <Tabs defaultValue="dados" className="w-full">
+      <Tabs defaultValue={presetWorkerId ? "trabalhadores" : "dados"} className="w-full">
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="dados" className="text-xs sm:text-sm">Dados</TabsTrigger>
           <TabsTrigger value="trabalhadores" className="text-xs sm:text-sm">

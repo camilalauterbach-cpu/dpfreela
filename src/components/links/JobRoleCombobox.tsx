@@ -160,7 +160,7 @@ export function JobRoleCombobox({
                   variant="outline"
                   onClick={() => setOpen(false)}
                 >
-                  <RouterLink to="/settings?tab=job-roles">
+                  <RouterLink to="/settings/job-roles">
                     <Plus className="mr-1 h-3 w-3" /> Gerenciar cargos
                   </RouterLink>
                 </Button>
@@ -213,7 +213,7 @@ export function JobRoleCombobox({
                 className="h-7 w-full justify-start text-xs"
                 onClick={() => setOpen(false)}
               >
-                <RouterLink to="/settings?tab=job-roles">
+                <RouterLink to="/settings/job-roles">
                   <Plus className="mr-1 h-3 w-3" /> Gerenciar cargos
                 </RouterLink>
               </Button>

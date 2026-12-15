@@ -6,6 +6,7 @@ import { usePayrollBatch, usePayrollBatchItems, usePayrollReceipts, usePayrollIt
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { exportPayrollBatchXlsx } from "@/lib/export-payroll";
+import { formatSupabaseErrorForUser } from "@/lib/format-error";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { WorkerName } from "@/components/workers/WorkerName";
@@ -18,7 +19,8 @@ import { ImportLinksDialog } from "@/components/payroll/ImportLinksDialog";
 import { ReceiptsList } from "@/components/payroll/ReceiptsList";
 import { PayrollItemForm } from "@/components/payroll/PayrollItemForm";
 
-const statusLabel: Record<string, string> = { draft: "Rascunho", approved: "Aprovado", paid: "Pago", completed: "Concluído", cancelled: "Cancelado" };
+// No banco, lote pago fica como "completed".
+const statusLabel: Record<string, string> = { draft: "Rascunho", approved: "Aprovado", paid: "Pago", completed: "Pago", cancelled: "Cancelado" };
 const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = { draft: "outline", approved: "secondary", paid: "default", completed: "secondary", cancelled: "destructive" };
 
 export default function PayrollDetail() {
@@ -42,7 +44,7 @@ export default function PayrollDetail() {
 
   const isDraft = batch?.status === "draft";
   const isApproved = batch?.status === "approved";
-  const isPaid = batch?.status === "paid";
+  const isPaid = batch?.status === "completed" || batch?.status === "paid";
   const isCancelled = batch?.status === "cancelled";
 
   // Check receipt requirements
@@ -69,7 +71,7 @@ export default function PayrollDetail() {
       queryClient.invalidateQueries({ queryKey: ["payroll-batches"] });
       toast({ title: "Status atualizado" });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Não foi possível mudar a situação do lote", description: formatSupabaseErrorForUser(e), variant: "destructive" }),
   });
 
   const deleteItemMutation = useMutation({
@@ -136,7 +138,7 @@ export default function PayrollDetail() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span>
-                    <Button size="sm" disabled={!canMarkPaid} onClick={() => statusMutation.mutate({ status: "paid", paid_at: new Date().toISOString() })}>
+                    <Button size="sm" disabled={!canMarkPaid} onClick={() => statusMutation.mutate({ status: "completed", paid_at: new Date().toISOString() })}>
                       <CheckCircle className="mr-1 h-3 w-3" /> Marcar como Pago
                     </Button>
                   </span>

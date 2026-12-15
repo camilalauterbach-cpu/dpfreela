@@ -47,7 +47,7 @@ export async function exportPayrollBatchXlsx(batch: any, items: any[]) {
     { campo: "Lote", valor: batch.batch_name },
     { campo: "Evento", valor: (batch.events as any)?.name || "—" },
     { campo: "Mês Referência", valor: batch.reference_month || "—" },
-    { campo: "Status", valor: batch.status },
+    { campo: "Status", valor: ({ draft: "Rascunho", approved: "Aprovado", completed: "Pago", paid: "Pago", cancelled: "Cancelado" } as Record<string, string>)[batch.status] ?? batch.status },
     { campo: "Valor Total", valor: Number(batch.total_amount) || 0 },
     { campo: "Data Pagamento", valor: batch.paid_at ? new Date(batch.paid_at).toLocaleDateString("pt-BR") : "—" },
   ]);

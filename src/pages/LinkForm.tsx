@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useLinkGroup, useCreateLinkGroup, useUpdateLinkGroup } from "@/hooks/useLinkGroups";
@@ -79,9 +79,14 @@ export default function LinkForm() {
   const createMutation = useCreateLinkGroup();
   const updateMutation = useUpdateLinkGroup();
 
+  // Atalhos "Novo grupo" (evento) e "Novo vínculo" (ficha) chegam com o
+  // evento ou a pessoa na URL.
+  const [searchParams] = useSearchParams();
+  const presetWorkerId = isEdit ? null : searchParams.get("worker");
+
   const [form, setForm] = useState<Record<string, any>>({
     group_name: "",
-    event_id: "",
+    event_id: (!isEdit && searchParams.get("event")) || "",
     company_id: "",
     status: "draft",
     hire_date: "",
@@ -191,7 +196,7 @@ export default function LinkForm() {
         navigate(`/links/${id}`);
       } else {
         const newId = (payload as any).__createdId;
-        navigate(`/links/${newId}`);
+        navigate(presetWorkerId ? `/links/${newId}?alocar=${presetWorkerId}` : `/links/${newId}`);
       }
     },
   });
@@ -253,6 +258,11 @@ export default function LinkForm() {
         onBack={() => navigate("/links")}
         backLabel="Voltar aos grupos de vínculos"
       />
+      {presetWorkerId && (
+        <p className="rounded-md border border-hairline bg-lavanda/30 px-3 py-2 text-sm text-grafite">
+          Depois de salvar o grupo, a alocação desta pessoa abre em seguida para você informar cargo e valores.
+        </p>
+      )}
 
       {/* Identificação */}
       <Card className="overflow-hidden">

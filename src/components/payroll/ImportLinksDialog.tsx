@@ -10,6 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 
+/** Valor combinado: cachê/diária da alocação, salário fixo, ou o que houver no vínculo. Valor por hora não vira total. */
+export function linkAmount(link: any, alloc?: any): number {
+  const a = alloc ?? {};
+  const fromAlloc = a.remuneration_type === "fixed" ? Number(a.fixed_salary) || Number(a.daily_rate) : Number(a.daily_rate) || Number(a.fixed_salary);
+  return fromAlloc || Number(link.daily_rate) || Number(link.fixed_salary) || 0;
+}
+
 interface Props {
   batchId: string;
   eventId: string | null;
@@ -37,8 +44,19 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
 
       const { data, error } = await query.limit(300);
       if (error) throw error;
+      // O valor combinado fica na alocação do grupo, não no vínculo.
+      const ids = (data || []).map((l: any) => l.id);
+      const allocs = ids.length
+        ? await supabase.from("link_group_workers")
+            .select("employment_link_id, remuneration_type, daily_rate, hourly_rate, fixed_salary")
+            .in("employment_link_id", ids).is("deleted_at", null)
+        : { data: [], error: null };
+      if (allocs.error) throw allocs.error;
+      const byLink = new Map((allocs.data || []).map((a: any) => [a.employment_link_id, a]));
       // Filter out workers already in batch
-      return (data || []).filter((l: any) => !existingWorkerIds.includes(l.worker_id));
+      return (data || [])
+        .filter((l: any) => !existingWorkerIds.includes(l.worker_id))
+        .map((l: any) => ({ ...l, amount: linkAmount(l, byLink.get(l.id)) }));
     },
   });
 
@@ -49,8 +67,8 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
         batch_id: batchId,
         worker_id: l.worker_id,
         employment_link_id: l.id,
-        base_amount: Number(l.daily_rate) || Number(l.fixed_salary) || 0,
-        net_amount: Number(l.daily_rate) || Number(l.fixed_salary) || 0,
+        base_amount: l.amount,
+        net_amount: l.amount,
       }));
       const { error } = await supabase.from("payroll_batch_items").insert(items);
       if (error) throw error;
@@ -113,7 +131,7 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
                   </TableHead>
                   <TableHead>Trabalhador</TableHead>
                   <TableHead>Função</TableHead>
-                  <TableHead className="text-right">Valor Ref.</TableHead>
+                  <TableHead className="text-right">Valor combinado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -126,7 +144,7 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
                     </TableCell>
                     <TableCell className="text-sm">{l.job_roles?.name || l.job_role || "—"}</TableCell>
                     <TableCell className="text-right text-sm">
-                      {(Number(l.daily_rate) || Number(l.fixed_salary) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      {l.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </TableCell>
                   </TableRow>
                 ))}

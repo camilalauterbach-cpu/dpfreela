@@ -291,7 +291,7 @@ export default function SstPendencies() {
         title="Pendências SST"
         description="Uma linha por trabalhador, com cada NR e sua ação individual no mesmo contexto."
         onBack={() => navigate("/sst")}
-        backLabel="Voltar ao Controle SST"
+        backLabel="Voltar ao Painel de NRs"
         actions={<>
 
           <Badge variant="outline">

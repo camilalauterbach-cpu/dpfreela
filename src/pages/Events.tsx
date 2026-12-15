@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEvents } from "@/hooks/useEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
@@ -31,7 +31,8 @@ const statusVariant = (s: string) => {
 
 export default function Events() {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [sp] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(sp.get("status") || "all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [city, setCity] = useState("");
@@ -104,6 +105,7 @@ export default function Events() {
             <SelectItem value="planned">Planejado</SelectItem>
             <SelectItem value="active">Ativo</SelectItem>
             <SelectItem value="confirmed">Confirmado</SelectItem>
+            <SelectItem value="in_progress">Em andamento</SelectItem>
             <SelectItem value="completed">Concluído</SelectItem>
             <SelectItem value="cancelled">Cancelado</SelectItem>
           </SelectContent>

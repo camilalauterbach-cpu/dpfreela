@@ -88,6 +88,15 @@ export default function Dashboard() {
       { label: "Cancelados", value: evByStatus.cancelled ?? 0, status: "cancelled" },
     ] },
   ];
+  // Abre a lista já com a situação clicada; em Vínculos leva também o período.
+  const listHref = (base: string, status: string, withPeriod: boolean) => {
+    const q = new URLSearchParams();
+    if (status) q.set("status", status);
+    if (withPeriod && period.from) q.set("de", period.from);
+    if (withPeriod && period.to) q.set("ate", period.to);
+    const qs = q.toString();
+    return qs ? `${base}?${qs}` : base;
+  };
   const periodLabel = preset === "tudo" ? "todo o período" : period.from && period.to
     ? `${period.from.split("-").reverse().join("/")} a ${period.to.split("-").reverse().join("/")}`
     : period.from ? `desde ${period.from.split("-").reverse().join("/")}` : period.to ? `até ${period.to.split("-").reverse().join("/")}` : "todo o período";
@@ -212,7 +221,7 @@ export default function Dashboard() {
                     )}
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {b.rows.map((r, i) => ({ r, i })).filter(({ r }) => r.value > 0 || r.status).map(({ r, i }) => (
-                        <button key={r.label} onClick={() => navigate(b.href)}
+                        <button key={r.label} onClick={() => navigate(listHref(b.href, r.status, b.key === "links"))}
                           className="rounded-lg border border-hairline bg-background/60 px-3 py-2.5 text-left transition-colors hover:border-lavanda hover:bg-card">
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2.5 w-2.5 rounded-full ring-1 ring-grafite/15 ${b.bar[i]}`} />{r.label}</div>
                           <div className="tabular mt-0.5 font-heading text-xl font-bold text-grafite">{r.value}</div>

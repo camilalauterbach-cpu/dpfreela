@@ -127,6 +127,13 @@
       "when": 1796909422778,
       "tag": "0017_payment_data_without_bank_document",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797364868277,
+      "tag": "0018_payroll_batch_approved_status_and_revision_metrics_fix",
+      "breakpoints": true
     }
   ]
 }

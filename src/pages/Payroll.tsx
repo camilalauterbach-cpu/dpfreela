@@ -14,7 +14,7 @@ const statusLabel: Record<string, string> = {
   draft: "Rascunho",
   approved: "Aprovado",
   paid: "Pago",
-  completed: "Concluído",
+  completed: "Pago",
   cancelled: "Cancelado",
 };
 
@@ -22,7 +22,7 @@ const statusVariant: Record<string, "default" | "secondary" | "destructive" | "o
   draft: "outline",
   approved: "secondary",
   paid: "default",
-  completed: "secondary",
+  completed: "default",
   cancelled: "destructive",
 };
 
@@ -60,7 +60,7 @@ export default function Payroll() {
             <SelectItem value="all">Todos</SelectItem>
             <SelectItem value="draft">Rascunho</SelectItem>
             <SelectItem value="approved">Aprovado</SelectItem>
-            <SelectItem value="paid">Pago</SelectItem>
+            <SelectItem value="completed">Pago</SelectItem>
             <SelectItem value="cancelled">Cancelado</SelectItem>
           </SelectContent>
         </Select>

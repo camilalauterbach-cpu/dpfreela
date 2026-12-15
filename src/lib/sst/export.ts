@@ -221,8 +221,8 @@ export function priorityRank(q: SstCurrentRow): number {
     if (dr != null && dr <= 15) return 4;
     return 5;
   }
+  if (q.document_status === "no_document" || (q.document_status === "pending" && !q.document_url)) return 7;
   if (q.document_status === "pending") return 6;
-  if (q.document_status === "no_document") return 7;
   if (q.expiration_status === "unknown" || q.validity_status === "unknown") return 8;
   return 99;
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { formatCpf, formatPhone } from "@/lib/validators";
 import { useLinkGroup, useLinkGroupWorker } from "@/hooks/useLinkGroups";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -148,8 +149,8 @@ export default function LinkWorkerDetail() {
                 <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
                   {info("Nome completo", worker?.full_name)}
                   {info("Apelido", worker?.nickname)}
-                  {info("CPF", worker?.cpf)}
-                  {info("Telefone", worker?.phone_main)}
+                  {info("CPF", worker?.cpf ? formatCpf(worker.cpf) : null)}
+                  {info("Telefone", worker?.phone_main ? formatPhone(worker.phone_main) : null)}
                 </CardContent>
               </Card>
 

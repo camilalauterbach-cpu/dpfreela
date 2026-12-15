@@ -157,3 +157,12 @@
 - [x] Detalhes sutis de cor nos painéis internos (cabeçalho de cada tela por área, títulos de tabela, bases dos relatórios).
 - [x] Últimos cachês: só valor de cachê, último preenchido por pessoa, quantidade de cachês e filtro "trabalhou nos últimos 12 meses".
 - Verificação: 15 testes de relatórios aprovados; 8 telas conferidas a 384 px sem rolagem lateral; relatório com 25 cachês de 25 pessoas, igual ao banco. Nada publicado.
+
+## Depuração geral das funcionalidades (15/12)
+- [x] Abrir todas as telas e abas e registrar erros de carregamento (40 endereços, todas as abas).
+- [x] Testar botões, filtros, exportações e cadastros com dados fictícios, apagando-os ao final.
+- [x] Corrigir o que estava sem ação ou com resultado incorreto e conferir de novo.
+- Corrigido: aprovação de lote de pagamento recusada pelo banco; vínculos importados para o lote com R$ 0,00; atalhos de situação do Painel sem filtro; "Documentos pendentes" e "Sem comprovante" do Painel diferentes do Painel de NRs; "Novo grupo" pelo evento e "Novo vínculo" pela ficha sem levar evento/pessoa; "Gerenciar cargos" abrindo a aba errada; "Última avaliação: Invalid Date"; mensagem técnica ao alocar pessoa sem documentos; filtro "Em andamento" ausente em Eventos; CPF, telefone, CNPJ e CEP sem formatação; erro na tela de métricas de revisão.
+- [ ] Configurações → Vínculos: aguardando a usuária decidir entre esconder a aba ou fazê-la valer no cadastro de vínculos (hoje salva, mas nada é usado).
+- [ ] Telas técnicas (diagnóstico de SST, higiene de cargos, "Importar planilha" do Painel de NRs): mantidas até a usuária decidir se esconde.
+- Não conferido daqui: geração de convite (o ambiente de teste é recusado pela lista de origens; o endereço publicado e a prévia são aceitos).

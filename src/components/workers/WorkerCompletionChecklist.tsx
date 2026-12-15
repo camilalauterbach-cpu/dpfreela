@@ -64,7 +64,7 @@ export function WorkerCompletionChecklist({ workerId }: { workerId: string }) {
   if (q.isLoading) {
     return (
       <Card className="overflow-hidden">
-        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Cadastro completo</CardTitle></CardHeader>
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Documentos obrigatórios</CardTitle></CardHeader>
         <CardContent className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Avaliando obrigatórios…
         </CardContent>
@@ -75,7 +75,7 @@ export function WorkerCompletionChecklist({ workerId }: { workerId: string }) {
   if (q.error || !q.data) {
     return (
       <Card className="overflow-hidden">
-        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Cadastro completo</CardTitle></CardHeader>
+        <CardHeader className="border-b border-hairline bg-muted/20 py-4"><CardTitle className="text-base">Documentos obrigatórios</CardTitle></CardHeader>
         <CardContent className="text-sm text-muted-foreground">
           Não foi possível avaliar agora. Tente novamente em instantes.
         </CardContent>
@@ -95,7 +95,7 @@ export function WorkerCompletionChecklist({ workerId }: { workerId: string }) {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-hairline bg-muted/20 py-4">
-        <CardTitle className="text-base">Cadastro completo</CardTitle>
+        <CardTitle className="text-base">Documentos obrigatórios</CardTitle>
         {complete ? (
           <Badge variant="success" className="gap-1">
             <CheckCircle2 className="h-3 w-3" /> Completo
