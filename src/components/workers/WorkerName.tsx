@@ -30,6 +30,7 @@ export function WorkerName({ name, workerId, className }: Props) {
         collisionPadding={12}
         className="w-80 max-w-[calc(100vw-2rem)] border-hairline shadow-raised"
         aria-label="Nome completo"
+        onClick={(event) => event.stopPropagation()}
       >
         <p className="text-xs font-medium text-muted-foreground">Nome completo</p>
         <p className="mt-1 break-words font-heading text-base font-semibold leading-6 text-grafite">{name}</p>
