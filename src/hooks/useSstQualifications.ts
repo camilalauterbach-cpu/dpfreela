@@ -76,6 +76,7 @@ export function invalidateSstCaches(
   const jobs: Promise<unknown>[] = [
     qc.invalidateQueries({ queryKey: ["sst-qualifications"] }),
     qc.invalidateQueries({ queryKey: ["sst-summary"] }),
+    qc.invalidateQueries({ queryKey: ["nr-panel"] }),
     qc.invalidateQueries({ queryKey: ["sst-alert-counts"] }),
     qc.invalidateQueries({ queryKey: ["sst-worker-details"] }),
     qc.invalidateQueries({ queryKey: ["dashboard-counts"] }),
@@ -266,6 +267,7 @@ export function useSstAlertCounts() {
       const workers = new Set<string>();
       for (const r of rows) {
         workers.add(r.worker_id);
+        if (!r.document_url?.trim() || r.document_status === "no_document") { c.noDocument++; continue; }
         if (r.expiration_status === "expired") {
           if (r.document_status === "ok") c.expiredOk++;
           else c.expiredPending++;
@@ -278,7 +280,6 @@ export function useSstAlertCounts() {
         // Mesma leitura do Painel de NRs: aguardando conferência só conta
         // quando há arquivo; sem arquivo é "sem comprovante".
         if (r.document_status === "rejected") c.rejected++;
-        else if (r.document_status === "no_document" || (r.document_status === "pending" && !r.document_url)) c.noDocument++;
         else if (r.document_status === "pending") c.pending++;
         // Fonte canônica: validity_status. Inclui também has_expiry sem data
         // (que a view classifica como expiration_status='unknown').

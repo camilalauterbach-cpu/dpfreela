@@ -213,6 +213,7 @@ export async function exportPdfSummary(workers: SstWorkerRow[], suffix = "") {
 export function priorityRank(q: SstCurrentRow): number {
   // 1) vencidos, 2) rejeitados, 3) vencendo em 7d, 4) 15d, 5) 30d,
   // 6) doc pendente, 7) sem comprovante, 8) validade desconhecida.
+  if (!q.document_url?.trim() || q.document_status === "no_document") return 7;
   const dr = daysRemaining(q.expires_at);
   if (q.expiration_status === "expired") return 1;
   if (q.document_status === "rejected") return 2;
@@ -221,7 +222,6 @@ export function priorityRank(q: SstCurrentRow): number {
     if (dr != null && dr <= 15) return 4;
     return 5;
   }
-  if (q.document_status === "no_document" || (q.document_status === "pending" && !q.document_url)) return 7;
   if (q.document_status === "pending") return 6;
   if (q.expiration_status === "unknown" || q.validity_status === "unknown") return 8;
   return 99;

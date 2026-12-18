@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNrPanel } from "@/hooks/useNrPanel";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
+import { CertificatePreview } from "@/components/workers/CertificatePreview";
 import { WorkerName } from "@/components/workers/WorkerName";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FilterPanel } from "@/components/layout/FilterPanel";
@@ -19,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
-  BAND_LABEL, BAND_ORDER, DOC_STATE_LABEL, countBands, filterPanelRows, normalizeExpiryBand,
+  BAND_LABEL, BAND_ORDER, DOC_STATE_LABEL, countBands, filterPanelRows, normalizeExpiryBand, selectNrWorkers, type NrPresence,
   type ExpiryBand, type NrPanelRow, type PanelDocState,
 } from "@/lib/nr-panel";
 import { buildReportTable, dateBR, REPORT_FIELDS } from "@/lib/reports";
@@ -33,11 +34,12 @@ const BAND_SURFACE: Record<ExpiryBand, string> = {
   d60: "border-nr-soon-foreground/20 bg-nr-soon",
   over60: "border-nr-safe-foreground/20 bg-nr-safe",
   no_expiry: "border-hairline bg-muted",
+  no_document: "border-hairline bg-muted",
   unknown: "border-dashed border-hairline bg-muted",
 };
 const BAND_INK: Record<ExpiryBand, string> = {
   expired: "text-nr-expired-foreground", d60: "text-nr-soon-foreground", over60: "text-nr-safe-foreground",
-  no_expiry: "text-foreground", unknown: "text-muted-foreground",
+  no_document: "text-muted-foreground", no_expiry: "text-foreground", unknown: "text-muted-foreground",
 };
 const BAND_HINT = { expired: "Renovar", d60: "Atenção ao prazo", over60: "Prazo confortável" };
 
@@ -68,6 +70,7 @@ export default function NrPanel() {
   const docState = (DOC_FROM_URL[sp.get("doc") ?? ""] ?? "") as PanelDocState | "";
   const validUntil = sp.get("ate") ?? "";
   const withinDays = sp.get("days") ? Number(sp.get("days")) || null : null;
+  const presence = (["with", "without"].includes(sp.get("pessoas") ?? "") ? sp.get("pessoas") : "all") as NrPresence;
   const includeTest = sp.get("teste") === "1";
   const page = Math.max(0, Number(sp.get("p") ?? 0) || 0);
 
@@ -79,7 +82,7 @@ export default function NrPanel() {
       return next;
     }, { replace: true });
   const setBand = (b: ExpiryBand | "") => set({ faixa: b || null, expiration: null, validity: null, days: null });
-  const hasFilters = !!(search || typeCode || band || docState || validUntil || withinDays);
+  const hasFilters = !!(search || typeCode || band || docState || validUntil || withinDays || presence !== "all");
   const clear = () => setSp((prev) => (prev.get("teste") ? new URLSearchParams({ teste: "1" }) : new URLSearchParams()), { replace: true });
 
   const { data, isLoading, error } = useNrPanel();
@@ -97,11 +100,14 @@ export default function NrPanel() {
   const allRows = useMemo(() => (includeTest ? [...(data?.rows ?? []), ...(data?.testRows ?? [])] : data?.rows ?? []), [data, includeTest]);
   const types = data?.types ?? [];
   const typeId = types.find((t) => t.code === typeCode)?.documentTypeId ?? (typeCode ? "__none" : "");
+  const selectedWorkers = useMemo(() => selectNrWorkers((data?.workers ?? []).filter(w => includeTest || !(data?.testRows ?? []).some(r => r.workerId === w.id)), allRows, presence, search), [data, allRows, presence, search, includeTest]);
+  const selectedIds = useMemo(() => new Set(selectedWorkers.map(w => w.id)), [selectedWorkers]);
+  const presenceRows = useMemo(() => allRows.filter(r => selectedIds.has(r.workerId)), [allRows, selectedIds]);
   const filters = { search, typeId, band, docState, validUntil, withinDays };
 
-  const beforeBand = useMemo(() => filterPanelRows(allRows, filters, { ignoreBand: true }), [allRows, search, typeId, docState, validUntil, withinDays]);
+  const beforeBand = useMemo(() => filterPanelRows(presenceRows, filters, { ignoreBand: true }), [presenceRows, search, typeId, docState, validUntil, withinDays]);
   const counts = useMemo(() => countBands(beforeBand), [beforeBand]);
-  const rows = useMemo(() => filterPanelRows(allRows, filters), [allRows, search, typeId, band, docState, validUntil, withinDays]);
+  const rows = useMemo(() => filterPanelRows(presenceRows, filters), [presenceRows, search, typeId, band, docState, validUntil, withinDays]);
 
   const people = useMemo(() => {
     const map = new Map<string, { id: string; name: string; nickname: string | null; items: NrPanelRow[] }>();
@@ -110,18 +116,26 @@ export default function NrPanel() {
       p.items.push(r);
       map.set(r.workerId, p);
     }
-    return Array.from(map.values());
-  }, [rows]);
+    if (!(typeId || band || docState || validUntil || withinDays)) {
+      for (const w of selectedWorkers) if (!map.has(w.id)) map.set(w.id, { id: w.id, name: w.full_name, nickname: w.nickname, items: [] });
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  }, [rows, selectedWorkers, typeId, band, docState, validUntil, withinDays]);
   const pagePeople = people.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const { data: photos } = useWorkerPhotos(pagePeople.map((p) => p.id));
 
   async function runExport(kind: TableExportKind) {
-    if (rows.length === 0) { toast.info("Nada para exportar com os filtros atuais."); return; }
+    if (people.length === 0) { toast.info("Nada para exportar com os filtros atuais."); return; }
     setExporting(true);
     try {
-      const table = buildReportTable("nrs", REPORT_FIELDS.nrs.map((f) => f.key), rows);
+      const exportRows: NrPanelRow[] = people.flatMap(p => p.items.length ? p.items : [{
+        key: `missing:${p.id}`, workerId: p.id, workerName: p.name, nickname: p.nickname,
+        cpf: selectedWorkers.find(w => w.id === p.id)?.cpf ?? null, typeId: "", typeCode: "", typeName: "Nenhuma NR cadastrada",
+        category: "sst_nr", issuedAt: null, expiresAt: null, noExpiry: false, docState: "no_document", documentPath: null, band: "no_document", daysLeft: null,
+      }]);
+      const table = buildReportTable("nrs", REPORT_FIELDS.nrs.map((f) => f.key), exportRows);
       await exportTable(kind, { title: "Painel de NRs", fileBase: "painel_nrs", ...table });
-      toast.success(`Exportação concluída — ${rows.length} certificado${rows.length === 1 ? "" : "s"}.`);
+      toast.success(`Exportação concluída — ${people.length} pessoa${people.length === 1 ? "" : "s"}.`);
     } catch (e: any) {
       toast.error(String(e?.message || "Falha ao exportar."));
     } finally { setExporting(false); }
@@ -184,6 +198,10 @@ export default function NrPanel() {
         Clique em um cartão para filtrar.
       </p>
 
+      {!isLoading && counts.no_document > 0 && <button type="button" className="text-left text-sm text-muted-foreground underline-offset-4 hover:underline" onClick={() => setBand("no_document")}>
+        {counts.no_document} registros sem comprovante · validade não aceita
+      </button>}
+
       {!isLoading && (counts.unknown > 0 || counts.no_expiry > 0) && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
           {counts.unknown > 0 && (
@@ -203,6 +221,14 @@ export default function NrPanel() {
       )}
 
       <FilterPanel>
+        <Select value={presence} onValueChange={(v) => set({ pessoas: v === "all" ? null : v, faixa: null, doc: null, nr: null, ate: null, days: null, expiration: null, validity: null })}>
+          <SelectTrigger aria-label="Mostrar trabalhadores" className="w-full sm:max-w-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os trabalhadores</SelectItem>
+            <SelectItem value="with">Com comprovante de NR</SelectItem>
+            <SelectItem value="without">Sem comprovante de NR</SelectItem>
+          </SelectContent>
+        </Select>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -286,7 +312,7 @@ export default function NrPanel() {
                 key={p.id}
                 data-testid="nr-panel-person"
                 className="flex cursor-pointer flex-col gap-3 border-b border-hairline px-4 py-3.5 transition-colors last:border-b-0 hover:bg-lavanda/25 md:flex-row md:items-center md:gap-6"
-                onClick={() => navigate(`/workers/${p.id}`)}
+                onClick={() => navigate(`/workers/${p.id}?tab=sst`)}
               >
                 <div className="flex min-w-0 items-center gap-3 md:w-72 md:shrink-0">
                   <WorkerAvatar photo={photos?.[p.id]} name={p.name} />
@@ -296,13 +322,15 @@ export default function NrPanel() {
                   </div>
                 </div>
                 <div className="flex flex-1 flex-wrap gap-2">
+                  {p.items.length === 0 && <span className="rounded-md border border-hairline bg-muted px-3 py-2 text-sm text-muted-foreground">Nenhuma NR cadastrada</span>}
                   {p.items.map((r) => (
                     <span key={r.key} data-band={r.band} title={`${r.typeName} · ${BAND_LABEL[r.band]} · ${DOC_STATE_LABEL[r.docState]}`}
                       className={cn("inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[13px] leading-5", BAND_SURFACE[r.band], BAND_INK[r.band])}>
                       <span className="font-semibold">{r.typeCode || r.typeName}</span>
-                      <span className="tabular opacity-90">{r.noExpiry ? "—" : r.expiresAt ? dateBR(r.expiresAt) : "sem data"}</span>
-                      {(r.noExpiry || r.expiresAt) && <span className="tabular text-xs opacity-75">{daysText(r)}</span>}
-                      {r.docState !== "approved" && <span className="rounded bg-card/70 px-1 text-[11px] font-medium text-grafite">{DOC_STATE_LABEL[r.docState]}</span>}
+                      <span className="tabular opacity-90">{r.band === "no_document" ? "Sem comprovante" : r.noExpiry ? "—" : r.expiresAt ? dateBR(r.expiresAt) : "sem data"}</span>
+                      {r.band !== "no_document" && (r.noExpiry || r.expiresAt) && <span className="tabular text-xs opacity-75">{daysText(r)}</span>}
+                      {r.docState !== "approved" && r.docState !== "no_document" && <span className="rounded bg-card/70 px-1 text-[11px] font-medium text-grafite">{DOC_STATE_LABEL[r.docState]}</span>}
+                      {r.documentPath && <CertificatePreview path={r.documentPath} name={r.typeCode || r.typeName} />}
                     </span>
                   ))}
                 </div>

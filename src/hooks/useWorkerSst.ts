@@ -2,6 +2,7 @@
 // Consomem apenas o que já existe no backend (views/tabelas + RPCs de E-SST.1A/1B/1C).
 // Não introduzem novo contrato — o backend permanece congelado.
 
+import { summarizeSstEvidence } from "@/lib/nr-panel";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { SstCurrentRow } from "@/hooks/useSstQualifications";
@@ -226,17 +227,11 @@ export function useWorkerSstSummary(workerId: string | undefined) {
       // qualificações atuais
       const { data: quals, error: eQ } = await (supabase as any)
         .from("worker_sst_qualifications_current")
-        .select("expiration_status, document_status")
+        .select("expiration_status, document_status, document_url")
         .eq("worker_id", workerId);
       if (eQ) throw eQ;
 
-      let valid = 0, expiringSoon = 0, expired = 0, pendingDocs = 0;
-      for (const r of (quals || []) as any[]) {
-        if (r.expiration_status === "expired") expired++;
-        else if (r.expiration_status === "expiring_soon") expiringSoon++;
-        else valid++;
-        if (r.document_status !== "ok") pendingDocs++;
-      }
+      const { valid, expiringSoon, expired, pendingDocs } = summarizeSstEvidence(quals || []);
 
       // vínculos ativos que envolvem alguma NR (cargo exige ou override 'add')
       const { data: links, error: eL } = await (supabase as any)

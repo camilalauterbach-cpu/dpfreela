@@ -165,7 +165,7 @@ export const REPORT_FIELDS: {
     { key: "cpf", label: "CPF", value: (r) => (r.cpf ? formatCpf(r.cpf) : "") },
     { key: "document", label: "Documento", value: (r) => text(r.typeName) },
     { key: "issued", label: "Emissão", value: (r) => dateBR(r.issuedAt) },
-    { key: "expires", label: "Vencimento", value: (r) => (r.noExpiry ? "Sem vencimento" : dateBR(r.expiresAt)) },
+    { key: "expires", label: "Vencimento", value: (r) => (r.docState === "no_document" ? "Sem comprovante" : r.noExpiry ? "Sem vencimento" : dateBR(r.expiresAt)) },
     { key: "days", label: "Dias restantes", value: (r) => (r.daysLeft == null ? "" : String(r.daysLeft)) },
     { key: "band", label: "Faixa", value: (r) => BAND_LABEL[r.band] },
     { key: "doc_state", label: "Comprovante", value: (r) => DOC_STATE_LABEL[r.docState] },

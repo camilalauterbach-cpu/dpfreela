@@ -38,7 +38,7 @@ export function isPanelType(t: PanelTypeInput): boolean {
   return days != null && days > PANEL_MIN_VALIDITY_DAYS;
 }
 
-export type ExpiryBand = "expired" | "d60" | "over60" | "no_expiry" | "unknown";
+export type ExpiryBand = "expired" | "d60" | "over60" | "no_expiry" | "unknown" | "no_document";
 
 export const BAND_ORDER: ExpiryBand[] = ["expired", "d60", "over60"];
 export const BAND_LABEL: Record<ExpiryBand, string> = {
@@ -47,6 +47,7 @@ export const BAND_LABEL: Record<ExpiryBand, string> = {
   over60: "Mais de 60 dias",
   no_expiry: "Sem vencimento",
   unknown: "Validade não informada",
+  no_document: "Sem comprovante",
 };
 
 function dayNumber(iso: string): number {
@@ -74,6 +75,13 @@ export function expiryBand(expiresAt: string | null, noExpiry: boolean, today: s
   return "over60";
 }
 
+/** Datas sem arquivo são informativas, nunca evidência de validade. */
+export function certificateEvidence(path: string | null, expiresAt: string | null, noExpiry: boolean, today: string) {
+  const documentPath = path?.trim() || null;
+  return { documentPath, band: documentPath ? expiryBand(expiresAt, noExpiry, today) : "no_document" as ExpiryBand,
+    daysLeft: documentPath && !noExpiry ? daysUntil(expiresAt, today) : null };
+}
+
 export type PanelDocState = "approved" | "pending" | "rejected" | "no_document";
 export const DOC_STATE_LABEL: Record<PanelDocState, string> = {
   approved: "Aprovado",
@@ -84,10 +92,10 @@ export const DOC_STATE_LABEL: Record<PanelDocState, string> = {
 
 /** "Válido até o fim do período": aprovado e vencendo no dia final ou depois. */
 export function validThrough(
-  row: { expiresAt: string | null; noExpiry: boolean; docState: PanelDocState },
+  row: { expiresAt: string | null; noExpiry: boolean; docState: PanelDocState; documentPath?: string | null },
   endDate: string,
 ): boolean {
-  if (row.docState !== "approved") return false;
+  if (!row.documentPath || row.docState !== "approved") return false;
   if (row.noExpiry) return true;
   if (!row.expiresAt) return false;
   return row.expiresAt.slice(0, 10) >= endDate;
@@ -107,6 +115,7 @@ export interface NrPanelRow {
   expiresAt: string | null;
   noExpiry: boolean;
   docState: PanelDocState;
+  documentPath?: string | null;
   band: ExpiryBand;
   daysLeft: number | null;
 }
@@ -147,11 +156,39 @@ export function filterPanelRows(rows: NrPanelRow[], f: NrPanelFilters, opts: { i
 export function normalizeExpiryBand(value: string | null | undefined): ExpiryBand | "" {
   if (value === "d30") return "d60";
   if (["d90", "d180", "over180"].includes(value ?? "")) return "over60";
-  return ["expired", "d60", "over60", "no_expiry", "unknown"].includes(value ?? "") ? value as ExpiryBand : "";
+  return ["expired", "d60", "over60", "no_expiry", "unknown", "no_document"].includes(value ?? "") ? value as ExpiryBand : "";
 }
 
 export function countBands(rows: NrPanelRow[]): Record<ExpiryBand, number> {
-  const c: Record<ExpiryBand, number> = { expired: 0, d60: 0, over60: 0, no_expiry: 0, unknown: 0 };
+  const c: Record<ExpiryBand, number> = { expired: 0, d60: 0, over60: 0, no_expiry: 0, unknown: 0, no_document: 0 };
   for (const r of rows) c[r.band]++;
   return c;
+}
+
+export interface NrPanelWorker { id: string; full_name: string; nickname: string | null; cpf: string | null }
+export type NrPresence = "all" | "with" | "without";
+/** Presença exige o comprovante de NR, não só uma declaração de validade. */
+export function selectNrWorkers(workers: NrPanelWorker[], rows: NrPanelRow[], presence: NrPresence, search = "") {
+  const withNr = new Set(rows.filter(r => r.category === "sst_nr" && r.documentPath && r.docState !== "no_document").map(r => r.workerId));
+  const term = plain(search.trim());
+  const digits = term.replace(/\D/g, "");
+  return workers.filter(w => {
+    if (presence === "with" && !withNr.has(w.id)) return false;
+    if (presence === "without" && withNr.has(w.id)) return false;
+    return !term || plain(w.full_name).includes(term) || plain(w.nickname ?? "").includes(term) ||
+      (digits.length >= 3 && (w.cpf ?? "").replace(/\D/g, "").includes(digits));
+  });
+}
+
+export function summarizeSstEvidence(rows: { document_url?: string | null; document_status: string; expiration_status: string }[]) {
+  const counts = { valid: 0, expiringSoon: 0, expired: 0, pendingDocs: 0 };
+  for (const r of rows) {
+    if (!r.document_url?.trim() || r.document_status === "no_document") { counts.pendingDocs++; continue; }
+    if (r.document_status !== "ok") { counts.pendingDocs++; continue; }
+    if (r.expiration_status === "expired") counts.expired++;
+    else if (r.expiration_status === "expiring_soon") counts.expiringSoon++;
+    else if (r.expiration_status === "valid" || r.expiration_status === "no_expiry") counts.valid++;
+    else counts.pendingDocs++;
+  }
+  return counts;
 }

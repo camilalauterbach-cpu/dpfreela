@@ -171,3 +171,10 @@
 - [x] Simplificar para vencidos, até 60 dias e mais de 60 dias, com cartão e NR da mesma cor.
 - [x] Conferir filtros, relatórios, legenda e tela em computador e celular: 26 testes passaram; três faixas filtram corretamente, cartões e NRs têm fundos iguais, atalhos antigos preservados e nenhum transbordamento a 384 px.
 - [x] Amarelo suave confirmado pela usuária para a faixa de atenção.
+
+## Comprovantes e visualização de NRs
+- [x] Impedir validade sem arquivo nas faixas, filtro e relatórios.
+- [x] Visualizar certificados no painel e na ficha sem baixar; PDFs renderizados no app com navegação de páginas.
+- [x] Testar regras e conferir visualização privada: 383 testes aprovados; PDF de NR06 exibido no painel e na ficha, nenhum download automático ou link assinado.
+- [x] Inclusão de todos os trabalhadores confirmada pela usuária.
+- [x] Incluir Todos / Com comprovante de NR / Sem comprovante de NR em um único filtro, com exportação da mesma seleção: 134 pessoas = 79 com + 55 sem; CSV dos sem NR inclui quem nunca cadastrou.

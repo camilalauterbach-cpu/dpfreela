@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/table";
 import {
   Upload, Plus, RefreshCw, Replace, History, Users, MoreHorizontal, GitBranch,
-  FileText, ExternalLink, ShieldCheck, FolderOpen, Trash2, AlertTriangle,
+  ShieldCheck, FolderOpen, Trash2, AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -34,7 +34,7 @@ import { SstLinksUsingSheet } from "./SstLinksUsingSheet";
 import { SstNrTimeline } from "./SstNrTimeline";
 import { SstCertificateDrawer, type SstDrawerMode } from "./SstCertificateDrawer";
 import { AsoValidityDialog } from "./AsoValidityDialog";
-import { openCertificate } from "@/lib/sst/certificate-url";
+import { CertificatePreview } from "@/components/workers/CertificatePreview";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { invalidateSstCaches } from "@/hooks/useSstQualifications";
 import { invalidateComplianceCaches } from "@/lib/compliance-cache";
@@ -491,7 +491,7 @@ export function SstQualificationsPanel({ workerId, workerName }: Props) {
                   <TableHead className="hidden sm:table-cell">Categoria</TableHead>
                   <TableHead>Situação</TableHead>
                   <TableHead className="hidden sm:table-cell">Vence em</TableHead>
-                  <TableHead className="hidden md:table-cell">Arquivo</TableHead>
+                  <TableHead>Arquivo</TableHead>
                   <TableHead className="text-right w-[80px]">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -682,16 +682,9 @@ function QualRow({ q, canEdit, onUpload, onRenew, onReplace, onHistory, onLinks,
           <div className="text-xs text-muted-foreground">validade não informada</div>
         )}
       </TableCell>
-      <TableCell className="hidden md:table-cell">
+      <TableCell>
         {hasCert ? (
-          <button
-            type="button"
-            onClick={() => openCertificate(q.documentUrl)}
-            className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-          >
-            <FileText className="h-3.5 w-3.5" /> Ver
-            <ExternalLink className="h-3 w-3" />
-          </button>
+          <CertificatePreview path={q.documentUrl!} name={q.code} />
         ) : (
           <span className="text-xs text-muted-foreground">—</span>
         )}

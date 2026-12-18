@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expiryBand, isPanelType, validThrough, normalizeExpiryBand, countBands, filterPanelRows, type NrPanelRow, type PanelTypeInput } from "../nr-panel";
+import { summarizeSstEvidence, selectNrWorkers, certificateEvidence, expiryBand, isPanelType, validThrough, normalizeExpiryBand, countBands, filterPanelRows, type NrPanelRow, type PanelTypeInput } from "../nr-panel";
 
 const type = (over: Partial<PanelTypeInput>): PanelTypeInput => ({
   code: "NR35", category: "sst_nr", is_active: true, validity_mode: "fixed_duration",
@@ -51,14 +51,14 @@ describe("faixa de vencimento do certificado", () => {
 });
 
 describe("válido até o fim do período", () => {
-  const ok = { noExpiry: false, docState: "approved" as const };
+  const ok = { documentPath: "nr.pdf", noExpiry: false, docState: "approved" as const };
   it("vence em 20/03 atende evento que termina em 20/03; 19/03 não atende", () => {
     expect(validThrough({ ...ok, expiresAt: "2027-03-20" }, "2027-03-20")).toBe(true);
     expect(validThrough({ ...ok, expiresAt: "2027-03-19" }, "2027-03-20")).toBe(false);
   });
   it("só documento aprovado atende; sem vencimento sempre atende; sem data fica fora", () => {
-    expect(validThrough({ expiresAt: "2028-01-01", noExpiry: false, docState: "pending" }, "2027-03-20")).toBe(false);
-    expect(validThrough({ expiresAt: null, noExpiry: true, docState: "approved" }, "2027-03-20")).toBe(true);
+    expect(validThrough({ documentPath: "nr.pdf", expiresAt: "2028-01-01", noExpiry: false, docState: "pending" }, "2027-03-20")).toBe(false);
+    expect(validThrough({ documentPath: "nr.pdf", expiresAt: null, noExpiry: true, docState: "approved" }, "2027-03-20")).toBe(true);
     expect(validThrough({ ...ok, expiresAt: null }, "2027-03-20")).toBe(false);
   });
 });
@@ -67,7 +67,7 @@ describe("seleção das três faixas", () => {
   const row = (band: NrPanelRow["band"]): NrPanelRow => ({ key: band, workerId: band, workerName: "Ana", nickname: null, cpf: null, typeId: "nr35", typeCode: "NR35", typeName: "NR35", category: "sst_nr", issuedAt: null, expiresAt: null, noExpiry: false, docState: "approved", band, daysLeft: null });
   it("conta e filtra vencidos, até 60 dias e acima de 60 sem misturar datas ausentes", () => {
     const rows = [row("expired"), row("d60"), row("d60"), row("over60"), row("unknown"), row("no_expiry")];
-    expect(countBands(rows)).toEqual({ expired: 1, d60: 2, over60: 1, unknown: 1, no_expiry: 1 });
+    expect(countBands(rows)).toEqual({ expired: 1, d60: 2, over60: 1, unknown: 1, no_expiry: 1, no_document: 0 });
     expect(filterPanelRows(rows, { band: "d60" })).toHaveLength(2);
     expect(filterPanelRows(rows, { band: "over60" }).map(r => r.band)).toEqual(["over60"]);
   });
@@ -76,4 +76,36 @@ describe("seleção das três faixas", () => {
     for (const old of ["d90", "d180", "over180"]) expect(normalizeExpiryBand(old)).toBe("over60");
     expect(normalizeExpiryBand("invalida")).toBe("");
   });
+});
+
+describe("validade exige comprovante", () => {
+ it("sem arquivo não tem faixa de vencimento, mesmo com data futura", () => {
+   expect(certificateEvidence(null, "2028-01-01", false, "2026-12-18")).toEqual({ documentPath: null, band: "no_document", daysLeft: null });
+   expect(certificateEvidence("  ", null, true, "2026-12-18").band).toBe("no_document");
+   expect(validThrough({ documentPath: null, expiresAt: "2028-01-01", noExpiry: false, docState: "approved" }, "2027-01-01")).toBe(false);
+ });
+ it("arquivo mais validade permite conferir o prazo", () => {
+   expect(certificateEvidence("nr.pdf", "2028-01-01", false, "2026-12-18").band).toBe("over60");
+   expect(validThrough({ documentPath: "nr.pdf", expiresAt: "2028-01-01", noExpiry: false, docState: "approved" }, "2027-01-01")).toBe(true);
+   expect(certificateEvidence("nr.pdf", null, false, "2026-12-18").band).toBe("unknown");
+ });
+});
+
+describe("todos os trabalhadores e presença de NR", () => {
+ const workers = [{ id: "a", full_name: "Ana", nickname: null, cpf: null }, { id: "b", full_name: "Bruno", nickname: "Bê", cpf: null }, { id: "c", full_name: "Carlos", nickname: null, cpf: null }];
+ const row = (workerId: string, documentPath: string | null, category = "sst_nr"): NrPanelRow => ({ key: workerId, workerId, workerName: workerId, nickname: null, cpf: null, typeId: "nr", typeCode: "NR35", typeName: "NR35", category, issuedAt: null, expiresAt: "2028-01-01", noExpiry: false, docState: documentPath ? "approved" : "no_document", documentPath, band: documentPath ? "over60" : "no_document", daysLeft: null });
+ it("todos inclui quem nunca cadastrou NR", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf")], "all").map(w => w.id)).toEqual(["a", "b", "c"]));
+ it("com NR exige arquivo; somente data ou ASO não conta", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf"), row("b", null), row("c", "aso.pdf", "sst_aso")], "with").map(w => w.id)).toEqual(["a"]));
+ it("sem NR inclui registros sem arquivo e pessoas sem registro", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf"), row("b", null)], "without").map(w => w.id)).toEqual(["b", "c"]));
+ it("busca combina com o filtro de presença", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf")], "without", "be").map(w => w.id)).toEqual(["b"]));
+});
+
+it("resumo da ficha não aceita datas sem arquivo nem documentos não conferidos", () => {
+ expect(summarizeSstEvidence([
+  { document_url: null, document_status: "ok", expiration_status: "valid" },
+  { document_url: null, document_status: "ok", expiration_status: "expired" },
+  { document_url: "nr.pdf", document_status: "pending", expiration_status: "valid" },
+  { document_url: "nr.pdf", document_status: "ok", expiration_status: "unknown" },
+  { document_url: "nr.pdf", document_status: "ok", expiration_status: "valid" },
+ ])).toEqual({ valid: 1, expired: 0, expiringSoon: 0, pendingDocs: 4 });
 });

@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkerQualificationTypes, type WorkerQualificationType } from "./useWorkerQualificationTypes";
 import {
-  daysUntil, expiryBand, isPanelType, todayIso, typeValidityDays,
-  type NrPanelRow, type PanelDocState,
+  certificateEvidence, isPanelType, todayIso, typeValidityDays,
+  type NrPanelRow, type PanelDocState, type NrPanelWorker,
 } from "@/lib/nr-panel";
 import { canonicalNrCode } from "@/lib/sst/nr-code";
 import { isTestDataName } from "@/lib/sst/test-data";
@@ -18,6 +18,7 @@ const asInput = (t: WorkerQualificationType) => ({
 });
 
 function sstDocState(r: any): PanelDocState {
+  if (!r.document_url?.trim()) return "no_document";
   if (r.document_status === "ok") return "approved";
   if (r.document_status === "rejected" || r.document_status === "revoked") return "rejected";
   if (r.document_status === "no_document" || !r.document_url) return "no_document";
@@ -25,6 +26,7 @@ function sstDocState(r: any): PanelDocState {
 }
 
 function docDocState(r: any): PanelDocState {
+  if (!r.file_path?.trim()) return "no_document";
   const s = String(r.status || "").toLowerCase();
   if (s === "rejected") return "rejected";
   if (s === "pending" || s === "review") return "pending";
@@ -37,6 +39,7 @@ export interface NrPanelData {
   /** Linhas de cadastros de teste, fora da operação por padrão. */
   testRows: NrPanelRow[];
   types: WorkerQualificationType[];
+  workers: NrPanelWorker[];
 }
 
 export function useNrPanel() {
@@ -49,7 +52,15 @@ export function useNrPanel() {
     enabled: typesQ.isSuccess,
     staleTime: 60_000,
     queryFn: async (): Promise<NrPanelData> => {
-      if (panelTypes.length === 0) return { rows: [], testRows: [], types: [] };
+      const allWorkers: NrPanelWorker[] = [];
+      for (let offset = 0; ; ) {
+        const { data, error } = await supabase.from("workers").select("id, full_name, nickname, cpf")
+          .is("deleted_at", null).order("full_name").order("id").range(offset, offset + 999);
+        if (error) throw error;
+        if (!data?.length) break;
+        allWorkers.push(...data); offset += data.length;
+      }
+      if (panelTypes.length === 0) return { rows: [], testRows: [], types: [], workers: allWorkers };
       const byId = new Map(panelTypes.map((t) => [t.documentTypeId, t]));
       const byCode = new Map(panelTypes.map((t) => [canonicalNrCode(t.code), t]));
       const docTypeIds = panelTypes.filter((t) => t.storageFlow === "worker_documents").map((t) => t.documentTypeId);
@@ -72,8 +83,7 @@ export function useNrPanel() {
         drafts.push({
           key: `sst:${r.id}`, workerId: r.worker_id, typeId: t.documentTypeId, typeCode: t.code, typeName: t.name,
           category: t.category, issuedAt: r.issued_at ?? null, expiresAt: r.expires_at ?? null, noExpiry,
-          docState: sstDocState(r), band: expiryBand(r.expires_at ?? null, noExpiry, today),
-          daysLeft: noExpiry ? null : daysUntil(r.expires_at ?? null, today),
+          docState: sstDocState(r), ...certificateEvidence(r.document_url ?? null, r.expires_at ?? null, noExpiry, today),
         });
       }
       for (const r of docs) {
@@ -83,19 +93,11 @@ export function useNrPanel() {
         drafts.push({
           key: `doc:${r.id}`, workerId: r.worker_id, typeId: t.documentTypeId, typeCode: t.code, typeName: t.name,
           category: t.category, issuedAt: r.issue_date ?? null, expiresAt: r.expiry_date ?? null, noExpiry,
-          docState: docDocState(r), band: expiryBand(r.expiry_date ?? null, noExpiry, today),
-          daysLeft: noExpiry ? null : daysUntil(r.expiry_date ?? null, today),
+          docState: docDocState(r), ...certificateEvidence(r.file_path ?? null, r.expiry_date ?? null, noExpiry, today),
         });
       }
 
-      const ids = Array.from(new Set(drafts.map((d) => d.workerId)));
-      const workers = new Map<string, { full_name: string; nickname: string | null; cpf: string | null }>();
-      for (let i = 0; i < ids.length; i += 100) {
-        const { data, error } = await supabase.from("workers")
-          .select("id, full_name, nickname, cpf").in("id", ids.slice(i, i + 100)).is("deleted_at", null);
-        if (error) throw error;
-        for (const w of data ?? []) workers.set(w.id, w);
-      }
+      const workers = new Map(allWorkers.map(w => [w.id, w]));
 
       const rows: NrPanelRow[] = [];
       const testRows: NrPanelRow[] = [];
@@ -108,7 +110,7 @@ export function useNrPanel() {
       const sort = (a: NrPanelRow, b: NrPanelRow) =>
         a.workerName.localeCompare(b.workerName, "pt-BR") || a.typeCode.localeCompare(b.typeCode, "pt-BR", { numeric: true });
       rows.sort(sort); testRows.sort(sort);
-      return { rows, testRows, types: panelTypes };
+      return { rows, testRows, types: panelTypes, workers: allWorkers };
     },
   });
 
