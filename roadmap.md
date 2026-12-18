@@ -166,3 +166,8 @@
 - [ ] Configurações → Vínculos: aguardando a usuária decidir entre esconder a aba ou fazê-la valer no cadastro de vínculos (hoje salva, mas nada é usado).
 - [ ] Telas técnicas (diagnóstico de SST, higiene de cargos, "Importar planilha" do Painel de NRs): mantidas até a usuária decidir se esconde.
 - Não conferido daqui: geração de convite (o ambiente de teste é recusado pela lista de origens; o endereço publicado e a prévia são aceitos).
+
+## Clareza das faixas de NRs
+- [x] Simplificar para vencidos, até 60 dias e mais de 60 dias, com cartão e NR da mesma cor.
+- [x] Conferir filtros, relatórios, legenda e tela em computador e celular: 26 testes passaram; três faixas filtram corretamente, cartões e NRs têm fundos iguais, atalhos antigos preservados e nenhum transbordamento a 384 px.
+- [x] Amarelo suave confirmado pela usuária para a faixa de atenção.

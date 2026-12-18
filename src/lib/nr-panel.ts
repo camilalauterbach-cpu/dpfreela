@@ -38,16 +38,13 @@ export function isPanelType(t: PanelTypeInput): boolean {
   return days != null && days > PANEL_MIN_VALIDITY_DAYS;
 }
 
-export type ExpiryBand = "expired" | "d30" | "d60" | "d90" | "d180" | "over180" | "no_expiry" | "unknown";
+export type ExpiryBand = "expired" | "d60" | "over60" | "no_expiry" | "unknown";
 
-export const BAND_ORDER: ExpiryBand[] = ["expired", "d30", "d60", "d90", "d180", "over180"];
+export const BAND_ORDER: ExpiryBand[] = ["expired", "d60", "over60"];
 export const BAND_LABEL: Record<ExpiryBand, string> = {
   expired: "Vencidos",
-  d30: "Hoje a 30 dias",
-  d60: "31 a 60 dias",
-  d90: "61 a 90 dias",
-  d180: "91 dias a 6 meses",
-  over180: "Mais de 6 meses",
+  d60: "Até 60 dias",
+  over60: "Mais de 60 dias",
   no_expiry: "Sem vencimento",
   unknown: "Validade não informada",
 };
@@ -73,11 +70,8 @@ export function expiryBand(expiresAt: string | null, noExpiry: boolean, today: s
   const d = daysUntil(expiresAt, today);
   if (d == null) return "unknown";
   if (d < 0) return "expired";
-  if (d <= 30) return "d30";
   if (d <= 60) return "d60";
-  if (d <= 90) return "d90";
-  if (d <= 180) return "d180";
-  return "over180";
+  return "over60";
 }
 
 export type PanelDocState = "approved" | "pending" | "rejected" | "no_document";
@@ -144,13 +138,20 @@ export function filterPanelRows(rows: NrPanelRow[], f: NrPanelFilters, opts: { i
     if (f.docState && r.docState !== f.docState) return false;
     if (f.validUntil && !validThrough(r, f.validUntil)) return false;
     if (f.withinDays && !(r.daysLeft != null && r.daysLeft >= 0 && r.daysLeft <= f.withinDays)) return false;
-    if (!opts.ignoreBand && f.band && r.band !== f.band) return false;
+    if (!opts.ignoreBand && f.band && r.band !== normalizeExpiryBand(f.band)) return false;
     return true;
   });
 }
 
+/** Mantém atalhos e modelos antigos utilizáveis após simplificar as faixas. */
+export function normalizeExpiryBand(value: string | null | undefined): ExpiryBand | "" {
+  if (value === "d30") return "d60";
+  if (["d90", "d180", "over180"].includes(value ?? "")) return "over60";
+  return ["expired", "d60", "over60", "no_expiry", "unknown"].includes(value ?? "") ? value as ExpiryBand : "";
+}
+
 export function countBands(rows: NrPanelRow[]): Record<ExpiryBand, number> {
-  const c: Record<ExpiryBand, number> = { expired: 0, d30: 0, d60: 0, d90: 0, d180: 0, over180: 0, no_expiry: 0, unknown: 0 };
+  const c: Record<ExpiryBand, number> = { expired: 0, d60: 0, over60: 0, no_expiry: 0, unknown: 0 };
   for (const r of rows) c[r.band]++;
   return c;
 }

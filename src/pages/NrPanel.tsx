@@ -19,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
-  BAND_LABEL, BAND_ORDER, DOC_STATE_LABEL, countBands, filterPanelRows,
+  BAND_LABEL, BAND_ORDER, DOC_STATE_LABEL, countBands, filterPanelRows, normalizeExpiryBand,
   type ExpiryBand, type NrPanelRow, type PanelDocState,
 } from "@/lib/nr-panel";
 import { buildReportTable, dateBR, REPORT_FIELDS } from "@/lib/reports";
@@ -28,27 +28,21 @@ import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
 
-const BAND_EDGE: Record<ExpiryBand, string> = {
-  expired: "before:bg-uva", d30: "before:bg-pessego", d60: "before:bg-pessego", d90: "before:bg-lavanda",
-  d180: "before:bg-primary", over180: "before:bg-menta", no_expiry: "before:bg-grafite", unknown: "before:bg-grafite",
+const BAND_SURFACE: Record<ExpiryBand, string> = {
+  expired: "border-nr-expired-foreground/20 bg-nr-expired",
+  d60: "border-nr-soon-foreground/20 bg-nr-soon",
+  over60: "border-nr-safe-foreground/20 bg-nr-safe",
+  no_expiry: "border-hairline bg-muted",
+  unknown: "border-dashed border-hairline bg-muted",
 };
-const BAND_NUMBER: Record<ExpiryBand, string> = {
-  expired: "text-uva", d30: "text-tinta-ocre", d60: "text-tinta-ocre", d90: "text-tinta-lilas",
-  d180: "text-primary", over180: "text-tinta-verde", no_expiry: "text-grafite", unknown: "text-grafite",
+const BAND_INK: Record<ExpiryBand, string> = {
+  expired: "text-nr-expired-foreground", d60: "text-nr-soon-foreground", over60: "text-nr-safe-foreground",
+  no_expiry: "text-foreground", unknown: "text-muted-foreground",
 };
-const BAND_CHIP: Record<ExpiryBand, string> = {
-  expired: "border-uva/25 bg-uva/10 text-uva",
-  d30: "border-pessego bg-pessego text-tinta-ocre",
-  d60: "border-pessego bg-pessego/45 text-tinta-ocre",
-  d90: "border-lavanda bg-lavanda text-tinta-lilas",
-  d180: "border-primary/20 bg-primary/10 text-primary",
-  over180: "border-menta bg-menta text-tinta-verde",
-  no_expiry: "border-hairline bg-muted text-grafite",
-  unknown: "border-dashed border-grafite/30 bg-card text-muted-foreground",
-};
+const BAND_HINT = { expired: "Renovar", d60: "Atenção ao prazo", over60: "Prazo confortável" };
 
 // Endereços antigos do Controle de SST continuam abrindo o mesmo recorte.
-const LEGACY_EXPIRATION: Record<string, ExpiryBand> = { expired: "expired", expiring_soon: "d30", no_expiry: "no_expiry", unknown: "unknown" };
+const LEGACY_EXPIRATION: Record<string, ExpiryBand> = { expired: "expired", expiring_soon: "d60", no_expiry: "no_expiry", unknown: "unknown" };
 const DOC_FROM_URL: Record<string, PanelDocState> = { ok: "approved", approved: "approved", pending: "pending", rejected: "rejected", no_document: "no_document" };
 const DOC_TO_URL: Record<PanelDocState, string> = { approved: "ok", pending: "pending", rejected: "rejected", no_document: "no_document" };
 
@@ -69,7 +63,7 @@ export default function NrPanel() {
 
   const search = sp.get("q") ?? "";
   const typeCode = sp.get("nr") ?? "";
-  const band = ((sp.get("faixa") as ExpiryBand) || LEGACY_EXPIRATION[sp.get("expiration") ?? ""] ||
+  const band = (normalizeExpiryBand(sp.get("faixa")) || LEGACY_EXPIRATION[sp.get("expiration") ?? ""] ||
     (sp.get("validity") === "unknown" ? "unknown" : "")) as ExpiryBand | "";
   const docState = (DOC_FROM_URL[sp.get("doc") ?? ""] ?? "") as PanelDocState | "";
   const validUntil = sp.get("ate") ?? "";
@@ -163,7 +157,7 @@ export default function NrPanel() {
         </>}
       />
 
-      <section aria-label="Faixas de vencimento" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Faixas de vencimento" className="grid grid-cols-3 gap-2 sm:gap-3">
         {BAND_ORDER.map((b) => (
           <button
             key={b}
@@ -172,16 +166,23 @@ export default function NrPanel() {
             aria-pressed={band === b}
             onClick={() => setBand(band === b ? "" : b)}
             className={cn(
-              "relative overflow-hidden rounded-xl border border-hairline bg-card px-4 pb-3.5 pt-4 text-left shadow-card transition-shadow hover:shadow-raised",
-              "before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:content-['']", BAND_EDGE[b],
-              band === b && "ring-2 ring-uva/40",
+              "min-w-0 rounded-xl border px-2.5 py-4 text-left shadow-card transition-shadow hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-4",
+              BAND_SURFACE[b], band === b && "ring-2 ring-primary",
             )}
           >
-            <span className={cn("tabular block font-heading text-3xl font-bold leading-none", BAND_NUMBER[b])}>{isLoading ? "–" : counts[b]}</span>
-            <span className="mt-2 block text-[13px] font-medium leading-4 text-grafite">{BAND_LABEL[b]}</span>
+            <span className="tabular block font-heading text-3xl font-bold leading-none text-foreground">{isLoading ? "–" : counts[b]}</span>
+            <span className="mt-2 block whitespace-nowrap text-[11px] font-semibold leading-4 text-foreground sm:text-sm">{BAND_LABEL[b]}</span>
+            <span className={cn("mt-1 hidden text-xs font-medium sm:block", BAND_INK[b])}>{BAND_HINT[b]}</span>
           </button>
         ))}
       </section>
+
+      <p className="text-xs leading-5 text-muted-foreground" aria-label="Legenda das cores">
+        <span className="font-semibold text-nr-expired-foreground">Vermelho: vencido.</span>{" "}
+        <span className="font-semibold text-nr-soon-foreground">Amarelo: vence de hoje até 60 dias.</span>{" "}
+        <span className="font-semibold text-nr-safe-foreground">Verde: vence em mais de 60 dias.</span>{" "}
+        Clique em um cartão para filtrar.
+      </p>
 
       {!isLoading && (counts.unknown > 0 || counts.no_expiry > 0) && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
@@ -296,8 +297,8 @@ export default function NrPanel() {
                 </div>
                 <div className="flex flex-1 flex-wrap gap-2">
                   {p.items.map((r) => (
-                    <span key={r.key} data-band={r.band} title={`${r.typeName} · ${DOC_STATE_LABEL[r.docState]}`}
-                      className={cn("inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[13px] leading-5", BAND_CHIP[r.band])}>
+                    <span key={r.key} data-band={r.band} title={`${r.typeName} · ${BAND_LABEL[r.band]} · ${DOC_STATE_LABEL[r.docState]}`}
+                      className={cn("inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[13px] leading-5", BAND_SURFACE[r.band], BAND_INK[r.band])}>
                       <span className="font-semibold">{r.typeCode || r.typeName}</span>
                       <span className="tabular opacity-90">{r.noExpiry ? "—" : r.expiresAt ? dateBR(r.expiresAt) : "sem data"}</span>
                       {(r.noExpiry || r.expiresAt) && <span className="tabular text-xs opacity-75">{daysText(r)}</span>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expiryBand, isPanelType, validThrough, type PanelTypeInput } from "../nr-panel";
+import { expiryBand, isPanelType, validThrough, normalizeExpiryBand, countBands, filterPanelRows, type NrPanelRow, type PanelTypeInput } from "../nr-panel";
 
 const type = (over: Partial<PanelTypeInput>): PanelTypeInput => ({
   code: "NR35", category: "sst_nr", is_active: true, validity_mode: "fixed_duration",
@@ -29,20 +29,20 @@ describe("quem entra no Painel de NRs", () => {
 
 describe("faixa de vencimento do certificado", () => {
   const today = "2026-12-15";
-  it("teste de aceite: certificado que vence em 45 dias aparece em 31 a 60 dias", () => {
+  it("teste de aceite: certificado que vence em 45 dias aparece em até 60 dias", () => {
     expect(expiryBand("2027-01-29", false, today)).toBe("d60");
   });
   it("as faixas não se sobrepõem nos limites", () => {
     expect(expiryBand("2026-12-14", false, today)).toBe("expired");
-    expect(expiryBand("2026-12-15", false, today)).toBe("d30");
-    expect(expiryBand("2027-01-14", false, today)).toBe("d30");
+    expect(expiryBand("2026-12-15", false, today)).toBe("d60");
+    expect(expiryBand("2027-01-14", false, today)).toBe("d60");
     expect(expiryBand("2027-01-15", false, today)).toBe("d60");
     expect(expiryBand("2027-02-13", false, today)).toBe("d60");
-    expect(expiryBand("2027-02-14", false, today)).toBe("d90");
-    expect(expiryBand("2027-03-15", false, today)).toBe("d90");
-    expect(expiryBand("2027-03-16", false, today)).toBe("d180");
-    expect(expiryBand("2027-06-13", false, today)).toBe("d180");
-    expect(expiryBand("2027-06-14", false, today)).toBe("over180");
+    expect(expiryBand("2027-02-14", false, today)).toBe("over60");
+    expect(expiryBand("2027-03-15", false, today)).toBe("over60");
+    expect(expiryBand("2027-03-16", false, today)).toBe("over60");
+    expect(expiryBand("2027-06-13", false, today)).toBe("over60");
+    expect(expiryBand("2027-06-14", false, today)).toBe("over60");
   });
   it("sem data exigida é validade não informada; tipo sem vencimento não é pendência", () => {
     expect(expiryBand(null, false, today)).toBe("unknown");
@@ -60,5 +60,20 @@ describe("válido até o fim do período", () => {
     expect(validThrough({ expiresAt: "2028-01-01", noExpiry: false, docState: "pending" }, "2027-03-20")).toBe(false);
     expect(validThrough({ expiresAt: null, noExpiry: true, docState: "approved" }, "2027-03-20")).toBe(true);
     expect(validThrough({ ...ok, expiresAt: null }, "2027-03-20")).toBe(false);
+  });
+});
+
+describe("seleção das três faixas", () => {
+  const row = (band: NrPanelRow["band"]): NrPanelRow => ({ key: band, workerId: band, workerName: "Ana", nickname: null, cpf: null, typeId: "nr35", typeCode: "NR35", typeName: "NR35", category: "sst_nr", issuedAt: null, expiresAt: null, noExpiry: false, docState: "approved", band, daysLeft: null });
+  it("conta e filtra vencidos, até 60 dias e acima de 60 sem misturar datas ausentes", () => {
+    const rows = [row("expired"), row("d60"), row("d60"), row("over60"), row("unknown"), row("no_expiry")];
+    expect(countBands(rows)).toEqual({ expired: 1, d60: 2, over60: 1, unknown: 1, no_expiry: 1 });
+    expect(filterPanelRows(rows, { band: "d60" })).toHaveLength(2);
+    expect(filterPanelRows(rows, { band: "over60" }).map(r => r.band)).toEqual(["over60"]);
+  });
+  it("atalhos antigos passam para sua nova faixa", () => {
+    expect(normalizeExpiryBand("d30")).toBe("d60");
+    for (const old of ["d90", "d180", "over180"]) expect(normalizeExpiryBand(old)).toBe("over60");
+    expect(normalizeExpiryBand("invalida")).toBe("");
   });
 });

@@ -22,7 +22,7 @@ import {
   type DocumentReportRow, type LinkReportRow, type ReportBase, type ReportField,
 } from "@/lib/reports";
 import { DOC_STATUS_LABELS } from "@/lib/worker-completeness";
-import { BAND_LABEL, filterPanelRows, type ExpiryBand, type NrPanelRow } from "@/lib/nr-panel";
+import { BAND_LABEL, filterPanelRows, normalizeExpiryBand, type NrPanelRow } from "@/lib/nr-panel";
 import { exportTable, type TableExportKind } from "@/lib/table-export";
 import { cn } from "@/lib/utils";
 
@@ -106,7 +106,7 @@ export default function Reports() {
       { onlyLatest: f("ultimo") !== "todos", workedSince: f("recente") === "12" ? yearAgo : undefined }, rows);
     if (base === "days") return allocatedDays(filterLinkRows(rows, { search: f("q"), groupId: f("vinculo"), eventId: f("evento") }), daysFrom, daysTo);
     if (base === "documents") return filterDocumentRows(rows, { search: f("q"), typeKey: f("tipo"), status: f("status"), from: f("de"), to: f("ate") });
-    return filterPanelRows(rows, { search: f("q"), typeId: f("doc"), band: f("faixa") as ExpiryBand | "", validUntil: f("valido") });
+    return filterPanelRows(rows, { search: f("q"), typeId: f("doc"), band: normalizeExpiryBand(f("faixa")), validUntil: f("valido") });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, source, filterKey, daysFrom, daysTo]);
 

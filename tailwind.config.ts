@@ -18,6 +18,9 @@ export default {
         heading: ['"Plus Jakarta Sans"', "Inter", "sans-serif"],
       },
       colors: {
+        "nr-expired": { DEFAULT: "hsl(var(--nr-expired))", foreground: "hsl(var(--nr-expired-foreground))" },
+        "nr-soon": { DEFAULT: "hsl(var(--nr-soon))", foreground: "hsl(var(--nr-soon-foreground))" },
+        "nr-safe": { DEFAULT: "hsl(var(--nr-safe))", foreground: "hsl(var(--nr-safe-foreground))" },
         grafite: "hsl(var(--grafite))",
         hairline: "hsl(var(--hairline))",
         uva: "hsl(var(--uva))",

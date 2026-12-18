@@ -63,12 +63,25 @@ All colors MUST be HSL.
     --tinta-verde: 163 32% 28%;
     --tinta-ocre: 29 57% 34%;
 
+    --nr-expired: 0 80% 94%;
+    --nr-expired-foreground: 0 65% 35%;
+    --nr-soon: 45 95% 87%;
+    --nr-soon-foreground: 35 80% 25%;
+    --nr-safe: 151 48% 89%;
+    --nr-safe-foreground: 155 55% 25%;
+
     --shadow-card: 0 1px 2px hsl(223 26% 21% / 0.04), 0 6px 18px -10px hsl(223 26% 21% / 0.12);
     --shadow-raised: 0 2px 4px hsl(223 26% 21% / 0.05), 0 18px 36px -18px hsl(281 21% 36% / 0.28);
     --hairline: 233 18% 91%;
   }
 
   .dark {
+    --nr-expired: 0 40% 20%;
+    --nr-expired-foreground: 0 85% 85%;
+    --nr-soon: 40 45% 18%;
+    --nr-soon-foreground: 45 90% 80%;
+    --nr-safe: 151 30% 18%;
+    --nr-safe-foreground: 151 55% 80%;
     --background: 222 47% 6%;
     --foreground: 210 40% 98%;
 
