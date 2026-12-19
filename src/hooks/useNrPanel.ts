@@ -1,11 +1,11 @@
-// Leitura única do Painel de NRs: catálogo decide os tipos, certificados vigentes
+// Leitura única do Painel de SST: catálogo decide os tipos, certificados vigentes
 // decidem as faixas. Usada pela tela, pela exportação e pelos relatórios.
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkerQualificationTypes, type WorkerQualificationType } from "./useWorkerQualificationTypes";
 import {
   certificateEvidence, isPanelType, todayIso, typeValidityDays,
-  type NrPanelRow, type PanelDocState, type NrPanelWorker,
+  type NrPanelRow, type PanelDocState, type NrPanelWorker, type LinkAllocation,
 } from "@/lib/nr-panel";
 import { canonicalNrCode } from "@/lib/sst/nr-code";
 import { isTestDataName } from "@/lib/sst/test-data";
@@ -40,6 +40,8 @@ export interface NrPanelData {
   testRows: NrPanelRow[];
   types: WorkerQualificationType[];
   workers: NrPanelWorker[];
+  /** Alocações em vínculos abertos, com os tipos do painel que o cargo exige. */
+  allocations: LinkAllocation[];
 }
 
 export function useNrPanel() {
@@ -60,7 +62,7 @@ export function useNrPanel() {
         if (!data?.length) break;
         allWorkers.push(...data); offset += data.length;
       }
-      if (panelTypes.length === 0) return { rows: [], testRows: [], types: [], workers: allWorkers };
+      if (panelTypes.length === 0) return { rows: [], testRows: [], types: [], workers: allWorkers, allocations: [] };
       const byId = new Map(panelTypes.map((t) => [t.documentTypeId, t]));
       const byCode = new Map(panelTypes.map((t) => [canonicalNrCode(t.code), t]));
       const docTypeIds = panelTypes.filter((t) => t.storageFlow === "worker_documents").map((t) => t.documentTypeId);
@@ -72,6 +74,29 @@ export function useNrPanel() {
           .select("id, worker_id, document_type_id, issue_date, expiry_date, status, file_path")
           .eq("is_current", true).is("deleted_at", null).in("document_type_id", docTypeIds)
           .order("id").range(from, to));
+
+      const linkRows = await fetchAll<any>((from, to) =>
+        (supabase as any).from("link_group_workers")
+          .select("id, worker_id, job_role_id, job_roles:job_role_id(name), link_groups!inner(status, group_name, deleted_at, events(name))")
+          .is("deleted_at", null).eq("link_groups.status", "active").is("link_groups.deleted_at", null)
+          .order("id").range(from, to));
+      const roleIds = Array.from(new Set(linkRows.map((r) => r.job_role_id).filter(Boolean))) as string[];
+      const roleReqs = roleIds.length === 0 ? [] : await fetchAll<any>((from, to) =>
+        (supabase as any).from("job_role_document_requirements").select("id, job_role_id, document_type_id")
+          .eq("is_mandatory", true).in("job_role_id", roleIds).order("id").range(from, to));
+      const globalReqs = await fetchAll<any>((from, to) =>
+        (supabase as any).from("global_document_requirements").select("id, document_type_id")
+          .eq("is_mandatory", true).eq("is_active", true).eq("applies_to_active_context", true).is("deleted_at", null)
+          .order("id").range(from, to));
+      const globalIds = globalReqs.map((r) => r.document_type_id).filter((id) => byId.has(id));
+      const byRole = new Map<string, string[]>();
+      for (const r of roleReqs) if (byId.has(r.document_type_id)) byRole.set(r.job_role_id, [...(byRole.get(r.job_role_id) ?? []), r.document_type_id]);
+      const allocations: LinkAllocation[] = linkRows.map((r) => ({
+        workerId: r.worker_id, status: r.link_groups?.status ?? "",
+        linkName: r.link_groups?.events?.name ?? r.link_groups?.group_name ?? "Vínculo",
+        roleName: r.job_roles?.name ?? null,
+        requiredTypeIds: Array.from(new Set([...globalIds, ...(byRole.get(r.job_role_id) ?? [])])),
+      }));
 
       const today = todayIso();
       type Draft = Omit<NrPanelRow, "workerName" | "nickname" | "cpf">;
@@ -110,7 +135,7 @@ export function useNrPanel() {
       const sort = (a: NrPanelRow, b: NrPanelRow) =>
         a.workerName.localeCompare(b.workerName, "pt-BR") || a.typeCode.localeCompare(b.typeCode, "pt-BR", { numeric: true });
       rows.sort(sort); testRows.sort(sort);
-      return { rows, testRows, types: panelTypes, workers: allWorkers };
+      return { rows, testRows, types: panelTypes, workers: allWorkers, allocations };
     },
   });
 

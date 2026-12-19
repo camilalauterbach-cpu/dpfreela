@@ -5,9 +5,7 @@ import producaoIcon from "@/assets/icons/producao-tecnica.svg.asset.json";
 import vencidasIcon from "@/assets/icons/vencidas.svg.asset.json";
 import proximasIcon from "@/assets/icons/proximas-do-vencimento.svg.asset.json";
 import pendentesIcon from "@/assets/icons/documentos-pendentes.svg.asset.json";
-import rejeitadasIcon from "@/assets/icons/rejeitadas.svg.asset.json";
 import semComprovanteIcon from "@/assets/icons/sem-comprovante.svg.asset.json";
-import validadeIcon from "@/assets/icons/validade-nao-informada.svg.asset.json";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { overlapsPeriod, countByStatus, presetPeriod, type Period } from "@/lib/dashboard-period";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,12 +14,14 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChevronRight, Users, Calendar, Building2, Link2, Eye, AlertCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { useSstAlertCounts } from "@/hooks/useSstQualifications";
+import { useNrPanel } from "@/hooks/useNrPanel";
+import { panelSummary } from "@/lib/nr-panel";
 import { DocumentComplianceSection } from "@/components/dashboard/DocumentComplianceSection";
 
 export default function Dashboard() {
@@ -101,14 +101,17 @@ export default function Dashboard() {
     ? `${period.from.split("-").reverse().join("/")} a ${period.to.split("-").reverse().join("/")}`
     : period.from ? `desde ${period.from.split("-").reverse().join("/")}` : period.to ? `até ${period.to.split("-").reverse().join("/")}` : "todo o período";
 
-  const sst = useSstAlertCounts();
+  // Os mesmos quatro números do Painel de SST, lidos da mesma fonte.
+  const sst = useNrPanel();
+  const sstTotals = useMemo(() => {
+    const testIds = new Set((sst.data?.testRows ?? []).map((r) => r.workerId));
+    return panelSummary((sst.data?.workers ?? []).filter((w) => !testIds.has(w.id)), sst.data?.rows ?? [], sst.data?.allocations ?? []);
+  }, [sst.data]);
   const sstRows: Array<{ label: string; img: string; edge: string; value: number; href: string; tone: string }> = [
-    { label: "Vencidas", img: vencidasIcon.url, edge: "border-l-uva", value: (sst.data?.expiredOk ?? 0) + (sst.data?.expiredPending ?? 0), href: "/sst?expiration=expired", tone: "text-uva" },
-    { label: "Próximas do vencimento (30d)", img: proximasIcon.url, edge: "border-l-pessego", value: (sst.data?.expiringSoonOk ?? 0) + (sst.data?.expiringSoonPending ?? 0), href: "/sst?expiration=expiring_soon", tone: "text-tinta-ocre" },
-    { label: "Documentos pendentes", img: pendentesIcon.url, edge: "border-l-primary", value: sst.data?.pending ?? 0, href: "/sst?doc=pending", tone: "text-primary" },
-    { label: "Rejeitadas", img: rejeitadasIcon.url, edge: "border-l-grafite", value: sst.data?.rejected ?? 0, href: "/sst?doc=rejected", tone: "text-grafite" },
-    { label: "Sem comprovante", img: semComprovanteIcon.url, edge: "border-l-lavanda", value: sst.data?.noDocument ?? 0, href: "/sst?doc=no_document", tone: "text-tinta-lilas" },
-    { label: "Validade não informada", img: validadeIcon.url, edge: "border-l-menta", value: sst.data?.unknownValidity ?? 0, href: "/sst?validity=unknown", tone: "text-tinta-verde" },
+    { label: "Vencidos", img: vencidasIcon.url, edge: "border-l-uva", value: sstTotals.expired, href: "/sst?faixa=expired", tone: "text-uva" },
+    { label: "Vencem em até 60 dias", img: proximasIcon.url, edge: "border-l-pessego", value: sstTotals.soon, href: "/sst?faixa=d60", tone: "text-tinta-ocre" },
+    { label: "Sem documento cadastrado", img: semComprovanteIcon.url, edge: "border-l-lavanda", value: sstTotals.withoutDocument, href: "/sst?pessoas=without", tone: "text-tinta-lilas" },
+    { label: "Pendências de vínculos ativos", img: pendentesIcon.url, edge: "border-l-primary", value: sstTotals.linkPending, href: "/sst?pessoas=links&pend=1", tone: "text-primary" },
   ];
 
   return (
@@ -242,13 +245,13 @@ export default function Dashboard() {
             <img src={segurancaIcon.url} alt="" className="h-6 w-6" />
             SST · Atenção necessária
           </CardTitle>
-          <Button size="sm" variant="ghost" className="text-primary" onClick={() => navigate("/sst")}>Abrir Painel de NRs</Button>
+          <Button size="sm" variant="ghost" className="text-primary" onClick={() => navigate("/sst")}>Abrir Painel de SST</Button>
         </CardHeader>
         <CardContent className="p-5 sm:p-7">
           {sst.isLoading ? (
             <Skeleton className="h-24 w-full" />
           ) : (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               {sstRows.map((r) => (
                 <button
                   key={r.label}
@@ -258,7 +261,7 @@ export default function Dashboard() {
                   <img src={r.img} alt="" className="h-7 w-7 shrink-0" />
                   <div className={`tabular font-heading text-2xl font-extrabold ${r.tone}`}>{r.value}</div>
                   <div className="min-h-[2rem] text-xs leading-4 text-muted-foreground">{r.label}</div>
-                  <span className="text-xs font-semibold text-primary">Ver registros</span>
+                  <span className="text-xs font-semibold text-primary">Ver</span>
                 </button>
               ))}
             </div>

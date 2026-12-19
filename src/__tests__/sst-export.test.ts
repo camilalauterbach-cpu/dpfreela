@@ -53,7 +53,7 @@ describe("priorityRank/collectPendencies", () => {
     expect(priorityRank(q({ expiration_status: "expiring_soon", expires_at: futureDays(25) }))).toBe(5);
     expect(priorityRank(q({ document_status: "pending", document_url: "w1/nr06.pdf" }))).toBe(6);
   });
-  it("aguardando conferência sem arquivo conta como sem comprovante, igual ao Painel de NRs", () => {
+  it("aguardando conferência sem arquivo conta como sem comprovante, igual ao Painel de SST", () => {
     expect(priorityRank(q({ document_status: "pending", document_url: null }))).toBe(7);
     expect(priorityRank(q({ document_status: "no_document" }))).toBe(7);
   });

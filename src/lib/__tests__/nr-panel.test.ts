@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { summarizeSstEvidence, selectNrWorkers, certificateEvidence, expiryBand, isPanelType, validThrough, normalizeExpiryBand, countBands, filterPanelRows, type NrPanelRow, type PanelTypeInput } from "../nr-panel";
+import { summarizeSstEvidence, selectNrWorkers, linkPendencies, panelSummary, certificateEvidence, expiryBand, isPanelType, validThrough, normalizeExpiryBand, countBands, filterPanelRows, type NrPanelRow, type PanelTypeInput } from "../nr-panel";
 
 const type = (over: Partial<PanelTypeInput>): PanelTypeInput => ({
   code: "NR35", category: "sst_nr", is_active: true, validity_mode: "fixed_duration",
   validity_value: 2, validity_unit: "year", default_validity_days: null, ...over,
 });
 
-describe("quem entra no Painel de NRs", () => {
+describe("quem entra no Painel de SST", () => {
   it("entra o tipo com validade padrão acima de seis meses", () => {
     expect(isPanelType(type({}))).toBe(true);
     expect(isPanelType(type({ code: "toxicologico", category: "sst_aso" }))).toBe(true);
@@ -95,9 +95,36 @@ describe("todos os trabalhadores e presença de NR", () => {
  const workers = [{ id: "a", full_name: "Ana", nickname: null, cpf: null }, { id: "b", full_name: "Bruno", nickname: "Bê", cpf: null }, { id: "c", full_name: "Carlos", nickname: null, cpf: null }];
  const row = (workerId: string, documentPath: string | null, category = "sst_nr"): NrPanelRow => ({ key: workerId, workerId, workerName: workerId, nickname: null, cpf: null, typeId: "nr", typeCode: "NR35", typeName: "NR35", category, issuedAt: null, expiresAt: "2028-01-01", noExpiry: false, docState: documentPath ? "approved" : "no_document", documentPath, band: documentPath ? "over60" : "no_document", daysLeft: null });
  it("todos inclui quem nunca cadastrou NR", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf")], "all").map(w => w.id)).toEqual(["a", "b", "c"]));
- it("com NR exige arquivo; somente data ou ASO não conta", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf"), row("b", null), row("c", "aso.pdf", "sst_aso")], "with").map(w => w.id)).toEqual(["a"]));
+ it("com documento exige arquivo de qualquer documento de SST; somente data não conta", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf"), row("b", null), row("c", "exame.pdf", "sst_aso")], "with").map(w => w.id)).toEqual(["a", "c"]));
  it("sem NR inclui registros sem arquivo e pessoas sem registro", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf"), row("b", null)], "without").map(w => w.id)).toEqual(["b", "c"]));
  it("busca combina com o filtro de presença", () => expect(selectNrWorkers(workers, [row("a", "nr.pdf")], "without", "be").map(w => w.id)).toEqual(["b"]));
+});
+
+describe("falta de documento só em vínculo ativo", () => {
+ const workers = [{ id: "a", full_name: "Ana", nickname: null, cpf: null }, { id: "b", full_name: "Bruno", nickname: null, cpf: null }, { id: "c", full_name: "Carlos", nickname: null, cpf: null }];
+ const row = (workerId: string, typeId: string, band: NrPanelRow["band"]): NrPanelRow => ({ key: workerId + typeId, workerId, workerName: workerId, nickname: null, cpf: null, typeId, typeCode: typeId, typeName: typeId, category: "sst_nr", issuedAt: null, expiresAt: null, noExpiry: false, docState: band === "no_document" ? "no_document" : "approved", documentPath: band === "no_document" ? null : "f.pdf", band, daysLeft: null });
+ const alloc = (workerId: string, status: string, requiredTypeIds: string[]) => ({ workerId, status, linkName: "Evento", roleName: "Montador", requiredTypeIds });
+ const rows = [row("a", "nr06", "over60"), row("a", "nr18", "expired"), row("b", "nr06", "no_document")];
+ it("vínculo encerrado não gera pendência nem entra na visão por vínculo", () => {
+  const p = linkPendencies([alloc("b", "completed", ["nr06", "nr18"]), alloc("c", "terminated", ["nr06"])], rows);
+  expect(p.size).toBe(0);
+ });
+ it("vínculo ativo aponta só o que o cargo exige: vencido e sem comprovante pendem, não exigido não", () => {
+  const p = linkPendencies([alloc("a", "active", ["nr06", "nr18"]), alloc("b", "active", ["nr06"])], rows);
+  expect(p.get("a")).toEqual({ links: ["Evento · Montador"], required: ["nr06", "nr18"], pending: ["nr18"], missing: [] });
+  expect(p.get("b")!.pending).toEqual(["nr06"]);
+  expect(p.get("b")!.missing).toEqual([]);
+ });
+ it("exigido sem nenhum registro aparece como falta", () => {
+  expect(linkPendencies([alloc("c", "active", ["nr35"])], rows).get("c")).toMatchObject({ pending: ["nr35"], missing: ["nr35"] });
+ });
+ it("resumo: fora de vínculo ativo só conta sem documento ou validade do cadastrado", () => {
+  expect(panelSummary(workers, rows, [alloc("a", "active", ["nr06", "nr18"]), alloc("c", "completed", ["nr35"])]))
+   .toEqual({ expired: 1, soon: 0, withoutDocument: 2, linkPending: 1 });
+ });
+ it("só vínculos ativos lista apenas quem está em vínculo aberto", () => {
+  expect(selectNrWorkers(workers, rows, "links", "", new Set(["a"])).map(w => w.id)).toEqual(["a"]);
+ });
 });
 
 it("resumo da ficha não aceita datas sem arquivo nem documentos não conferidos", () => {

@@ -89,7 +89,7 @@ export function SettingsNrCatalog() {
         p_value: form.hasExpiry ? value : null, p_unit: form.hasExpiry ? form.unit : null,
       });
       if (vErr) throw vErr;
-      toast({ title: "NR salva", description: "O Painel de NRs já usa esta configuração." });
+      toast({ title: "NR salva", description: "O Painel de SST já usa esta configuração." });
       setForm(null);
       qc.invalidateQueries({ queryKey: ["nr-catalog"] });
       qc.invalidateQueries({ queryKey: ["qualification-column-catalog"] });
@@ -104,7 +104,7 @@ export function SettingsNrCatalog() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-heading text-lg font-semibold text-grafite">Catálogo de NRs</h2>
-          <p className="text-sm text-muted-foreground">Cadastre cada NR com prazo de validade e exigência de certificado. Tipos com validade acima de seis meses entram no Painel de NRs.</p>
+          <p className="text-sm text-muted-foreground">Cadastre cada NR com prazo de validade e exigência de certificado. Tipos com validade acima de seis meses entram no Painel de SST.</p>
         </div>
         {canEdit && <Button onClick={() => setForm({ ...empty })}><Plus className="h-4 w-4 mr-1" />Nova NR</Button>}
       </div>

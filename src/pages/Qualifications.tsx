@@ -195,9 +195,9 @@ export default function Qualifications() {
       <PageHeader
         tone="menta"
         title="Qualificações exigidas por vínculo"
-        description="Parte do Painel de NRs: mostra o que cada cargo e vínculo exige de cada pessoa e o que ainda falta."
+        description="Parte do Painel de SST: mostra o que cada cargo e vínculo exige de cada pessoa e o que ainda falta."
         onBack={() => navigate("/sst")}
-        backLabel="Voltar ao Painel de NRs"
+        backLabel="Voltar ao Painel de SST"
         actions={<DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2" disabled={exporting || selectedColumnIds.length === 0}>

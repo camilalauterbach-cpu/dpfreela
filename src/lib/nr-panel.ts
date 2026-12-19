@@ -1,4 +1,4 @@
-// Regras do Painel de NRs: quais tipos entram (prazo padrão do catálogo) e em
+// Regras do Painel de SST: quais tipos entram (prazo padrão do catálogo) e em
 // qual faixa cada certificado aparece (data de vencimento do certificado).
 
 export const PANEL_CATEGORIES = ["sst_nr", "sst_aso", "training"] as const;
@@ -166,18 +166,64 @@ export function countBands(rows: NrPanelRow[]): Record<ExpiryBand, number> {
 }
 
 export interface NrPanelWorker { id: string; full_name: string; nickname: string | null; cpf: string | null }
-export type NrPresence = "all" | "with" | "without";
-/** Presença exige o comprovante de NR, não só uma declaração de validade. */
-export function selectNrWorkers(workers: NrPanelWorker[], rows: NrPanelRow[], presence: NrPresence, search = "") {
-  const withNr = new Set(rows.filter(r => r.category === "sst_nr" && r.documentPath && r.docState !== "no_document").map(r => r.workerId));
+export type NrPresence = "all" | "with" | "without" | "links";
+/** Presença exige comprovante de algum documento de SST, não só uma data declarada. */
+export function selectNrWorkers(workers: NrPanelWorker[], rows: NrPanelRow[], presence: NrPresence, search = "", linkWorkerIds: ReadonlySet<string> = new Set()) {
+  const withDoc = new Set(rows.filter(r => r.documentPath && r.docState !== "no_document").map(r => r.workerId));
   const term = plain(search.trim());
   const digits = term.replace(/\D/g, "");
   return workers.filter(w => {
-    if (presence === "with" && !withNr.has(w.id)) return false;
-    if (presence === "without" && withNr.has(w.id)) return false;
+    if (presence === "with" && !withDoc.has(w.id)) return false;
+    if (presence === "without" && withDoc.has(w.id)) return false;
+    if (presence === "links" && !linkWorkerIds.has(w.id)) return false;
     return !term || plain(w.full_name).includes(term) || plain(w.nickname ?? "").includes(term) ||
       (digits.length >= 3 && (w.cpf ?? "").replace(/\D/g, "").includes(digits));
   });
+}
+
+export interface LinkAllocation {
+  workerId: string;
+  /** Situação do grupo de vínculo; só "active" (em aberto) gera exigência. */
+  status: string;
+  linkName: string;
+  roleName: string | null;
+  requiredTypeIds: string[];
+}
+export interface LinkPendency { links: string[]; required: string[]; pending: string[]; missing: string[] }
+const VALID_BANDS: ExpiryBand[] = ["d60", "over60", "no_expiry"];
+/**
+ * Falta de documento só existe para quem está em vínculo aberto: `pending` são os tipos
+ * exigidos sem comprovante válido e `missing` os que nem registro têm. Vínculo encerrado não conta.
+ */
+export function linkPendencies(allocations: LinkAllocation[], rows: NrPanelRow[]): Map<string, LinkPendency> {
+  const valid = new Set(rows.filter(r => VALID_BANDS.includes(r.band) && r.docState !== "rejected").map(r => `${r.workerId}:${r.typeId}`));
+  const have = new Set(rows.map(r => `${r.workerId}:${r.typeId}`));
+  const out = new Map<string, LinkPendency>();
+  const add = (list: string[], v: string) => { if (!list.includes(v)) list.push(v); };
+  for (const a of allocations) {
+    if (a.status !== "active") continue;
+    const e = out.get(a.workerId) ?? { links: [], required: [], pending: [], missing: [] };
+    add(e.links, a.roleName ? `${a.linkName} · ${a.roleName}` : a.linkName);
+    for (const t of a.requiredTypeIds) {
+      add(e.required, t);
+      if (!valid.has(`${a.workerId}:${t}`)) add(e.pending, t);
+      if (!have.has(`${a.workerId}:${t}`)) add(e.missing, t);
+    }
+    out.set(a.workerId, e);
+  }
+  return out;
+}
+
+/** Os mesmos quatro números no Painel inicial e no Painel de SST. */
+export function panelSummary(workers: NrPanelWorker[], rows: NrPanelRow[], allocations: LinkAllocation[]) {
+  const ids = new Set(workers.map(w => w.id));
+  const bands = countBands(rows.filter(r => ids.has(r.workerId)));
+  const pend = linkPendencies(allocations, rows);
+  return {
+    expired: bands.expired, soon: bands.d60,
+    withoutDocument: selectNrWorkers(workers, rows, "without").length,
+    linkPending: workers.filter(w => (pend.get(w.id)?.pending.length ?? 0) > 0).length,
+  };
 }
 
 export function summarizeSstEvidence(rows: { document_url?: string | null; document_status: string; expiration_status: string }[]) {

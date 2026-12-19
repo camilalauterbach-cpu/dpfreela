@@ -28,7 +28,7 @@ const mainItems = [
   { title: "Empresas", url: "/companies", icon: Building2 },
   { title: "Eventos", url: "/events", icon: Calendar },
   { title: "Vínculos", url: "/links", icon: Link2 },
-  { title: "Painel de NRs", url: "/sst", icon: ShieldCheck },
+  { title: "Painel de SST", url: "/sst", icon: ShieldCheck },
   { title: "Relatórios", url: "/reports", icon: FileBarChart },
   { title: "Pagamentos", url: "/payroll", icon: DollarSign },
 ];

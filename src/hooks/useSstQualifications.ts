@@ -277,7 +277,7 @@ export function useSstAlertCounts() {
           else c.expiringSoonPending++;
           c.totalAttention++;
         }
-        // Mesma leitura do Painel de NRs: aguardando conferência só conta
+        // Mesma leitura do Painel de SST: aguardando conferência só conta
         // quando há arquivo; sem arquivo é "sem comprovante".
         if (r.document_status === "rejected") c.rejected++;
         else if (r.document_status === "pending") c.pending++;

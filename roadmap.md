@@ -178,3 +178,11 @@
 - [x] Testar regras e conferir visualização privada: 383 testes aprovados; PDF de NR06 exibido no painel e na ficha, nenhum download automático ou link assinado.
 - [x] Inclusão de todos os trabalhadores confirmada pela usuária.
 - [x] Incluir Todos / Com comprovante de NR / Sem comprovante de NR em um único filtro, com exportação da mesma seleção: 134 pessoas = 79 com + 55 sem; CSV dos sem NR inclui quem nunca cadastrou.
+
+## Painel de SST unificado (19/12)
+- [x] Renomear para Painel de SST; botão de visualizar só com o olho; quadros de documentos do mesmo tamanho.
+- [x] Resumo enxuto (três faixas, Sem documento, Pendências de vínculo) no painel e no Painel inicial, com os mesmos números.
+- [x] Opção "Só vínculos ativos": falta de documento apontada apenas pelo cargo de vínculos em aberto.
+- Verificação: 390 testes aprovados; no computador e a 384 px, quadros com tamanho único, 24 pessoas em vínculos ativos (igual ao banco), 13 com pendência, 55 sem documento, iguais no Painel inicial.
+- [ ] ASO no painel: aguardando resposta da usuária (hoje continua só na ficha).
+- [ ] "Conformidade documental" do Painel inicial ainda conta vínculos encerrados (148 "ativos", 139 bloqueados); oferecer correção à usuária.

@@ -12,7 +12,7 @@ export const REPORT_BASES: { value: ReportBase; label: string; hint: string }[] 
   { value: "links", label: "Trabalhadores por vínculo", hint: "Uma linha por pessoa alocada em cada vínculo" },
   { value: "fees", label: "Últimos cachês", hint: "Último valor de cachê preenchido de cada pessoa e quantos cachês ela fez" },
   { value: "days", label: "Dias alocados", hint: "Total de dias de cada pessoa no período que você escolher" },
-  { value: "nrs", label: "Painel de NRs", hint: "Uma linha por certificado vigente" },
+  { value: "nrs", label: "Painel de SST", hint: "Uma linha por certificado vigente" },
   { value: "documents", label: "Documentos", hint: "Uma linha por documento vigente de cada pessoa" },
 ];
 

@@ -22,8 +22,8 @@ export function CertificatePreview({ path, name }: { path: string; name: string 
   };
   const image = /\.(png|jpe?g|webp|gif)(?:$|\?)/i.test(path);
   return <span className="contents" onClick={(event) => event.stopPropagation()}>
-    <Button type="button" variant="outline" size="sm" className="gap-1.5" aria-label={`Visualizar ${name}`}
-      onClick={(event) => { event.stopPropagation(); void show(); }}><Eye className="h-3.5 w-3.5" /> Visualizar</Button>
+    <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0 bg-card/80" aria-label={`Visualizar ${name}`} title={`Visualizar ${name}`}
+      onClick={(event) => { event.stopPropagation(); void show(); }}><Eye className="h-4 w-4" /></Button>
     <Dialog open={visible} onOpenChange={(v) => { setVisible(v); if (!v) clear(); }}>
       <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <DialogHeader><DialogTitle>Certificado — {name}</DialogTitle>

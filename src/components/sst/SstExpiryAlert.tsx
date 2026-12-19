@@ -64,7 +64,7 @@ export function SstExpiryAlert() {
         {q.data.expiring.length > 0 && <div><p className="mb-1 text-sm font-semibold">Vencem em até {ALERT_WINDOW_DAYS} dias ({q.data.expiring.length})</p><List items={q.data.expiring} /></div>}
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Fechar</Button>
-          <Button onClick={() => { setOpen(false); navigate("/sst"); }}>Abrir Painel de NRs</Button>
+          <Button onClick={() => { setOpen(false); navigate("/sst"); }}>Abrir Painel de SST</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
