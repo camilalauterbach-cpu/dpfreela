@@ -21,7 +21,7 @@ export function CertificatePreview({ path, name }: { path: string; name: string 
     } catch { setFailed(true); }
   };
   const image = /\.(png|jpe?g|webp|gif)(?:$|\?)/i.test(path);
-  return <>
+  return <span className="contents" onClick={(event) => event.stopPropagation()}>
     <Button type="button" variant="outline" size="sm" className="gap-1.5" aria-label={`Visualizar ${name}`}
       onClick={(event) => { event.stopPropagation(); void show(); }}><Eye className="h-3.5 w-3.5" /> Visualizar</Button>
     <Dialog open={visible} onOpenChange={(v) => { setVisible(v); if (!v) clear(); }}>
@@ -34,5 +34,5 @@ export function CertificatePreview({ path, name }: { path: string; name: string 
           : <Suspense fallback={<p role="status">Carregando comprovante…</p>}><CertificatePdf url={previewUrl} /></Suspense>}
       </DialogContent>
     </Dialog>
-  </>;
+  </span>;
 }
