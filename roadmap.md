@@ -222,3 +222,9 @@
 - [x] Selos "Vínculo ativo" e "Disponível" com a mesma largura e alinhados na coluna.
 - [x] Rótulo "Com vínculo atual" trocado por "Vínculo ativo" na lista, no filtro e nos relatórios (prévia e arquivo).
 - Verificação: 20 selos com 120 px de largura e 22 px de altura, mesma posição, sem corte e sem rolagem lateral a 798 e 1280 px; a 384 px a coluna permanece oculta. 398 testes aprovados, 46 integrações não executadas.
+
+## Vínculo encerrado nunca aparece como ativo — telas restantes (29/12)
+- [x] Página da participação da pessoa dentro do vínculo mostra a situação do vínculo (Concluído, Encerrado).
+- [x] Planilha e PDF exportados do vínculo usam a mesma situação.
+- [x] Importação de vínculos nos Pagamentos: abre em "Todos"; "Ativo" traz só vínculos abertos e "Concluído ou encerrado" os demais.
+- Verificação: participação em vínculo concluído mostra "Concluído" e em vínculo aberto "Ativo"; vínculo concluído e ficha sem selo "Ativo"; Painel de SST com 12 pessoas em vínculos ativos. 407 testes aprovados, 46 integrações não executadas. Não conferido na tela: importação de pagamentos com linhas (os lotes em rascunho não têm vínculos) e os arquivos exportados do vínculo.

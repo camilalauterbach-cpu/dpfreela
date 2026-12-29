@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/integrations/supabase/client";
+import { allocationStatus } from "@/lib/nr-panel";
 
 const formatDateBR = (d: string | null | undefined) => {
   if (!d) return "";
@@ -19,6 +20,17 @@ const remunerationLabels: Record<string, string> = {
 const statusLabels: Record<string, string> = {
   draft: "Rascunho", active: "Ativo", suspended: "Suspenso",
   completed: "Concluído", terminated: "Encerrado", cancelled: "Cancelado",
+};
+
+/** Situação efetiva da participação: em vínculo encerrado nunca sai como "Ativo". */
+async function fetchGroupStatus(groupId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("link_groups").select("status").eq("id", groupId).maybeSingle();
+  if (error) throw error;
+  return data?.status ?? null;
+}
+const effectiveLabel = (groupStatus: string | null, own: string | null) => {
+  const s = allocationStatus(groupStatus, own) || own || "";
+  return statusLabels[s] || s;
 };
 
 const sanitizeFileName = (s: string) =>
@@ -69,7 +81,7 @@ interface ExportGroupParams {
 }
 
 export async function exportGroupXlsx({ groupId, groupName, eventName, companyName }: ExportGroupParams) {
-  const allocations = await fetchGroupWorkersFull(groupId);
+  const [allocations, groupStatus] = await Promise.all([fetchGroupWorkersFull(groupId), fetchGroupStatus(groupId)]);
   const workerIds = allocations.map((a: any) => a.worker_id);
   const paymentMap = await fetchPreferredPayment(workerIds);
 
@@ -120,7 +132,7 @@ export async function exportGroupXlsx({ groupId, groupName, eventName, companyNa
       // Alocação
       groupName, eventName, companyName,
       (a.job_roles?.name || a.job_role || ""), a.job_function || "", a.department || "",
-      a.contract_type || "", statusLabels[a.status] || a.status,
+      a.contract_type || "", effectiveLabel(groupStatus, a.status),
       formatDateBR(a.hire_date), formatDateBR(a.end_date),
       a.remuneration_type ? remunerationLabels[a.remuneration_type] || a.remuneration_type : "",
       a.daily_rate ?? "", a.hourly_rate ?? "", a.fixed_salary ?? "",
@@ -172,7 +184,7 @@ export async function exportGroupXlsx({ groupId, groupName, eventName, companyNa
 // ── PDF ──
 
 export async function exportGroupPdf({ groupId, groupName, eventName, companyName, period }: ExportGroupParams) {
-  const allocations = await fetchGroupWorkersFull(groupId);
+  const [allocations, groupStatus] = await Promise.all([fetchGroupWorkersFull(groupId), fetchGroupStatus(groupId)]);
 
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
@@ -205,7 +217,7 @@ export async function exportGroupPdf({ groupId, groupName, eventName, companyNam
       fmtVal,
       a.has_transport_allowance ? "Sim" : "Não",
       a.has_meal_allowance ? "Sim" : "Não",
-      statusLabels[a.status] || a.status,
+      effectiveLabel(groupStatus, a.status),
     ];
   });
 

@@ -42,3 +42,15 @@ export async function fetchActiveAllocationsOfWorker(workerId: string): Promise<
   if (error) throw error;
   return ((data || []) as any[]).filter((r) => allocationStatus(r.link_groups?.status, r.status) === "active");
 }
+
+/**
+ * Situação efetiva de um registro de vínculo individual, lida pela participação no vínculo:
+ * o registro antigo continua "active" depois do encerramento, então sozinho nunca vale como ativo.
+ */
+export function linkEffectiveStatus(
+  linkStatus: string | null | undefined,
+  alloc?: { status: string | null; link_groups: { status: string | null; deleted_at?: string | null } | null } | null,
+): string {
+  if (alloc?.link_groups && !alloc.link_groups.deleted_at) return allocationStatus(alloc.link_groups.status, alloc.status) || alloc.status || "";
+  return linkStatus === "active" ? "terminated" : linkStatus || "";
+}

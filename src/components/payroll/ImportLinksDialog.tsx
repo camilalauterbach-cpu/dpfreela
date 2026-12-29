@@ -9,6 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
+import { linkEffectiveStatus } from "@/lib/active-links";
+
+/** Filtro de situação da importação: usa a situação efetiva; "closed" reúne concluídos e encerrados. */
+export function matchesImportStatus(effective: string, filter: string): boolean {
+  if (!filter || filter === "all") return true;
+  if (filter === "closed") return effective === "completed" || effective === "terminated";
+  return effective === filter;
+}
 
 /** Valor combinado: cachê/diária da alocação, salário fixo, ou o que houver no vínculo. Valor por hora não vira total. */
 export function linkAmount(link: any, alloc?: any): number {
@@ -28,7 +36,7 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [statusFilter, setStatusFilter] = useState("active");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: links, isLoading } = useQuery({
     queryKey: ["import-links", eventId, statusFilter],
@@ -40,7 +48,6 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
         .order("created_at", { ascending: false });
 
       if (eventId) query = query.eq("event_id", eventId);
-      if (statusFilter && statusFilter !== "all") query = query.eq("status", statusFilter);
 
       const { data, error } = await query.limit(300);
       if (error) throw error;
@@ -48,7 +55,7 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
       const ids = (data || []).map((l: any) => l.id);
       const allocs = ids.length
         ? await supabase.from("link_group_workers")
-            .select("employment_link_id, remuneration_type, daily_rate, hourly_rate, fixed_salary")
+            .select("employment_link_id, status, remuneration_type, daily_rate, hourly_rate, fixed_salary, link_groups(status, deleted_at)")
             .in("employment_link_id", ids).is("deleted_at", null)
         : { data: [], error: null };
       if (allocs.error) throw allocs.error;
@@ -56,6 +63,8 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
       // Filter out workers already in batch
       return (data || [])
         .filter((l: any) => !existingWorkerIds.includes(l.worker_id))
+        // Vínculo encerrado continua disponível para pagamento, mas nunca como "Ativo".
+        .filter((l: any) => matchesImportStatus(linkEffectiveStatus(l.status, byLink.get(l.id) as any), statusFilter))
         .map((l: any) => ({ ...l, amount: linkAmount(l, byLink.get(l.id)) }));
     },
   });
@@ -110,8 +119,8 @@ export function ImportLinksDialog({ batchId, eventId, existingWorkerIds, onClose
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="active">Ativo</SelectItem>
+                <SelectItem value="closed">Concluído ou encerrado</SelectItem>
                 <SelectItem value="draft">Rascunho</SelectItem>
-                <SelectItem value="completed">Concluído</SelectItem>
               </SelectContent>
             </Select>
           </div>

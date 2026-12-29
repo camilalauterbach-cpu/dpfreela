@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { allocationStatus } from "@/lib/nr-panel";
 import { useParams, useNavigate } from "react-router-dom";
 import { formatCpf, formatPhone } from "@/lib/validators";
 import { useLinkGroup, useLinkGroupWorker } from "@/hooks/useLinkGroups";
@@ -85,6 +86,8 @@ export default function LinkWorkerDetail() {
   const employmentLinkId: string | null = a.employment_link_id ?? null;
   const worker = a.workers;
   const eventName = g.events?.name || "—";
+  // Situação efetiva: em vínculo encerrado a participação nunca aparece como "Ativo".
+  const status = allocationStatus(g.status, a.status) || a.status;
 
   const info = (label: string, value: string | number | null | undefined) => (
     <div className="space-y-0.5">
@@ -108,7 +111,7 @@ export default function LinkWorkerDetail() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-lg sm:text-xl font-semibold text-foreground break-words">{worker?.full_name || "Trabalhador"}</h1>
-            <Badge variant={statusVariant(a.status)}>{statusLabels[a.status] || a.status}</Badge>
+            <Badge data-testid="allocation-status" variant={statusVariant(status)}>{statusLabels[status] || status}</Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground truncate">
             {g.group_name} · {eventName}
