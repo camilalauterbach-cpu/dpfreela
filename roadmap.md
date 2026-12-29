@@ -203,3 +203,8 @@
 - [x] Revisar telas do app no celular e computador; corrigir cortes, desalinhamentos e rolagem indevida sem alterar regras.
 - [x] Conferir as correções nas telas e executar testes.
 - Verificação: 41 telas internas em 384/1280 px, 24 abas em 384/798/1280 px e quatro telas de acesso em dois tamanhos, sem transbordamento da página. Janelas e CSV completo conferidos; 134 trabalhadores separados de 24 vínculos ativos; estados da lista iguais ao painel (2 aptos e 22 bloqueados). 397 testes passaram, 46 integrações não executadas. Nenhum registro fictício criado. Convite e formulário público por evento não incluídos na revisão visual por exigirem acesso próprio. Telas não publicadas; contagens corrigidas na Cloud compartilhada.
+
+## Selos de situação na lista de Trabalhadores (29/12)
+- [x] Selos "Vínculo ativo" e "Disponível" com a mesma largura e alinhados na coluna.
+- [x] Rótulo "Com vínculo atual" trocado por "Vínculo ativo" na lista, no filtro e nos relatórios (prévia e arquivo).
+- Verificação: 20 selos com 120 px de largura e 22 px de altura, mesma posição, sem corte e sem rolagem lateral a 798 e 1280 px; a 384 px a coluna permanece oculta. 398 testes aprovados, 46 integrações não executadas.

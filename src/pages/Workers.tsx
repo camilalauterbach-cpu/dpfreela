@@ -115,7 +115,7 @@ export default function Workers() {
             <SelectContent>
               <SelectItem value="all">Todos (padrão)</SelectItem>
               <SelectItem value="available">Disponíveis — sem vínculo atual</SelectItem>
-              <SelectItem value="linked">Com vínculo atual</SelectItem>
+              <SelectItem value="linked">Vínculo ativo</SelectItem>
             </SelectContent>
           </Select>
           {hasActiveFilters && (
@@ -149,7 +149,7 @@ export default function Workers() {
                 <TableRow>
                   <TableHead>Trabalhador</TableHead>
                   <TableHead className="hidden md:table-cell">CPF</TableHead>
-                  <TableHead className="hidden sm:table-cell">Telefone</TableHead>
+                  <TableHead className="hidden lg:table-cell">Telefone</TableHead>
                   <TableHead className="hidden lg:table-cell">Cidade/UF</TableHead>
                   <TableHead className="hidden sm:table-cell">Situação</TableHead>
                 </TableRow>
@@ -167,14 +167,14 @@ export default function Workers() {
                       </div>
                     </TableCell>
                     <TableCell className="tabular hidden whitespace-nowrap text-sm text-grafite md:table-cell">{formatCpf(w.cpf)}</TableCell>
-                    <TableCell className="tabular hidden whitespace-nowrap text-sm text-grafite sm:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
+                    <TableCell className="tabular hidden whitespace-nowrap text-sm text-grafite lg:table-cell">{w.phone_main ? formatPhone(w.phone_main) : "—"}</TableCell>
                     <TableCell className="hidden text-sm text-grafite lg:table-cell">
                       {[w.city, w.state].filter(Boolean).join("/") || "—"}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       {linkedIds && (linkedIds.has(w.id)
-                        ? <Badge variant="success">Com vínculo atual</Badge>
-                        : <Badge variant="neutral">Disponível</Badge>)}
+                        ? <Badge variant="success" className="w-[7.5rem] justify-center">Vínculo ativo</Badge>
+                        : <Badge variant="neutral" className="w-[7.5rem] justify-center">Disponível</Badge>)}
                     </TableCell>
                   </TableRow>
                 ))}

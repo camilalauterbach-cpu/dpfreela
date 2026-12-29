@@ -278,7 +278,7 @@ export default function Reports() {
                 {input("q", "Nome, apelido ou CPF", "text", "Buscar")}
                 {input("cidade", "Cidade")}
                 {sel("uf", "UF", UF_OPTIONS.map((u) => [u, u]), "Todas")}
-                {sel("situacao", "Situação", [["linked", "Com vínculo atual"], ["available", "Disponível"]], "Todas")}
+                {sel("situacao", "Situação", [["linked", "Vínculo ativo"], ["available", "Disponível"]], "Todas")}
                 {input("de", "Cadastrado a partir de", "date")}
                 {input("ate", "Cadastrado até", "date")}
               </>}

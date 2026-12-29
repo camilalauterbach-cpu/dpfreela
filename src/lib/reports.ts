@@ -140,7 +140,7 @@ export const REPORT_FIELDS: {
     { key: "has_cnpj", label: "Possui CNPJ", value: (r) => (!r.cnpj_declared ? "Não informado" : r.has_cnpj ? "Sim" : "Não") },
     { key: "cnpj", label: "CNPJ", value: (r) => cnpjBR(r.cnpj) },
     { key: "company_name", label: "Razão social", value: (r) => text(r.company_name) },
-    { key: "situation", label: "Situação", value: (r) => (r.linked ? "Com vínculo atual" : "Disponível") },
+    { key: "situation", label: "Situação", value: (r) => (r.linked ? "Vínculo ativo" : "Disponível") },
     { key: "created_at", label: "Cadastrado em", value: (r) => dateBR(r.created_at) },
   ],
   links: [
