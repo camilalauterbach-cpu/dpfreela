@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { fetchActiveLinkWorkerIds } from "@/lib/active-links";
 import { supabase } from "@/integrations/supabase/client";
 
 const PAGE_SIZE = 20;
@@ -42,13 +43,7 @@ export function useWorkers(filters: WorkerFilters | string, page: number = 0) {
       // visualização quando o usuário pediu explicitamente.
       let linkedIds: string[] | null = null;
       if (normalizedFilters.linkStatus === "available" || normalizedFilters.linkStatus === "linked") {
-        const { data: linkRows, error: linkErr } = await supabase
-          .from("employment_links")
-          .select("worker_id")
-          .eq("status", "active")
-          .is("deleted_at", null);
-        if (linkErr) throw linkErr;
-        linkedIds = Array.from(new Set((linkRows ?? []).map((r: any) => r.worker_id).filter(Boolean)));
+        linkedIds = Array.from(await fetchActiveLinkWorkerIds());
       }
 
       let query = supabase
@@ -112,18 +107,14 @@ export function useWorkersBaseCount() {
   });
 }
 
-/** Quais das pessoas exibidas têm vínculo ativo (mesmo critério do filtro "Vínculo atual"). */
+/** Quais das pessoas exibidas têm vínculo ativo (participação ativa em vínculo aberto; mesmo critério do filtro). */
 export function useWorkersWithActiveLink(workerIds: string[]) {
   const ids = [...workerIds].sort();
   return useQuery({
     queryKey: ["workers-active-link", ids],
     enabled: ids.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("employment_links").select("worker_id")
-        .in("worker_id", ids).eq("status", "active").is("deleted_at", null);
-      if (error) throw error;
-      return new Set((data ?? []).map((r) => r.worker_id));
+      return fetchActiveLinkWorkerIds(ids);
     },
   });
 }

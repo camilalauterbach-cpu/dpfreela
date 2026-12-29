@@ -1,5 +1,9 @@
 # Roadmap
 
+## Vínculo ativo só para vínculos em aberto (29/12)
+- [x] Lista de Trabalhadores (selo e filtro), Relatórios e "Vínculo atual" das Pendências de SST passam a considerar só participação ativa em vínculo aberto.
+- Verificação: filtro "Vínculo ativo" mostra 12 pessoas, igual à consulta no banco (antes 109); 403 testes passaram, 46 integrações não executadas. Nenhum dado alterado; somente na prévia.
+
 ## Quadro "Sem documento" do Painel de SST (29/12)
 - [x] Quadro de quem não tem documento passa a ter o mesmo tamanho dos demais, em duas linhas sem transbordar.
 - Outra quebra encontrada e ainda não corrigida: lista de Pagamentos no tablet (nomes em várias linhas e total cortado).

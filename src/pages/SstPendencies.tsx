@@ -2,6 +2,7 @@
 // Fonte única: useSstOverview + collectPendencies (mesma lógica do painel resumido).
 // Filtros: categoria de pendência, NR, busca por trabalhador; paginação client-side.
 import { useEffect, useMemo, useState } from "react";
+import { allocationStatus } from "@/lib/nr-panel";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,12 +94,14 @@ function useActiveAllocationsForWorkers(workerIds: string[]) {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("link_group_workers")
-        .select("worker_id, job_role_id, employment_link_id, job_roles:job_role_id(id, name, is_active), link_groups!inner(group_name, events(name))")
+        .select("worker_id, status, job_role_id, employment_link_id, job_roles:job_role_id(id, name, is_active), link_groups!inner(status, deleted_at, group_name, events(name))")
         .in("worker_id", key)
-        .is("deleted_at", null);
+        .is("deleted_at", null).eq("link_groups.status", "active").is("link_groups.deleted_at", null);
       if (error) throw error;
       const byWorker = new Map<string, AllocationInfo[]>();
       for (const row of (data || []) as any[]) {
+        // Só vínculo aberto com participação ativa é "vínculo atual".
+        if (allocationStatus(row.link_groups?.status, row.status) !== "active") continue;
         const info: AllocationInfo = {
           event_name: row.link_groups?.events?.name ?? row.link_groups?.group_name ?? null,
           job_role_name: row.job_roles?.name ?? null,

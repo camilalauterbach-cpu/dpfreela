@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAll } from "@/lib/fetch-all";
+import { fetchActiveLinkWorkerIds } from "@/lib/active-links";
 import { useNrPanel } from "@/hooks/useNrPanel";
 import type { DocumentReportRow, LinkReportRow, ReportBase, WorkerReportRow } from "@/lib/reports";
 
@@ -20,13 +21,11 @@ export function useReportRows(base: ReportBase) {
     enabled: base === "workers",
     staleTime: 60_000,
     queryFn: async (): Promise<WorkerReportRow[]> => {
-      const [workers, links] = await Promise.all([
+      const [workers, linked] = await Promise.all([
         fetchAll<any>((from, to) => supabase.from("workers").select(WORKER_COLUMNS)
           .is("deleted_at", null).order("full_name").order("id").range(from, to)),
-        fetchAll<any>((from, to) => supabase.from("employment_links").select("id, worker_id")
-          .eq("status", "active").is("deleted_at", null).order("id").range(from, to)),
+        fetchActiveLinkWorkerIds(),
       ]);
-      const linked = new Set(links.map((l) => l.worker_id));
       return workers.map((w) => ({ ...w, linked: linked.has(w.id) }));
     },
   });
