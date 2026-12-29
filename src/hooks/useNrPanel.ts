@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWorkerQualificationTypes, type WorkerQualificationType } from "./useWorkerQualificationTypes";
 import {
   certificateEvidence, isPanelType, todayIso, typeValidityDays,
-  type NrPanelRow, type PanelDocState, type NrPanelWorker, type LinkAllocation,
+  allocationStatus, type NrPanelRow, type PanelDocState, type NrPanelWorker, type LinkAllocation,
 } from "@/lib/nr-panel";
 import { canonicalNrCode } from "@/lib/sst/nr-code";
 import { isTestDataName } from "@/lib/sst/test-data";
@@ -77,7 +77,7 @@ export function useNrPanel() {
 
       const linkRows = await fetchAll<any>((from, to) =>
         (supabase as any).from("link_group_workers")
-          .select("id, worker_id, job_role_id, job_roles:job_role_id(name), link_groups!inner(status, group_name, deleted_at, events(name))")
+          .select("id, worker_id, status, job_role_id, job_roles:job_role_id(name), link_groups!inner(status, group_name, deleted_at, events(name))")
           .is("deleted_at", null).eq("link_groups.status", "active").is("link_groups.deleted_at", null)
           .order("id").range(from, to));
       const roleIds = Array.from(new Set(linkRows.map((r) => r.job_role_id).filter(Boolean))) as string[];
@@ -92,7 +92,7 @@ export function useNrPanel() {
       const byRole = new Map<string, string[]>();
       for (const r of roleReqs) if (byId.has(r.document_type_id)) byRole.set(r.job_role_id, [...(byRole.get(r.job_role_id) ?? []), r.document_type_id]);
       const allocations: LinkAllocation[] = linkRows.map((r) => ({
-        workerId: r.worker_id, status: r.link_groups?.status ?? "",
+        workerId: r.worker_id, status: allocationStatus(r.link_groups?.status, r.status),
         linkName: r.link_groups?.events?.name ?? r.link_groups?.group_name ?? "Vínculo",
         roleName: r.job_roles?.name ?? null,
         requiredTypeIds: Array.from(new Set([...globalIds, ...(byRole.get(r.job_role_id) ?? [])])),

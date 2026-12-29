@@ -183,11 +183,19 @@ export function selectNrWorkers(workers: NrPanelWorker[], rows: NrPanelRow[], pr
 
 export interface LinkAllocation {
   workerId: string;
-  /** Situação do grupo de vínculo; só "active" (em aberto) gera exigência. */
+  /** Situação efetiva (`allocationStatus`); só "active" (em aberto) gera exigência. */
   status: string;
   linkName: string;
   roleName: string | null;
   requiredTypeIds: string[];
+}
+/**
+ * Situação efetiva da alocação: o vínculo precisa estar aberto e a participação da própria
+ * pessoa também (sem situação informada vale como ativa, como na regra do banco).
+ */
+export function allocationStatus(groupStatus: string | null | undefined, ownStatus: string | null | undefined): string {
+  if (groupStatus !== "active") return groupStatus || "";
+  return ownStatus || "active";
 }
 export interface LinkPendency { links: string[]; required: string[]; pending: string[]; missing: string[] }
 const VALID_BANDS: ExpiryBand[] = ["d60", "over60", "no_expiry"];

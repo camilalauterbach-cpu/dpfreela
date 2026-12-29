@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeSstEvidence, selectNrWorkers, linkPendencies, panelSummary, certificateEvidence, expiryBand, isPanelType, validThrough, normalizeExpiryBand, countBands, filterPanelRows, type NrPanelRow, type PanelTypeInput } from "../nr-panel";
+import { allocationStatus, summarizeSstEvidence, selectNrWorkers, linkPendencies, panelSummary, certificateEvidence, expiryBand, isPanelType, validThrough, normalizeExpiryBand, countBands, filterPanelRows, type NrPanelRow, type PanelTypeInput } from "../nr-panel";
 
 const type = (over: Partial<PanelTypeInput>): PanelTypeInput => ({
   code: "NR35", category: "sst_nr", is_active: true, validity_mode: "fixed_duration",
@@ -108,6 +108,16 @@ describe("falta de documento só em vínculo ativo", () => {
  it("vínculo encerrado não gera pendência nem entra na visão por vínculo", () => {
   const p = linkPendencies([alloc("b", "completed", ["nr06", "nr18"]), alloc("c", "terminated", ["nr06"])], rows);
   expect(p.size).toBe(0);
+ });
+ it("participação encerrada, cancelada, suspensa ou em rascunho não conta, mesmo com o vínculo aberto", () => {
+  for (const own of ["terminated", "cancelled", "suspended", "draft", "completed"]) {
+   const p = linkPendencies([alloc("b", allocationStatus("active", own), ["nr06", "nr18"])], rows);
+   expect(p.size).toBe(0);
+   expect(panelSummary(workers, rows, [alloc("b", allocationStatus("active", own), ["nr06"])]).linkPending).toBe(0);
+  }
+  expect(allocationStatus("active", null)).toBe("active");
+  expect(allocationStatus("completed", "active")).toBe("completed");
+  expect(linkPendencies([alloc("b", allocationStatus("active", "active"), ["nr06"])], rows).get("b")?.pending).toEqual(["nr06"]);
  });
  it("vínculo ativo aponta só o que o cargo exige: vencido e sem comprovante pendem, não exigido não", () => {
   const p = linkPendencies([alloc("a", "active", ["nr06", "nr18"]), alloc("b", "active", ["nr06"])], rows);
