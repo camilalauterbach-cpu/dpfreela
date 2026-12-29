@@ -30,12 +30,12 @@ export function DocumentComplianceSection() {
           </CardTitle>
           {data && (
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Janela de alerta: {data.warning_days} dias · {data.totals.links} vínculos ativos
+              Somente vínculos abertos · alerta de {data.warning_days} dias
             </p>
           )}
         </div>
         <Button size="sm" variant="ghost" onClick={() => navigate("/compliance")}>
-          Ver todos <ChevronRight className="ml-1 h-3 w-3" />
+          Ver vínculos <ChevronRight className="ml-1 h-3 w-3" />
         </Button>
       </CardHeader>
 
@@ -62,7 +62,18 @@ export function DocumentComplianceSection() {
           </div>
         ) : (
           <>
-            {/* Totais por vínculo */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Base e operação">
+              <button onClick={() => navigate("/workers")} className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-lavanda/20 px-3 py-3 text-left">
+                <span className="text-sm">Todos os trabalhadores cadastrados</span>
+                <span className="tabular text-xl font-bold">{data.totals.workers}</span>
+              </button>
+              <button onClick={() => navigate("/compliance")} className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-menta/20 px-3 py-3 text-left">
+                <span className="text-sm">Vínculos ativos avaliados</span>
+                <span className="tabular text-xl font-bold">{data.totals.links}</span>
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">Os indicadores abaixo avaliam apenas vínculos ativos. Trabalhadores fora deles não são marcados como bloqueados.</p>
+            {/* Totais por vínculo ativo */}
             <div className="grid grid-cols-3 gap-2">
               <StatCard
                 icon={CheckCircle2}

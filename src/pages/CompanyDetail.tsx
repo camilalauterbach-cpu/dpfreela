@@ -55,21 +55,21 @@ export default function CompanyDetail() {
   }
 
   const info = (label: string, value: string | null | undefined, mono = false) => (
-    <div className="space-y-0.5">
+    <div className="min-w-0 space-y-0.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`text-sm ${mono ? "tabular" : ""}`}>{value || "—"}</p>
+      <p className={`text-sm ${mono ? "tabular whitespace-nowrap" : "break-words"}`}>{value || "—"}</p>
     </div>
   );
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/companies")}>
+      <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-hairline bg-card p-4 shadow-card sm:flex-row">
+        <div className="flex min-w-0 items-start gap-2">
+          <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate("/companies")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">{company.legal_name}</h1>
+          <div className="min-w-0">
+            <h1 className="break-words font-heading text-xl font-semibold text-foreground">{company.legal_name}</h1>
             {company.trade_name && <p className="text-sm text-muted-foreground">{company.trade_name}</p>}
           </div>
         </div>
@@ -112,7 +112,7 @@ export default function CompanyDetail() {
 
           <Card>
             <CardHeader><CardTitle className="text-base">Contato</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 grid-cols-2">
+            <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               {info("Telefone", company.phone ? formatPhone(company.phone) : null)}
               {info("E-mail", company.email)}
             </CardContent>

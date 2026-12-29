@@ -23,8 +23,8 @@ const TONE = {
 /** Cabeçalho editorial da mesa de direção: identidade discreta e ações no mesmo eixo. */
 export function PageHeader({ title, description, actions, onBack, backLabel = "Voltar", tone = "lavanda", className }: PageHeaderProps) {
   return (
-    <header className={cn("flex flex-col gap-4 rounded-xl border border-hairline bg-gradient-to-br via-card to-card px-4 py-4 shadow-card sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:py-5", TONE[tone], className)}>
-      <div className="flex min-w-0 items-start gap-3">
+    <header className={cn("flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-gradient-to-br via-card to-card px-4 py-4 shadow-card xl:flex-row xl:items-end xl:justify-between sm:px-6 sm:py-5", TONE[tone], className)}>
+      <div className="flex min-w-0 flex-1 items-start gap-3">
         {onBack && (
           <Button type="button" variant="ghost" size="icon" className="-ml-2 mt-0.5 shrink-0" onClick={onBack} aria-label={backLabel}>
             <ArrowLeft className="h-4 w-4" />
@@ -35,7 +35,7 @@ export function PageHeader({ title, description, actions, onBack, backLabel = "V
           {description && <p className="mt-1.5 max-w-2xl text-pretty text-sm leading-6 text-muted-foreground">{description}</p>}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex min-w-0 flex-wrap items-center gap-2 xl:max-w-[50%] xl:justify-end">{actions}</div>}
     </header>
   );
 }

@@ -31,30 +31,32 @@ export interface ComplianceListResult {
   items: ComplianceListItem[];
 }
 
+export async function fetchLinkComplianceList(filters: ComplianceListFilters): Promise<ComplianceListResult> {
+  const { data, error } = await (supabase.rpc as any)("list_link_compliance", {
+    p_compliance: filters.compliance ?? null,
+    p_doc_code: filters.doc ?? null,
+    p_job_role_id: filters.jobRoleId ?? null,
+    p_search: filters.search ?? null,
+    p_limit: filters.limit ?? 20,
+    p_offset: filters.offset ?? 0,
+  });
+  if (error) throw error;
+  return data as ComplianceListResult;
+}
+
 export function useLinkComplianceList(filters: ComplianceListFilters) {
   const {
     compliance = null,
     doc = null,
     jobRoleId = null,
     search = null,
-    limit = 100,
+    limit = 20,
     offset = 0,
   } = filters;
 
   return useQuery({
     queryKey: ["link-compliance-list", { compliance, doc, jobRoleId, search, limit, offset }],
     staleTime: 30_000,
-    queryFn: async (): Promise<ComplianceListResult> => {
-      const { data, error } = await (supabase.rpc as any)("list_link_compliance", {
-        p_compliance: compliance,
-        p_doc_code: doc,
-        p_job_role_id: jobRoleId,
-        p_search: search,
-        p_limit: limit,
-        p_offset: offset,
-      });
-      if (error) throw error;
-      return data as ComplianceListResult;
-    },
+    queryFn: () => fetchLinkComplianceList({ compliance, doc, jobRoleId, search, limit, offset }),
   });
 }

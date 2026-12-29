@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useLinkComplianceList } from "@/hooks/useLinkComplianceList";
+import { fetchLinkComplianceList, useLinkComplianceList } from "@/hooks/useLinkComplianceList";
+import { TablePagination } from "@/components/TablePagination";
+import { toast } from "sonner";
 import type { ComplianceOverall } from "@/hooks/useLinkCompliance";
 import { OVERALL_LABEL } from "@/hooks/useLinkCompliance";
 import { ComplianceBadge } from "@/components/compliance/ComplianceBadge";
@@ -36,9 +38,12 @@ export default function Compliance() {
   const doc = params.get("doc") || null;
   const jobRoleId = params.get("job_role_id") || null;
   const search = params.get("q") || "";
+  const page = Math.max(0, Number(params.get("page")) || 0);
+  const [exporting, setExporting] = useState(false);
 
   const setParam = (k: string, v: string | null) => {
     const next = new URLSearchParams(params);
+    if (k !== "page") next.delete("page");
     if (v == null || v === "") next.delete(k);
     else next.set(k, v);
     setParams(next, { replace: true });
@@ -72,25 +77,35 @@ export default function Compliance() {
     },
   });
 
-  const { data: result, isLoading, isFetching } = useLinkComplianceList({
+  const { data: result, isLoading, isFetching, isError, refetch } = useLinkComplianceList({
     compliance,
     doc,
     jobRoleId,
     search,
-    limit: 500,
-    offset: 0,
+    limit: 20,
+    offset: page * 20,
   });
 
   const items = result?.items ?? [];
   const hasFilters = !!(compliance || doc || jobRoleId || search);
 
-  const summary = useMemo(() => {
-    const total = items.length;
-    const bloqueados = items.filter((i) => i.overall === "bloqueado").length;
-    const atencao = items.filter((i) => i.overall === "atencao").length;
-    const aptos = items.filter((i) => i.overall === "apto").length;
-    return { total, bloqueados, atencao, aptos };
-  }, [items]);
+  const exportAll = async (format: "csv" | "xlsx") => {
+    setExporting(true);
+    try {
+      const all = [];
+      for (let offset = 0; ; ) {
+        const batch = await fetchLinkComplianceList({ compliance, doc, jobRoleId, search, limit: 200, offset });
+        all.push(...batch.items);
+        offset += batch.items.length;
+        if (offset >= batch.total) break;
+        if (!batch.items.length) throw new Error("Leitura incompleta");
+      }
+      if (format === "csv") exportComplianceCSV(all);
+      else await exportComplianceXLSX(all);
+    } catch {
+      toast.error("Não foi possível exportar a conformidade. Tente novamente.");
+    } finally { setExporting(false); }
+  };
 
   // Reset scroll on filter change
   useEffect(() => { window.scrollTo(0, 0); }, [compliance, doc, jobRoleId]);
@@ -100,20 +115,21 @@ export default function Compliance() {
       <PageHeader
         tone="menta"
         title="Conformidade documental"
-        description={`${summary.total} vínculos · ${summary.aptos} aptos · ${summary.atencao} atenção · ${summary.bloqueados} bloqueados`}
+        description={`${result?.total ?? 0} vínculos ativos encontrados · vínculos encerrados não entram nesta avaliação`}
         onBack={() => navigate("/")}
         backLabel="Voltar ao painel"
         actions={<>
-          <Button size="sm" variant="outline" onClick={() => exportComplianceCSV(items)} disabled={!items.length}>
+          <Button size="sm" variant="outline" onClick={() => navigate("/workers")}>Todos os trabalhadores</Button>
+          <Button size="sm" variant="outline" onClick={() => exportAll("csv")} disabled={!items.length || exporting}>
             <Download className="mr-1 h-4 w-4" /> CSV
           </Button>
-          <Button size="sm" variant="outline" onClick={() => exportComplianceXLSX(items)} disabled={!items.length}>
+          <Button size="sm" variant="outline" onClick={() => exportAll("xlsx")} disabled={!items.length || exporting}>
             <FileSpreadsheet className="mr-1 h-4 w-4" /> Excel
           </Button>
         </>}
       />
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -167,17 +183,22 @@ export default function Compliance() {
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
         </div>
+      ) : isError ? (
+        <div className="rounded-lg border border-destructive/30 p-4 text-sm" role="alert">
+          Não foi possível carregar os vínculos ativos.
+          <Button variant="outline" size="sm" className="ml-2" onClick={() => refetch()}>Tentar novamente</Button>
+        </div>
       ) : !items.length ? (
         <p className="py-8 text-center text-muted-foreground">
-          Nenhum vínculo encontrado com os filtros atuais.
+          Nenhum vínculo ativo encontrado com os filtros atuais.
         </p>
       ) : (
         <div className="border rounded-lg overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Trabalhador</TableHead>
-                <TableHead className="hidden sm:table-cell">Cargo</TableHead>
+                <TableHead className="w-[55%] sm:w-[40%]">Trabalhador</TableHead>
+                <TableHead className="hidden sm:table-cell sm:w-[25%]">Cargo</TableHead>
                 <TableHead className="text-center">Conformidade</TableHead>
                 <TableHead className="hidden md:table-cell text-center">Docs</TableHead>
                 <TableHead className="hidden lg:table-cell text-center">% Válidos</TableHead>
@@ -190,7 +211,7 @@ export default function Compliance() {
                   className="cursor-pointer hover:bg-muted/50"
                   onClick={() => navigate(`/workers/${it.worker_id}`)}
                 >
-                  <TableCell className="w-full max-w-0 font-medium">
+                  <TableCell className="max-w-0 font-medium">
                     <div>
                       <WorkerName workerId={it.worker_id} name={it.worker_name} className="w-full text-sm font-medium" />
                       <p className="text-xs text-muted-foreground sm:hidden">
@@ -198,8 +219,8 @@ export default function Compliance() {
                       </p>
                     </div>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell text-sm">
-                    {it.job_role_name ?? "—"}
+                  <TableCell className="hidden sm:table-cell max-w-0 text-sm">
+                    <span className="block truncate" title={it.job_role_name ?? undefined}>{it.job_role_name ?? "—"}</span>
                   </TableCell>
                   <TableCell className="text-center">
                     <ComplianceBadge overall={it.overall} />
@@ -216,6 +237,8 @@ export default function Compliance() {
           </Table>
         </div>
       )}
+
+      <TablePagination page={page} pageSize={20} totalCount={result?.total ?? 0} onPageChange={(p) => setParam("page", p ? String(p) : null)} />
 
       {isFetching && !isLoading && (
         <div className="flex justify-center text-muted-foreground">

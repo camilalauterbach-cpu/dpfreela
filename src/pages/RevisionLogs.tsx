@@ -280,11 +280,11 @@ export default function RevisionLogs() {
 
       {selectedWorker && documentTypeId && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="text-base">
               Eventos {logsQ.data ? `(${logsQ.data.length})` : ""}
             </CardTitle>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
                 size="sm"

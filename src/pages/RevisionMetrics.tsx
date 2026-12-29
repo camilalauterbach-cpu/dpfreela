@@ -232,16 +232,16 @@ export default function RevisionMetrics() {
                 Opcional. Deixe vazio para agregar todos os trabalhadores.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Popover open={workerPopoverOpen} onOpenChange={setWorkerPopoverOpen}>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-[280px] justify-start">
+                  <Button variant="outline" className="w-full max-w-[280px] justify-start truncate">
                     {workerId
                       ? selectedWorkerLabel || "Trabalhador selecionado"
                       : "Buscar trabalhador…"}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[320px] p-0" align="end">
+                <PopoverContent className="w-[320px] max-w-[calc(100vw-2rem)] p-0" align="end">
                   <Command shouldFilter={false}>
                     <CommandInput
                       placeholder="Digite o nome…"

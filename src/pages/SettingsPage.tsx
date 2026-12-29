@@ -39,63 +39,63 @@ export default function SettingsPage() {
         onValueChange={(v) => navigate(v === "profile" ? "/settings" : `/settings/${v}`)}
         className="w-full"
       >
-        <TabsList className="flex flex-wrap h-auto gap-1">
+        <TabsList className="flex w-full flex-nowrap justify-start gap-1 overflow-x-auto">
           <TabsTrigger value="profile" className="gap-1.5 text-xs sm:text-sm">
             <UserCircle className="h-4 w-4" />
-            <span className="hidden sm:inline">Perfil</span>
+            <span className="inline">Perfil</span>
           </TabsTrigger>
           {isAdmin && (
             <TabsTrigger value="users" className="gap-1.5 text-xs sm:text-sm">
               <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Usuários</span>
+              <span className="inline">Usuários</span>
             </TabsTrigger>
           )}
           <TabsTrigger value="company" className="gap-1.5 text-xs sm:text-sm">
             <Building2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Empresa</span>
+            <span className="inline">Empresa</span>
           </TabsTrigger>
           <TabsTrigger value="links-admission" className="gap-1.5 text-xs sm:text-sm">
             <FileText className="h-4 w-4" />
-            <span className="hidden sm:inline">Vínculos</span>
+            <span className="inline">Vínculos</span>
           </TabsTrigger>
           {isManager && (
             <TabsTrigger value="job-roles" className="gap-1.5 text-xs sm:text-sm">
               <Briefcase className="h-4 w-4" />
-              <span className="hidden sm:inline">Cargos</span>
+              <span className="inline">Cargos</span>
             </TabsTrigger>
           )}
           {isManager && (
             <TabsTrigger value="document-types" className="gap-1.5 text-xs sm:text-sm">
               <FileCog className="h-4 w-4" />
-              <span className="hidden sm:inline">Tipos de Documento</span>
+              <span className="inline">Tipos de Documento</span>
             </TabsTrigger>
           )}
           {isManager && (
             <TabsTrigger value="sst" className="gap-1.5 text-xs sm:text-sm">
               <HardHat className="h-4 w-4" />
-              <span className="hidden sm:inline">SST</span>
+              <span className="inline">SST</span>
             </TabsTrigger>
           )}
           <TabsTrigger value="preferences" className="gap-1.5 text-xs sm:text-sm">
             <Palette className="h-4 w-4" />
-            <span className="hidden sm:inline">Preferências</span>
+            <span className="inline">Preferências</span>
           </TabsTrigger>
           {isAdmin && (
             <TabsTrigger value="audit" className="gap-1.5 text-xs sm:text-sm">
               <ShieldCheck className="h-4 w-4" />
-              <span className="hidden sm:inline">Auditoria</span>
+              <span className="inline">Auditoria</span>
             </TabsTrigger>
           )}
           {isAdmin && (
             <TabsTrigger value="duplicates" className="gap-1.5 text-xs sm:text-sm">
               <Users2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Duplicidades</span>
+              <span className="inline">Duplicidades</span>
             </TabsTrigger>
           )}
           {isManager && (
             <TabsTrigger value="invites" className="gap-1.5 text-xs sm:text-sm">
               <Mail className="h-4 w-4" />
-              <span className="hidden sm:inline">Convites</span>
+              <span className="inline">Convites</span>
             </TabsTrigger>
           )}
         </TabsList>

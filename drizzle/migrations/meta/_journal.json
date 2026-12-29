@@ -134,6 +134,20 @@
       "when": 1797364868277,
       "tag": "0018_payroll_batch_approved_status_and_revision_metrics_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798557520597,
+      "tag": "0019_scope_compliance_to_active_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798557935426,
+      "tag": "0020_stable_active_compliance_pages",
+      "breakpoints": true
     }
   ]
 }

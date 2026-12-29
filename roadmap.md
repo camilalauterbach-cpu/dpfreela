@@ -184,5 +184,11 @@
 - [x] Resumo enxuto (três faixas, Sem documento, Pendências de vínculo) no painel e no Painel inicial, com os mesmos números.
 - [x] Opção "Só vínculos ativos": falta de documento apontada apenas pelo cargo de vínculos em aberto.
 - Verificação: 390 testes aprovados; no computador e a 384 px, quadros com tamanho único, 24 pessoas em vínculos ativos (igual ao banco), 13 com pendência, 55 sem documento, iguais no Painel inicial.
-- [ ] ASO no painel: aguardando resposta da usuária (hoje continua só na ficha).
-- [ ] "Conformidade documental" do Painel inicial ainda conta vínculos encerrados (148 "ativos", 139 bloqueados); oferecer correção à usuária.
+- [x] ASO: usuária confirmou em 29/12 que continua somente na ficha.
+- [x] Conformidade documental: correção autorizada em 29/12; agora considera apenas vínculos de grupos ativos e separa a base de trabalhadores.
+
+## Conformidade e revisão visual (29/12)
+- [x] Separar vínculos ativos do total de trabalhadores, incluindo listas, atalhos e exportação.
+- [x] Revisar telas do app no celular e computador; corrigir cortes, desalinhamentos e rolagem indevida sem alterar regras.
+- [x] Conferir as correções nas telas e executar testes.
+- Verificação: 41 telas internas em 384/1280 px, 24 abas em 384/798/1280 px e quatro telas de acesso em dois tamanhos, sem transbordamento da página. Janelas e CSV completo conferidos; 134 trabalhadores separados de 24 vínculos ativos; estados da lista iguais ao painel (2 aptos e 22 bloqueados). 397 testes passaram, 46 integrações não executadas. Nenhum registro fictício criado. Convite e formulário público por evento não incluídos na revisão visual por exigirem acesso próprio. Telas não publicadas; contagens corrigidas na Cloud compartilhada.

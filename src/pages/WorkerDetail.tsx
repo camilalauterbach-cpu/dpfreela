@@ -82,7 +82,7 @@ export default function WorkerDetail() {
   const companyRegistry = registryForCnpj(worker.company_registry, worker.cnpj || "");
 
   const info = (label: string, value: string | null | undefined, mono = false) => (
-    <div className="space-y-0.5">
+    <div className="min-w-0 space-y-0.5">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className={`break-words text-sm font-medium text-grafite ${mono ? "tabular" : ""}`}>{value || "—"}</p>
     </div>
@@ -281,8 +281,8 @@ export default function WorkerDetail() {
                 {info("Camiseta", worker.shirt_size)}
                 {info("Calçado", worker.shoe_size)}
                 {info("Tipo sanguíneo", worker.blood_type)}
-                <div className="col-span-3">{info("Alergias", worker.allergies)}</div>
-                <div className="col-span-3">{info("Condições médicas", worker.medical_conditions)}</div>
+                <div className="col-span-2 sm:col-span-3">{info("Alergias", worker.allergies)}</div>
+                <div className="col-span-2 sm:col-span-3">{info("Condições médicas", worker.medical_conditions)}</div>
                 {info("Contato emergência", worker.emergency_contact_name)}
                 {info("Tel. emergência", worker.emergency_contact_phone ? formatPhone(worker.emergency_contact_phone) : null)}
               </CardContent>
