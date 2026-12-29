@@ -343,7 +343,14 @@ export default function NrPanel() {
                   </div>
                 </div>
                 <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  {p.items.length === 0 && missingOf(p.id).length === 0 && <span className={cn(CHIP, "col-span-2 border-hairline bg-muted text-sm text-muted-foreground sm:w-auto sm:pr-2.5")}>Nenhum documento cadastrado</span>}
+                  {p.items.length === 0 && missingOf(p.id).length === 0 && (
+                    <span data-testid="sst-chip-empty" title="Nenhum documento cadastrado" className={cn(CHIP, "border-hairline bg-muted text-muted-foreground")}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold leading-4">Sem documento</span>
+                        <span className="block truncate text-xs leading-4">Nenhum cadastrado</span>
+                      </span>
+                    </span>
+                  )}
                   {p.items.map((r) => (
                     <span key={r.key} data-band={r.band} data-testid="sst-chip" title={[r.typeName, BAND_LABEL[r.band], daysText(r), DOC_STATE_LABEL[r.docState]].filter(Boolean).join(" · ")}
                       className={cn(CHIP, BAND_SURFACE[r.band], BAND_INK[r.band])}>

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Quadro "Sem documento" do Painel de SST (29/12)
+- [x] Quadro de quem não tem documento passa a ter o mesmo tamanho dos demais, em duas linhas sem transbordar.
+- Outra quebra encontrada e ainda não corrigida: lista de Pagamentos no tablet (nomes em várias linhas e total cortado).
+
 ## Filtro de validade do Painel de SST (29/12)
 - [x] Separar título e explicação dos campos; manter data e evento com larguras iguais e alinhados.
 - [x] Conferir 384, 640, 798, 1024 e 1280 px sem sobreposição ou rolagem lateral; data e seletor funcionam, 24 testes do painel passaram e build OK. Nenhum dado alterado; somente na prévia.
