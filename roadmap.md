@@ -1,5 +1,9 @@
 # Roadmap
 
+## Filtro de validade do Painel de SST (29/12)
+- [x] Separar título e explicação dos campos; manter data e evento com larguras iguais e alinhados.
+- [x] Conferir 384, 640, 798, 1024 e 1280 px sem sobreposição ou rolagem lateral; data e seletor funcionam, 24 testes do painel passaram e build OK. Nenhum dado alterado; somente na prévia.
+
 ## Quadros padronizados em Cadastros pendentes e Eventos (29/12)
 - [x] Cadastros pendentes: quadros de altura fixa, selo de pendências com largura única e lista completa no clique.
 - [x] Eventos: linhas de altura única, nome e empresa em uma linha cada, período sem quebra.

@@ -271,17 +271,17 @@ export default function NrPanel() {
           </Select>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-lg bg-lavanda/30 p-3 md:flex-row md:items-end">
-          <div className="flex items-center gap-2 md:pb-2">
+        <div className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-lg bg-lavanda/30 p-3 sm:grid-cols-2">
+          <div className="flex min-w-0 items-center gap-2 sm:col-span-2">
             <CalendarCheck className="h-4 w-4 shrink-0 text-uva" />
             <span className="text-sm font-semibold text-grafite">Válido até o fim do período</span>
           </div>
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="nr-ate" className="text-xs text-muted-foreground">Último dia</Label>
-            <Input id="nr-ate" type="date" value={validUntil} onChange={(e) => set({ ate: e.target.value || null })} className="md:w-44" />
+            <Input id="nr-ate" type="date" value={validUntil} onChange={(e) => set({ ate: e.target.value || null })} className="min-w-0 w-full" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <Label className="text-xs text-muted-foreground">Ou use o último dia de um evento</Label>
+          <div className="min-w-0 space-y-1">
+            <Label className="block text-xs leading-5 text-muted-foreground">Ou use o último dia de um evento</Label>
             <Select value="" onValueChange={(v) => set({ ate: v })}>
               <SelectTrigger aria-label="Evento"><SelectValue placeholder="Escolher evento" /></SelectTrigger>
               <SelectContent>
@@ -289,7 +289,7 @@ export default function NrPanel() {
               </SelectContent>
             </Select>
           </div>
-          <p className="text-xs leading-5 text-muted-foreground md:max-w-[15rem] md:pb-1">
+          <p className="min-w-0 text-xs leading-5 text-muted-foreground sm:col-span-2">
             Mostra só certificados aprovados que ainda valem nesse dia.
           </p>
         </div>
