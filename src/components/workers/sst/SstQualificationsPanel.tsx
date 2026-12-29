@@ -104,7 +104,8 @@ export function SstQualificationsPanel({ workerId, workerName }: Props) {
   const { hasAnyRole } = useAuth();
   const qc = useQueryClient();
   const canEdit = hasAnyRole(["admin", "manager", "operator"]);
-  const canDelete = hasAnyRole(["admin", "manager", "operator"]);
+  // Exclusão definitiva e fila de limpeza: só administradores e gestores (igual ao banco).
+  const canDelete = hasAnyRole(["admin", "manager"]);
   const isAdmin = hasAnyRole(["admin"]);
   const { data: unified, isLoading } = useWorkerQualificationsUnified(workerId);
   const { data: summary, isLoading: loadingSummary } = useWorkerSstSummary(workerId);
@@ -208,7 +209,7 @@ export function SstQualificationsPanel({ workerId, workerName }: Props) {
     },
   });
 
-  // Jobs de limpeza pendentes (visível para admin/manager/operator).
+  // Jobs de limpeza pendentes (visível para admin/manager).
   // Consulta direta à tabela (RLS restringe leitura por papel) para derivar
   // as fases humanas: aguardando janela, elegível, esgotado, concluído, falhou.
   type CleanupJobRow = {

@@ -8,7 +8,7 @@
 //     mark_storage_cleanup_job_status (fecha ou reagenda).
 //   • Esta função NÃO reimplementa elegibilidade nem backoff — apenas orquestra
 //     Storage e chama as RPCs.
-//   • Dois modos: (1) usuário autenticado admin/manager/operator, (2) cron
+//   • Dois modos: (1) usuário autenticado admin/manager, (2) cron
 //     via header x-cron-secret == CLEANUP_CRON_SECRET (nunca logado).
 //   • Dry-run é 100% read-only: peek + relatório, sem claim/mark/remove.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -25,6 +25,8 @@ function json(status: number, body: unknown) {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }
+
+const ALLOWED_BUCKET = "worker-documents";
 
 type JobRow = {
   id: string;
@@ -79,7 +81,7 @@ Deno.serve(async (req) => {
         .select("role")
         .eq("user_id", callerId);
       callerRoles = (rolesData ?? []).map((r: { role: string }) => r.role);
-      const canAct = callerRoles.some((r) => ["admin", "manager", "operator"].includes(r));
+      const canAct = callerRoles.some((r) => ["admin", "manager"].includes(r));
       if (!canAct) return json(403, { error: "Forbidden" });
       client = userClient;
     } else {
@@ -121,7 +123,7 @@ Deno.serve(async (req) => {
     }
 
     // ---------- STATUS READ-ONLY ----------
-    // Retorna apenas booleanos após autenticação (admin/manager/operator ou cron).
+    // Retorna apenas booleanos após autenticação (admin/manager ou cron).
     // Nunca expõe metadados/valor do Vault.
     if (body?.status === true) {
       const svc = createClient(SUPABASE_URL, SERVICE_ROLE);
@@ -221,15 +223,37 @@ Deno.serve(async (req) => {
     }> = [];
 
     for (const [bucket, list] of byBucket) {
-      // Proteção: nunca remove arquivo ainda referenciado por documento ativo.
+      // Proteção: só o bucket privado de documentos de trabalhadores é aceito.
+      if (bucket !== ALLOWED_BUCKET) {
+        for (const j of list) {
+          await client.rpc("mark_storage_cleanup_job_status", { p_id: j.id, p_status: "failed", p_error: "bucket_not_allowed" });
+          failed++;
+          results.push({ id: j.id, status: "failed", error: "bucket_not_allowed" });
+        }
+        continue;
+      }
+      // Proteção: nunca remove arquivo ainda referenciado por documento ou certificado existente.
       const candidate = list.map((j) => j.path);
       const inUse = new Set<string>();
       if (candidate.length) {
-        const [{ data: d1 }, { data: d2 }] = await Promise.all([
+        const [d1, d2, d3, d4] = await Promise.all([
           storage.from("worker_documents").select("file_path").in("file_path", candidate).is("deleted_at", null),
           storage.from("worker_document_files").select("file_path").in("file_path", candidate).is("deleted_at", null),
+          storage.from("worker_sst_qualifications").select("document_url").in("document_url", candidate),
+          storage.from("worker_sst_qualifications").select("certificate_file_path").in("certificate_file_path", candidate),
         ]);
-        for (const r of [...(d1 ?? []), ...(d2 ?? [])]) if (r.file_path) inUse.add(r.file_path);
+        if (d1.error || d2.error || d3.error || d4.error) {
+          // Sem confirmar que os arquivos estão livres, nada é removido; os jobs voltam para nova tentativa.
+          for (const j of list) {
+            await client.rpc("mark_storage_cleanup_job_status", { p_id: j.id, p_status: "failed", p_error: "reference_check_failed" });
+            failed++;
+            results.push({ id: j.id, status: "failed", error: "reference_check_failed" });
+          }
+          continue;
+        }
+        for (const r of [...(d1.data ?? []), ...(d2.data ?? [])]) if (r.file_path) inUse.add(r.file_path);
+        for (const r of d3.data ?? []) if (r.document_url) inUse.add(r.document_url);
+        for (const r of d4.data ?? []) if (r.certificate_file_path) inUse.add(r.certificate_file_path);
       }
       for (const j of list.filter((x) => inUse.has(x.path))) {
         await client.rpc("mark_storage_cleanup_job_status", { p_id: j.id, p_status: "failed", p_error: "path_in_use" });

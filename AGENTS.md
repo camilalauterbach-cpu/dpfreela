@@ -38,3 +38,4 @@
 - SST evidence state is read the same way in dashboard counts, pendencies ranking and the NR panel: a pending record without a file counts as no document. Why: a number on one screen must open the same number on the next.
 - Dashboard status shortcuts pass `status` (and `de`/`ate` for link groups) in the URL, and Links/Events read them as initial filters. Why: a clicked count opens the matching list.
 - Painel de SST: pendência de vínculo usa a situação efetiva da alocação (`allocationStatus`): grupo ativo e participação da própria pessoa ativa. Why: quem saiu de um vínculo aberto não deve ser cobrado.
+- SST hard delete and the storage cleanup queue are admin/manager only; queue rows change only through the definer RPCs, bucket/path are immutable and limited to `worker-documents`, and the cleanup function skips any path still referenced. Why: privileged file removal must never follow a caller-edited destination.

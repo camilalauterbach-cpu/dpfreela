@@ -148,6 +148,13 @@
       "when": 1798557935426,
       "tag": "0020_stable_active_compliance_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798560048335,
+      "tag": "0021_restrict_sst_hard_delete_and_cleanup_queue",
+      "breakpoints": true
     }
   ]
 }
