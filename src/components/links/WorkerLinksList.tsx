@@ -1,3 +1,4 @@
+import { allocationStatus } from "@/lib/nr-panel";
 import { useNavigate } from "react-router-dom";
 import { useEmploymentLinksByWorker } from "@/hooks/useEmploymentLinks";
 import { useWorkerGroupAllocations } from "@/hooks/useLinkGroups";
@@ -29,6 +30,11 @@ export function WorkerLinksList({ workerId }: Props) {
   const navigate = useNavigate();
 
   const isLoading = loadingLinks || loadingAllocations;
+  // Situação efetiva: vínculo encerrado nunca aparece como "Ativo" na ficha.
+  const effective = (a: any) => allocationStatus(a.link_groups?.status, a.status) || a.status;
+  const statusByLink = new Map<string, string>(
+    ((allocations ?? []) as any[]).filter((a) => a.employment_link_id).map((a) => [a.employment_link_id, effective(a)]),
+  );
 
   return (
     <Card>
@@ -73,8 +79,8 @@ export function WorkerLinksList({ workerId }: Props) {
                             {link.hire_date && ` · ${new Date(link.hire_date + "T12:00:00").toLocaleDateString("pt-BR")}`}
                           </p>
                         </div>
-                        <Badge variant={statusVariant(link.status)} className="shrink-0">
-                          {statusLabels[link.status] || link.status}
+                        <Badge variant={statusVariant(statusByLink.get(link.id) ?? link.status)} className="shrink-0">
+                          {statusLabels[statusByLink.get(link.id) ?? link.status] || link.status}
                         </Badge>
                       </div>
                     );
@@ -107,8 +113,8 @@ export function WorkerLinksList({ workerId }: Props) {
                             {allocation.hire_date && ` · ${new Date(allocation.hire_date + "T12:00:00").toLocaleDateString("pt-BR")}`}
                           </p>
                         </div>
-                        <Badge variant={statusVariant(allocation.status)} className="shrink-0">
-                          {statusLabels[allocation.status] || allocation.status}
+                        <Badge variant={statusVariant(effective(allocation))} className="shrink-0">
+                          {statusLabels[effective(allocation)] || allocation.status}
                         </Badge>
                       </div>
                     );

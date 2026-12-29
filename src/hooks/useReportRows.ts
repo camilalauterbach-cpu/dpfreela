@@ -1,5 +1,6 @@
 // Dados completos de cada base de relatório (todas as páginas), para que a
 // prévia e os arquivos tragam os mesmos registros.
+import { allocationStatus } from "@/lib/nr-panel";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAll } from "@/lib/fetch-all";
@@ -40,7 +41,7 @@ export function useReportRows(base: ReportBase) {
           .select("id, worker_id, link_group_id, status, hire_date, end_date, contract_type, remuneration_type, daily_rate, hourly_rate, fixed_salary, job_role, workers(full_name, nickname, cpf, phone_main), job_roles:job_role_id(name)")
           .is("deleted_at", null).order("id").range(from, to)),
         fetchAll<any>((from, to) => supabase.from("link_groups")
-          .select("id, group_name, event_id, company_id, hire_date, end_date, work_days_mode, specific_work_dates, events(name), companies(legal_name, trade_name)")
+          .select("id, group_name, status, event_id, company_id, hire_date, end_date, work_days_mode, specific_work_dates, events(name), companies(legal_name, trade_name)")
           .is("deleted_at", null).order("id").range(from, to)),
       ]);
       const byGroup = new Map(groups.map((g) => [g.id, g]));
@@ -63,7 +64,8 @@ export function useReportRows(base: ReportBase) {
             ? a.daily_rate : null,
           effectiveValue: a.remuneration_type === "hourly" ? a.hourly_rate : a.remuneration_type === "fixed" ? a.fixed_salary : a.daily_rate,
           start: a.hire_date ?? g.hire_date ?? null, end: a.end_date ?? g.end_date ?? null,
-          status: a.status,
+          // Situação efetiva: participação em vínculo encerrado nunca sai como "Ativo".
+          status: allocationStatus(g.status, a.status) || a.status,
         });
       }
       rows.sort((x, y) =>

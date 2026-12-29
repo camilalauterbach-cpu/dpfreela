@@ -105,7 +105,7 @@ export function useWorkerGroupAllocations(workerId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("link_group_workers")
-        .select("id, worker_id, link_group_id, job_role, job_role_id, employment_link_id, status, hire_date, link_groups(group_name, events(name)), job_roles:job_role_id(id, name, code, is_active)")
+        .select("id, worker_id, link_group_id, job_role, job_role_id, employment_link_id, status, hire_date, link_groups(group_name, status, events(name)), job_roles:job_role_id(id, name, code, is_active)")
         .eq("worker_id", workerId!)
         .is("deleted_at", null)
         .order("created_at", { ascending: false });

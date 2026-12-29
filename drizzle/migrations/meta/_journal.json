@@ -155,6 +155,13 @@
       "when": 1798560048335,
       "tag": "0021_restrict_sst_hard_delete_and_cleanup_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798575138639,
+      "tag": "0022_active_context_requires_open_group",
+      "breakpoints": true
     }
   ]
 }

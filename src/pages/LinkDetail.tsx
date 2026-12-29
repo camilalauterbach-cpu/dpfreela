@@ -1,3 +1,4 @@
+import { allocationStatus } from "@/lib/nr-panel";
 import { useState, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useLinkGroup, useLinkGroupWorkers, useAllocateWorker, useRemoveGroupWorker } from "@/hooks/useLinkGroups";
@@ -445,7 +446,7 @@ export default function LinkDetail() {
                         <TableCell className="hidden sm:table-cell">{w.job_roles?.name || w.job_role || "—"}</TableCell>
                         <TableCell className="hidden md:table-cell">{formatCurrency(effectiveVal)}</TableCell>
                         <TableCell>
-                          <Badge variant={statusVariant(w.status)}>{statusLabels[w.status] || w.status}</Badge>
+                          <Badge variant={statusVariant(allocationStatus(g.status, w.status) || w.status)}>{statusLabels[allocationStatus(g.status, w.status) || w.status] || w.status}</Badge>
                         </TableCell>
                         {canEdit && (
                           <TableCell>

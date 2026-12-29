@@ -2,6 +2,7 @@
 // 4 abas: Resumo, Pendências SST, Órfãos e legados, Dados de teste.
 // Recebe os dados já filtrados pela tela — não faz novas consultas.
 
+import { allocationStatus } from "@/lib/nr-panel";
 import type {
   SstOrphanRow, SstWorkerRow, SstCurrentRow,
 } from "@/hooks/useSstQualifications";
@@ -40,12 +41,14 @@ async function fetchCurrentLinksByWorker(workerIds: string[]): Promise<Map<strin
   if (workerIds.length === 0) return out;
   const { data, error } = await (supabase as any)
     .from("link_group_workers")
-    .select("worker_id, job_roles:job_role_id(name), link_groups!inner(group_name, events(name))")
+    .select("worker_id, status, job_roles:job_role_id(name), link_groups!inner(status, deleted_at, group_name, events(name))")
     .in("worker_id", workerIds)
-    .is("deleted_at", null);
+    .is("deleted_at", null).eq("link_groups.status", "active").is("link_groups.deleted_at", null);
   if (error) return out;
   const byWorker = new Map<string, string[]>();
   for (const row of (data || []) as any[]) {
+    // Só vínculo aberto com participação ativa é "vínculo atual".
+    if (allocationStatus(row.link_groups?.status, row.status) !== "active") continue;
     const evt = row.link_groups?.events?.name ?? row.link_groups?.group_name ?? "—";
     const role = row.job_roles?.name ?? "sem cargo";
     const label = `${evt} · ${role}`;

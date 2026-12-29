@@ -2,6 +2,8 @@
 
 ## Vínculo ativo só para vínculos em aberto (29/12)
 - [x] Lista de Trabalhadores (selo e filtro), Relatórios e "Vínculo atual" das Pendências de SST passam a considerar só participação ativa em vínculo aberto.
+- [x] Mesma regra na ficha (Vínculos e NRs), nas pessoas de cada vínculo, nos relatórios de vínculos, na exportação de pendências e nas Qualificações exigidas (regra de leitura no banco).
+- Não alterado: seleção de vínculos para pagamento (lote e histórico) continua listando vínculos encerrados, pois são pagos depois do fim; rotina de vencimento de conformidade e versão antiga sem uso de list_worker_qualifications.
 - Verificação: filtro "Vínculo ativo" mostra 12 pessoas, igual à consulta no banco (antes 109); 403 testes passaram, 46 integrações não executadas. Nenhum dado alterado; somente na prévia.
 
 ## Quadro "Sem documento" do Painel de SST (29/12)

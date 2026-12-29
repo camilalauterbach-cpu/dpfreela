@@ -32,3 +32,13 @@ export async function fetchActiveLinkWorkerIds(workerIds?: string[]): Promise<Se
   });
   return activeLinkWorkerIds(rows);
 }
+
+/** Participações ativas de uma pessoa em vínculos abertos, com evento, vínculo e cargo. */
+export async function fetchActiveAllocationsOfWorker(workerId: string): Promise<any[]> {
+  const { data, error } = await (supabase as any).from("link_group_workers")
+    .select("id, worker_id, status, job_role_id, employment_link_id, job_roles:job_role_id(id, name), link_groups!inner(id, group_name, status, deleted_at, event_id, events(id, name))")
+    .eq("worker_id", workerId).is("deleted_at", null)
+    .eq("link_groups.status", "active").is("link_groups.deleted_at", null);
+  if (error) throw error;
+  return ((data || []) as any[]).filter((r) => allocationStatus(r.link_groups?.status, r.status) === "active");
+}

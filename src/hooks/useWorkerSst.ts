@@ -2,6 +2,7 @@
 // Consomem apenas o que já existe no backend (views/tabelas + RPCs de E-SST.1A/1B/1C).
 // Não introduzem novo contrato — o backend permanece congelado.
 
+import { fetchActiveAllocationsOfWorker } from "@/lib/active-links";
 import { summarizeSstEvidence } from "@/lib/nr-panel";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -122,16 +123,16 @@ export function useSstLinksUsingNr(
     enabled,
     staleTime: 60_000,
     queryFn: async () => {
-      // 1) vínculos ativos do trabalhador
-      const { data: links, error: eLinks } = await (supabase as any)
-        .from("employment_links")
-        .select(
-          "id, worker_id, event_id, link_group_id, job_role_id, status, deleted_at, events:event_id(id,name), link_groups:link_group_id(id,name), job_roles:job_role_id(id,name)",
-        )
-        .eq("worker_id", workerId)
-        .is("deleted_at", null);
-      if (eLinks) throw eLinks;
-      const linksArr = (links || []) as any[];
+      // 1) vínculos ativos do trabalhador: participação ativa em vínculo aberto
+      const linksArr = (await fetchActiveAllocationsOfWorker(workerId!))
+        .filter((a) => a.employment_link_id)
+        .map((a) => ({
+          id: a.employment_link_id, job_role_id: a.job_role_id, status: "active",
+          event_id: a.link_groups?.event_id ?? null, events: a.link_groups?.events ?? null,
+          link_group_id: a.link_groups?.id ?? null,
+          link_groups: a.link_groups ? { id: a.link_groups.id, name: a.link_groups.group_name } : null,
+          job_roles: a.job_roles ?? null,
+        }));
       if (linksArr.length === 0) return [] as LinkUsingNrRow[];
 
       const linkIds = linksArr.map((l) => l.id);
@@ -233,14 +234,10 @@ export function useWorkerSstSummary(workerId: string | undefined) {
 
       const { valid, expiringSoon, expired, pendingDocs } = summarizeSstEvidence(quals || []);
 
-      // vínculos ativos que envolvem alguma NR (cargo exige ou override 'add')
-      const { data: links, error: eL } = await (supabase as any)
-        .from("employment_links")
-        .select("id, job_role_id")
-        .eq("worker_id", workerId)
-        .is("deleted_at", null);
-      if (eL) throw eL;
-      const linksArr = (links || []) as any[];
+      // vínculos ativos (participação ativa em vínculo aberto) que envolvem alguma NR
+      const linksArr = (await fetchActiveAllocationsOfWorker(workerId!))
+        .filter((a) => a.employment_link_id)
+        .map((a) => ({ id: a.employment_link_id as string, job_role_id: a.job_role_id as string | null }));
       const linkIds = linksArr.map((l) => l.id);
       const jobRoleIds = Array.from(
         new Set(linksArr.map((l) => l.job_role_id).filter(Boolean)),
