@@ -1,5 +1,11 @@
 # Roadmap
 
+## Quebras de visualização nos cabeçalhos (29/12)
+- [x] Impedir que os botões comprimam títulos e descrições; reorganizar pela largura disponível.
+- [x] Conferir Relatórios e demais cabeçalhos no celular, tablet e computador, incluindo menu aberto e recolhido.
+- Verificação: 16 telas em cinco larguras (80 visualizações), sem palavras partidas nos títulos, sobreposição ou rolagem lateral; Relatórios também conferido com menu recolhido em seis larguras de 320 a 1280 px. Capturas de Relatórios no celular e tablet revisadas; 15 testes de relatórios passaram; build OK. Somente na prévia.
+- Outras telas apontadas pela usuária: aguardando imagens ou nomes para conferir as quebras específicas.
+
 ## Proporção do cabeçalho da ficha
 - [x] Reduzir a foto e aproximar nome, apelido e ações do restante da ficha.
 - [x] Colocar nome completo acima do apelido, com destaque vermelho conforme a referência.
