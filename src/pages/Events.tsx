@@ -29,6 +29,8 @@ const statusVariant = (s: string) => {
   return "warning" as const;
 };
 
+const fmtDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR");
+
 export default function Events() {
   const [search, setSearch] = useState("");
   const [sp] = useSearchParams();
@@ -156,35 +158,37 @@ export default function Events() {
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border border-hairline bg-card shadow-card">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead className="hidden sm:table-cell">Empresa</TableHead>
-                  <TableHead className="hidden md:table-cell">Período</TableHead>
-                  <TableHead className="hidden lg:table-cell">Cidade/UF</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Evento</TableHead>
+                  <TableHead className="hidden w-[13.5rem] lg:table-cell">Período</TableHead>
+                  <TableHead className="hidden w-[11rem] xl:table-cell">Cidade/UF</TableHead>
+                  <TableHead className="w-[8.75rem]">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {events.map((ev) => (
-                  <TableRow key={ev.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/events/${ev.id}`)}>
-                    <TableCell className="font-medium">{ev.name}</TableCell>
-                    <TableCell className="hidden sm:table-cell text-muted-foreground">
-                      {(ev.companies as any)?.legal_name || "—"}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell text-muted-foreground">
-                      {ev.start_date ? new Date(ev.start_date + "T12:00:00").toLocaleDateString("pt-BR") : "—"}
-                      {ev.end_date ? ` — ${new Date(ev.end_date + "T12:00:00").toLocaleDateString("pt-BR")}` : ""}
-                    </TableCell>
-                    <TableCell className="hidden lg:table-cell text-muted-foreground">
-                      {[ev.city, ev.state].filter(Boolean).join("/") || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={statusVariant(ev.status)}>{statusLabels[ev.status] || ev.status}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {events.map((ev) => {
+                  const period = `${ev.start_date ? fmtDate(ev.start_date) : "—"}${ev.end_date ? ` – ${fmtDate(ev.end_date)}` : ""}`;
+                  const company = (ev.companies as any)?.legal_name || "Sem empresa";
+                  const place = [ev.city, ev.state].filter(Boolean).join("/") || "—";
+                  return (
+                    <TableRow key={ev.id} data-testid="event-row" className="h-[4.25rem] cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/events/${ev.id}`)}>
+                      <TableCell className="py-0">
+                        <p className="truncate font-medium" title={ev.name}>{ev.name}</p>
+                        <p className="tabular truncate text-xs text-muted-foreground lg:hidden">{period}</p>
+                        <p className="hidden truncate text-xs text-muted-foreground lg:block" title={company}>{company}</p>
+                      </TableCell>
+                      <TableCell className="tabular hidden whitespace-nowrap py-0 text-muted-foreground lg:table-cell">{period}</TableCell>
+                      <TableCell className="hidden py-0 text-muted-foreground xl:table-cell">
+                        <p className="truncate" title={place}>{place}</p>
+                      </TableCell>
+                      <TableCell className="py-0">
+                        <Badge variant={statusVariant(ev.status)} className="whitespace-nowrap">{statusLabels[ev.status] || ev.status}</Badge>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>

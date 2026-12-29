@@ -1,5 +1,10 @@
 # Roadmap
 
+## Quadros padronizados em Cadastros pendentes e Eventos (29/12)
+- [x] Cadastros pendentes: quadros de altura fixa, selo de pendências com largura única e lista completa no clique.
+- [x] Eventos: linhas de altura única, nome e empresa em uma linha cada, período sem quebra.
+- Verificação: em 384, 798 e 1280 px, os 20 cartões e os 60 quadros de pendências têm uma única altura por tela e as 9 linhas de eventos medem 68 px; sem rolagem lateral; lista completa abre no clique sem sair da tela; 397 testes passaram, 46 integrações não executadas. Somente na prévia.
+
 ## Quebras de visualização nos cabeçalhos (29/12)
 - [x] Impedir que os botões comprimam títulos e descrições; reorganizar pela largura disponível.
 - [x] Conferir Relatórios e demais cabeçalhos no celular, tablet e computador, incluindo menu aberto e recolhido.

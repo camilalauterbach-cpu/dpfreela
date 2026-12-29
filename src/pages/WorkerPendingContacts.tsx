@@ -14,12 +14,55 @@ import { WorkerAvatar } from "@/components/workers/WorkerAvatar";
 import { WorkerName } from "@/components/workers/WorkerName";
 import { useWorkerPhotos } from "@/hooks/useWorkerPhotos";
 import { Loader2, Search, ArrowLeft, Pencil } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FilterPanel } from "@/components/layout/FilterPanel";
 
 const PAGE_SIZE = 20;
 const DOC_REASON: Record<string, string> = { ausente: "não enviado", vencido: "vencido", rejeitado: "rejeitado" };
 const CONTACT = new Set(["phone_main", "email", "address", "neighborhood", "city", "state", "zip_code"]);
+
+const SLOTS = 3;
+const BOX = "flex h-[4.25rem] w-full min-w-0 flex-col rounded-lg border border-hairline bg-background/65 p-3 text-left lg:h-[7.5rem] lg:p-3.5";
+const LINE = "h-[1.375rem] truncate text-sm leading-[1.375rem]";
+
+/**
+ * Quadro de altura fixa. Em telas largas mostra até três linhas; nas estreitas,
+ * uma linha e o contador. O clique abre a lista completa.
+ */
+function PendencyBox({ title, items, loading }: { title: string; items: string[]; loading: boolean }) {
+  const heading = (
+    <div className="mb-1 flex items-center justify-between gap-2 lg:mb-2">
+      <p className="truncate text-xs font-semibold leading-4 text-uva">{title}</p>
+      {!loading && items.length > 1 && (
+        <span className="tabular shrink-0 rounded-full bg-lavanda/60 px-1.5 text-[11px] font-semibold leading-4 text-uva lg:hidden">+{items.length - 1}</span>
+      )}
+    </div>
+  );
+  if (loading) return <div className={BOX} data-testid="pendency-box">{heading}<Loader2 className="h-4 w-4 animate-spin" /></div>;
+  if (!items.length) return <div className={BOX} data-testid="pendency-box">{heading}<p className={`${LINE} text-muted-foreground`}>Em dia</p></div>;
+  const shown = items.length > SLOTS ? items.slice(0, SLOTS - 1) : items;
+  const extra = items.length - shown.length;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" data-testid="pendency-box" aria-label={`${title}: ver ${items.length} pendência${items.length === 1 ? "" : "s"}`}
+          className={`${BOX} cursor-pointer transition-colors hover:border-uva/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
+          {heading}
+          <p className={`${LINE} lg:hidden`}>• {items[0]}</p>
+          <ul className="hidden min-w-0 lg:block">
+            {shown.map((i) => <li key={i} className={LINE}>• {i}</li>)}
+            {extra > 0 && <li className={`${LINE} font-medium text-primary`}>+{extra} pendências</li>}
+          </ul>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" collisionPadding={12} className="w-72 max-w-[calc(100vw-2rem)] border-hairline shadow-raised">
+        <p className="text-xs font-semibold text-uva">{title}</p>
+        <ul className="mt-2 space-y-1 text-sm">{items.map((i) => <li key={i} className="break-words">• {i}</li>)}</ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 type Row = { id: string; full_name: string; nickname: string | null; registration_status: string; fields: string[] };
 
@@ -108,7 +151,7 @@ export default function WorkerPendingContacts() {
             return (
               <Card key={w.id} data-testid="pendency-card" className="overflow-hidden border-l-2 border-l-uva">
                 <CardContent className="space-y-4 p-4 sm:p-5">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-h-[3.75rem] items-center gap-3 sm:min-h-12">
                     <WorkerAvatar name={w.full_name} photo={photos.data?.[w.id]} />
                     <div className="min-w-0 flex-1">
                       <WorkerName workerId={w.id} name={w.full_name} className="w-full font-semibold leading-snug" />
@@ -117,25 +160,16 @@ export default function WorkerPendingContacts() {
                         {docsLoading ? "…" : `${total} pendência${total === 1 ? "" : "s"}`}
                       </p>
                     </div>
-                    <Badge variant="outline" className="hidden border-destructive/40 text-destructive sm:inline-flex">
+                    <Badge variant="outline" className="tabular hidden w-[7.5rem] shrink-0 justify-center whitespace-nowrap border-destructive/40 text-destructive sm:inline-flex">
                       {docsLoading ? "…" : `${total} pendência${total === 1 ? "" : "s"}`}
                     </Badge>
-                    <Button size="sm" variant="outline" asChild>
+                    <Button size="sm" variant="outline" className="shrink-0" asChild>
                       <Link to={`/workers/${w.id}/edit`}><Pencil className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Completar</span></Link>
                     </Button>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-2 lg:grid-cols-3 lg:gap-3">
                     {groups.map(([title, items]) => (
-                      <div key={title} className="rounded-lg border border-hairline bg-background/65 p-3.5">
-                        <p className="mb-2 text-xs font-semibold text-uva">{title}</p>
-                        {title === "Documentos" && docsLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : items.length ? (
-                          <ul className="space-y-1 text-sm">{items.map((i) => <li key={i}>• {i}</li>)}</ul>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">Em dia</p>
-                        )}
-                      </div>
+                      <PendencyBox key={title} title={title} items={items} loading={title === "Documentos" && docsLoading} />
                     ))}
                   </div>
                 </CardContent>
